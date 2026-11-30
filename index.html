@@ -122,7 +122,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 .eshrow{display:flex;align-items:center;gap:6px}.eshrow input[type=time]{flex:1;min-width:0}.eshrow input[inputmode=numeric],.eshrow input[inputmode=decimal]{width:54px;flex:none}.eshrow input.ttl{flex:1;min-width:0}.eshform.task{border-style:dashed}.ecatbox .eshform{border:none;border-top:1px solid var(--line);border-radius:0;padding:8px 0 4px;margin-top:6px}.ecatbox .eshrow{gap:4px}.ecatbox{border:1px solid var(--line);border-radius:12px;padding:6px 8px;margin-top:10px;background:rgba(127,127,127,.04)}.ecatbox .ecatin{font-weight:700}.eh3.ecat{margin:14px 0 2px}details.ecatd{border-top:1px solid var(--line);margin-top:4px}details.ecatd>summary{display:flex;align-items:center;gap:6px;padding:12px 0;cursor:pointer;list-style:none;font-size:1.05rem}details.ecatd>summary::-webkit-details-marker{display:none}details.ecatd>summary::before{content:'▸';display:inline-block;transition:transform .15s;color:var(--mut,#888)}details.ecatd[open]>summary::before{transform:rotate(90deg)}.ecats{margin-left:auto;font-weight:700}details.ecatd>.eshift{margin-left:14px}.erules{margin:0 0 10px;padding:10px 12px}.erules>summary{cursor:pointer;font-weight:600;font-size:.92rem}.erules .chk{margin:8px 0 0}
 .estep{border:2px solid var(--wy);border-radius:12px;padding:10px 12px;margin:8px 0 12px;background:var(--wy2)}.estep>b{display:block;font-size:1.02rem;margin:6px 0 2px}.estep .btn{margin-top:10px}
 .edots{display:flex;gap:4px}.edots span{flex:1;font-size:.66rem;text-align:center;padding-top:6px;border-top:4px solid var(--line);color:var(--mu)}.edots span.done{border-color:var(--wy);color:var(--ink)}.edots span.cur{border-color:var(--wy);color:var(--ink);font-weight:700}
-.ecand{margin-top:6px;align-items:center}.ecand small{margin-right:2px}.chip.dim{opacity:.55}.chip.in{font-weight:600}.eres{display:block;margin:10px 0}
+.ecand{margin-top:6px;align-items:center}.ecand small{margin-right:2px}.chip.dim{opacity:.55}.chip.in{font-weight:600}.eres{display:block;margin:10px 0}.evt{margin:4px 0 6px}.evt button{font-size:.85rem}.chipname{border:0;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer;text-align:left}.eperson{border-top:1px solid var(--line);padding:10px 0}.eperson.none b{color:var(--pen)}.eswap{border-top:1px solid var(--line);padding:8px 0}
 .ebar{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;align-items:center;margin:14px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:2px solid var(--wy);border-radius:0 0 14px 14px;box-shadow:0 -6px 14px rgba(0,0,0,.12)}.ebar .btn{margin:0;width:auto;flex:none;padding-left:16px;padding-right:16px}.ebarst{flex:1;min-width:0;line-height:1.25}.elate{display:block;width:100%;text-align:left;border:2px solid var(--wy);background:var(--wy2);margin:10px 0}.ehint.late{border:2px solid var(--wy)}.tabs button .badge{margin-left:6px}.enach{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--wy2)}details.eopen>summary{font-weight:700;cursor:pointer}details.eopen textarea{width:100%;min-height:110px;margin-top:6px}.eshrow .grow{flex:1}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:.9rem;z-index:40;max-width:90%;text-align:center}
 
@@ -387,7 +387,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.13.1';
+const APP_VERSION = '1.14.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -633,7 +633,7 @@ function render() {
     $('gProfile').hidden = a !== 'noprofile';
   }
   if (!ok) return;
-  const ne = $('neins'); ne.hidden = S.einsOk !== true; const nNeed = S.eins.filter(eNeedsMe).length + (canEins() ? S.eins.reduce((a, e) => a + lateFor(e).length, 0) : 0); ne.replaceChildren('Einsätze'); if (nNeed) ne.append(el('span', 'badge', String(nNeed)));
+  const ne = $('neins'); ne.hidden = S.einsOk !== true; const nNeed = S.eins.filter(eNeedsMe).length + (canEins() ? S.eins.reduce((a, e) => a + planTodo(e), 0) : 0); ne.replaceChildren('Einsätze'); if (nNeed) ne.append(el('span', 'badge', String(nNeed)));
   syncMelds();
   renderList(); renderData(); renderEinsHint(); renderMyStd(); if (S.view === 'adm') renderAdm(); if (S.view === 'eins') renderEins();
 }
@@ -1591,6 +1591,13 @@ const eLate = e => !!e.planPub && !e.done && !ePast(e);
 const lateFor = e => { if (!eLate(e)) return []; const out = []; const ms = S.allMelds.filter(m => m.eid === e.id);
   ms.forEach(m => Object.keys(m.nach || {}).forEach(sid => { const s = (e.shifts || []).find(x => x.id === sid); if (s && !(((e.plan || {})[sid]) || []).includes(m.uid)) out.push({ m, s }); })); return out; };
 const shOpen = (e, s) => ((e.plan || {})[s.id] || []).length < (+s.need || 0);
+// Tauschbörse: einsatzBoard.ab = { uid: { sid: Zeit } } – wer eine eingeteilte Schicht abgeben möchte (für alle sichtbar)
+const eAb = id => (S.boards[id] && S.boards[id].ab) || {};
+const abFor = (e, sid) => Object.keys(eAb(e.id)).filter(u => (eAb(e.id)[u] || {})[sid] && (((e.plan || {})[sid]) || []).includes(u));
+// für Planer: offene Abgaben (noch eingeteilt) mit den Freiwilligen, die sich für diese Schicht gemeldet haben
+const swapFor = e => { if (!eLate(e)) return []; const out = [];
+  (e.shifts || []).forEach(s => abFor(e, s.id).forEach(uid => out.push({ uid, s, vol: S.allMelds.filter(m => m.eid === e.id && (m.nach || {})[s.id] && !((e.plan || {})[s.id] || []).includes(m.uid)) }))); return out; };
+const planTodo = e => lateFor(e).length + swapFor(e).length;
 const eNeedsMe = e => eOpen(e) && !myMeld(e.id);
 
 // Einsätze ab 1. Januar des Vorjahres laden (für Pflichtstunden und Abrechnung reicht das); ältere nur auf Wunsch
@@ -1634,16 +1641,25 @@ function syncMelds() {
   }, err => console.warn('Mitglieder (Einsätze)', err));
 }
 const uName = uid => { if (isGuest(uid)) { const g = guestOf(uid); return g ? g.n + ' (Gast · ' + uName(g.uid) + ')' : 'Gast'; }
-  const u = S.users.find(x => x.id === uid); if (u && u.name) return u.name; const m = eMelds.find(x => x.uid === uid); return m ? m.name : '?'; };
+  const u = S.users.find(x => x.id === uid);
+  if (!(u && u.name)) { const am = S.allMelds.find(x => x.uid === uid) || eMelds.find(x => x.uid === uid); if (am) return am.name; const pe = S.eins.find(x => x.planNames && x.planNames[uid]); if (pe) return pe.planNames[uid]; } if (u && u.name) return u.name; const m = eMelds.find(x => x.uid === uid); return m ? m.name : '?'; };
 
 /* --- Startseite: Hinweis auf offene Einsätze --- */
 function renderEinsHint() {
   const box = $('einsHint'); box.replaceChildren();
   if (S.einsOk !== true) return;
-  if (canEins()) S.eins.filter(e => lateFor(e).length).forEach(e => {
-    const L = lateFor(e), c = el('button', 'card ehint late');
-    c.append(el('b', null, '🙋 ' + L.length + (L.length === 1 ? ' Nachmeldung' : ' Nachmeldungen') + ': ' + e.title), el('small', 'mut', L.map(x => x.m.name + ' → ' + shLabel(x.s)).join(' · ')));
+  if (canEins()) S.eins.filter(e => planTodo(e)).forEach(e => {
+    const L = lateFor(e), SW = swapFor(e), c = el('button', 'card ehint late');
+    c.append(el('b', null, (L.length ? '🙋 ' + L.length + (L.length === 1 ? ' Nachmeldung' : ' Nachmeldungen') : '') + (L.length && SW.length ? ' · ' : '') + (SW.length ? '🔄 ' + SW.length + (SW.length === 1 ? ' Abgabe' : ' Abgaben') : '') + ': ' + e.title),
+      el('small', 'mut', L.map(x => x.m.name + ' → ' + shLabel(x.s)).concat(SW.map(x => uName(x.uid) + ' gibt ' + shLabel(x.s) + ' ab')).join(' · ')));
     c.onclick = () => { S.einsSel = e.id; eSubWant = 'plan'; eSubFor = null; setView('eins'); window.scrollTo(0, 0); };
+    box.append(c);
+  });
+  // Mitglieder: jemand sucht Ersatz für eine Schicht, in der ich nicht bin
+  if (!canEins()) S.eins.filter(e => eLate(e) && !isDecl(myMeld(e.id)) && (e.shifts || []).some(s => abFor(e, s.id).some(u => u !== S.user.uid) && !((e.plan || {})[s.id] || []).includes(S.user.uid))).slice(0, 2).forEach(e => {
+    const c = el('button', 'card ehint late');
+    c.append(el('b', null, '🔄 Ersatz gesucht: ' + e.title), el('small', 'mut', (e.shifts || []).filter(s => abFor(e, s.id).some(u => u !== S.user.uid)).map(shLabel).join(' · ') + ' – kannst du übernehmen?'));
+    c.onclick = () => { S.einsSel = e.id; setView('eins'); window.scrollTo(0, 0); };
     box.append(c);
   });
   S.eins.filter(e => !ePast(e) && (eNeedsMe(e) || myShift(e).length)).slice(0, 3).forEach(e => {
@@ -1686,7 +1702,7 @@ function einsCard(e) {
   else if (isDecl(mm)) tag('Du hast abgesagt');
   else if (mm) tag(e.planPub ? 'Ersatz' : 'Du hast dich gemeldet', 'ok');
   else if (eOpen(e)) tag('Noch nicht gemeldet', 'warn');
-  if (canEins()) { const L = lateFor(e).length; if (L) tag('🙋 ' + L + (L === 1 ? ' Nachmeldung' : ' Nachmeldungen') + ' – eintragen', 'warn'); tag(reg + ' Meldungen · ' + free + ' Plätze'); }
+  if (canEins()) { const L = lateFor(e).length, SW = swapFor(e).length; if (L) tag('🙋 ' + L + (L === 1 ? ' Nachmeldung' : ' Nachmeldungen') + ' – eintragen', 'warn'); if (SW) tag('🔄 ' + SW + ' Abgabe' + (SW === 1 ? '' : 'n'), 'warn'); tag(reg + ' Meldungen · ' + free + ' Plätze'); }
   c.append(tags);
   c.onclick = () => { S.einsSel = e.id; eSub = 'anm'; render(); window.scrollTo(0, 0); };
   return c;
@@ -1704,7 +1720,8 @@ function einsDetail(e) {
   const y = e.date.slice(0, 4), mm = myMeld(e.id), mine = myShift(e);
   if (e.planPub) {
     const b = el('div', 'card ebanner' + (mine.length ? ' mine' : ''));
-    if (mine.length) b.append(el('b', null, '✅ Du bist eingeteilt'), el('div', null, mine.map(s => shLabel(s) + (s.note ? ' (' + s.note + ')' : '')).join(' · ')));
+    if (mine.length) { b.append(el('b', null, '✅ Du bist eingeteilt'), el('div', null, mine.map(s => shLabel(s) + (s.note ? ' (' + s.note + ')' : '')).join(' · ')));
+      const cal = el('button', 'btn sec', '📅 In den Kalender'); cal.onclick = () => einsIcs(e, mine); b.append(cal); }
     else if (isDecl(mm)) b.append(el('b', null, 'Du hast für diesen Einsatz abgesagt.'));
     else if (mm) b.append(el('b', null, 'Du bist diesmal nicht eingeteilt'), el('small', 'mut', 'Danke für deine Meldung – du stehst auf der Ersatzliste.'));
     else b.append(el('b', null, 'Der Schichtplan steht.'));
@@ -1717,9 +1734,9 @@ function einsDetail(e) {
   if (e.fcfs && (open || mm)) sc.append(el('div', 'ewarn', '⏱ Wer sich zuerst meldet, wird zuerst eingeteilt.' + (mm && !isDecl(mm) && mm.t ? ' Deine Anmeldung: ' + tsText(mm.t) + '.' : '')));
   if (open && realSh(e).length) sc.append(el('small', 'mut', 'Pro Schicht: ⭐ am liebsten · ✓ geht auch · ✗ geht nicht.'));
   const B = eBoard(e.id), late = eLate(e), uid0 = S.user.uid;
-  if (late && (e.shifts || []).some(s => shOpen(e, s))) {
+  if (late && (e.shifts || []).some(s => shOpen(e, s) || abFor(e, s.id).some(u => u !== uid0))) {
     const n = el('div', 'card ewarn'); n.style.margin = '6px 0';
-    n.append(el('b', null, '🙋 Es sind noch Schichten offen.'), el('small', null, ' Wenn du einspringen kannst, tippe bei der Schicht auf „Ich kann einspringen“ – die Planer tragen dich dann ein.'));
+    n.append(el('b', null, '🙋 Es werden noch Leute gesucht.'), el('small', null, ' Wenn du einspringen kannst, tippe bei der Schicht auf „Ich kann einspringen“ bzw. „Ich übernehme“ – die Planer tragen dich dann ein.'));
     sc.append(n);
   }
   catSections(e, 'anm', sc, (s, inCat) => {
@@ -1741,11 +1758,18 @@ function einsDetail(e) {
       r.append(seg);
     } else {
       if (mm && mm.s && mm.s[s.id]) r.append(el('small', 'eocc', 'Deine Angabe: ' + (T ? '🎂 mache ich' : mm.s[s.id] === 'w' ? '⭐ Wunsch' : '✓ geht auch')));
-      const inIt = ((e.plan || {})[s.id] || []).includes(uid0);
-      if (late && !inIt && (shOpen(e, s) || (mm && (mm.nach || {})[s.id]))) {
+      const inIt = ((e.plan || {})[s.id] || []).includes(uid0), offers = abFor(e, s.id).filter(u => u !== uid0);
+      if (late && inIt) {
+        const gave = !!((eAb(e.id)[uid0] || {})[s.id]);
+        if (gave) r.append(el('small', 'eocc warnTxt', '🔄 Du gibst diese Schicht ab – du bleibst eingeteilt, bis die Planer Ersatz eintragen.'));
+        const b = el('button', gave ? 'btn sec' : 'btn sec decl', gave ? 'Abgabe zurücknehmen' : '🔄 Ich kann doch nicht – Schicht abgeben');
+        b.onclick = () => einsGiveUp(e, s, !gave); r.append(b);
+      }
+      if (offers.length && !inIt) r.append(el('small', 'eocc warnTxt', '🔄 ' + offers.length + (offers.length === 1 ? ' Platz wird' : ' Plätze werden') + ' abgegeben – Ersatz gesucht'));
+      if (late && !inIt && (shOpen(e, s) || offers.length || (mm && (mm.nach || {})[s.id]))) {
         const on = !!(mm && (mm.nach || {})[s.id]);
-        if (on) r.append(el('small', 'eocc okTxt', '🙋 Du hast dich nachgemeldet – die Planer tragen dich ein.'));
-        const b = el('button', on ? 'btn sec' : 'btn', on ? 'Nachmeldung zurückziehen' : '🙋 Ich kann einspringen');
+        if (on) r.append(el('small', 'eocc okTxt', '🙋 Du hast dich gemeldet – die Planer tragen dich ein.'));
+        const b = el('button', on ? 'btn sec' : 'btn', on ? 'Meldung zurückziehen' : shOpen(e, s) ? '🙋 Ich kann einspringen' : '🔄 Ich übernehme');
         b.onclick = () => einsLate(e, s, !on); r.append(b);
       }
     }
@@ -1814,6 +1838,33 @@ function einsLate(e, s, on) {
   toast(on ? 'Danke! Die Planer sehen deine Nachmeldung für ' + shLabel(s) + '.' : 'Nachmeldung zurückgezogen.');
 }
 
+/* Tauschbörse: eingeteilte Schicht abgeben – bleibt eingeteilt, bis die Planer Ersatz eintragen */
+async function einsGiveUp(e, s, on) {
+  if (on && await ask('Schicht „' + shLabel(s) + '“ abgeben? Andere sehen, dass Ersatz gesucht wird. Du bleibst eingeteilt, bis die Planer jemanden eintragen.', ['Abgeben', 'Abbrechen']) !== 0) return;
+  const uid = S.user.uid, mm = myMeld(e.id), now = Date.now(), b = F.writeBatch(db), ref = F.doc(db, 'einsatzMeld', e.id + '_' + uid);
+  if (mm) b.update(ref, { ['ab.' + s.id]: on ? now : F.deleteField(), tu: now });
+  else if (on) b.set(ref, { eid: e.id, uid, name: myName().slice(0, 40), s: {}, max: 0, note: '', ab: { [s.id]: now }, t: now, tu: now });
+  b.update(F.doc(db, 'einsatzBoard', e.id), { ['ab.' + uid + '.' + s.id]: on ? now : F.deleteField() });
+  fire(b.commit(), 'Schicht abgeben');
+  toast(on ? 'Abgabe gemeldet – die Planer suchen Ersatz.' : 'Abgabe zurückgenommen.');
+}
+/* Kalender-Datei (.ics) für die eigenen Schichten */
+function einsIcs(e, shifts) {
+  const d8 = e.date.replace(/-/g, ''), esc = t => String(t || '').replace(/[\\,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const ymd = dt => dt.getFullYear() + String(dt.getMonth() + 1).padStart(2, '0') + String(dt.getDate()).padStart(2, '0');
+  const ev = shifts.map(s => {
+    const L = ['BEGIN:VEVENT', 'UID:' + e.id + '-' + s.id + '@wexstunden', 'DTSTAMP:' + stamp, 'SUMMARY:' + esc(e.title + ' – ' + shLabel(s)), 'LOCATION:' + esc(e.place), 'DESCRIPTION:' + esc((s.note ? s.note + '\n' : '') + 'WexStunden: ' + EINS_URL + '?e=' + e.id)];
+    if (isTask(s)) { const n = new Date(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8, 10) + 1); L.push('DTSTART;VALUE=DATE:' + d8, 'DTEND;VALUE=DATE:' + ymd(n)); }
+    else { const p = shSpan(s), t = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + String(m % 60).padStart(2, '0') + '00';
+      const endDay = p.b >= 1440 ? ymd(new Date(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8, 10) + 1)) : d8;
+      L.push('DTSTART:' + d8 + 'T' + t(p.a), 'DTEND:' + endDay + 'T' + t(p.b), 'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(e.title), 'END:VALARM'); }
+    return L.concat(['END:VEVENT']).join('\r\n');
+  });
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//WexStunden//DE', 'CALSCALE:GREGORIAN'].concat(ev).concat(['END:VCALENDAR']).join('\r\n') + '\r\n';
+  if (download('Einsatz-' + e.date + '.ics', ics, 'text/calendar')) toast('Kalender-Datei erstellt – öffnen, um die Termine zu übernehmen.');
+}
+
 /* --- Verwaltung eines Einsatzes --- */
 /* Phasen eines Einsatzes für den geführten Ablauf */
 function ePhase(e) {
@@ -1852,12 +1903,12 @@ function einsAdmin(e) {
   const box = el('div', 'card eadm');
   box.append(el('h2', null, '🛠 Planung'), einsStep(e));
   const tabs = el('div', 'tabs');
-  const LN = lateFor(e).length;
+  const LN = planTodo(e);
   [['anm', 'Meldungen'], ['plan', 'Plan'], ['abr', 'Abrechnung'], ['edit', 'Mehr']].forEach(([k, t]) => {
     const b = el('button', eSub === k ? 'on' : '', t); if (k === 'plan' && LN) b.append(el('span', 'badge', String(LN))); b.onclick = () => { eSub = k; renderEins(); }; tabs.append(b);
   });
   box.append(tabs);
-  if (LN && eSub !== 'plan') { const n = el('button', 'card elate'); n.append(el('b', null, '🙋 ' + LN + (LN === 1 ? ' neue Nachmeldung' : ' neue Nachmeldungen')), el('small', null, ' – im Reiter „Plan“ eintragen')); n.onclick = () => { eSub = 'plan'; renderEins(); }; box.append(n); }
+  if (LN && eSub !== 'plan') { const n = el('button', 'card elate'); n.append(el('b', null, '🙋 ' + LN + (LN === 1 ? ' offene Meldung' : ' offene Meldungen') + ' (Nachmeldung / Abgabe)'), el('small', null, ' – im Reiter „Plan“ erledigen')); n.onclick = () => { eSub = 'plan'; renderEins(); }; box.append(n); }
   if (eSub === 'anm') box.append(einsMatrix(e));
   else if (eSub === 'plan') box.append(einsPlan(e));
   else if (eSub === 'abr') box.append(einsAbr(e));
@@ -1982,6 +2033,37 @@ function catSections(e, tab, f, rowFn, sumFn, defOpen) {
     f.append(d);
   });
 }
+/* Ansicht „Nach Personen“: wer hat welche Schichten, wer hat noch nichts, Wünsche mit einem Tipp eintragen */
+const PV = {};
+function einsPersons(e, plan, touch, chipMenu, gotOf, clashes) {
+  const box = el('div', 'eppl'), y = e.date.slice(0, 4), sh = e.shifts || [];
+  const ids = new Set(eMelds.filter(m => !isDecl(m) || sh.some(s => plan[s.id].includes(m.uid))).map(m => m.uid));
+  sh.forEach(s => plan[s.id].forEach(u => ids.add(u)));
+  const rows = [...ids].map(uid => { const m = eMelds.find(x => x.uid === uid) || null, got = gotOf(uid); return { uid, m, got, n: got.filter(o => !isTask(o)).length, h: round2(got.reduce((a, o) => a + shHours(o), 0)), open: isGuest(uid) ? 0 : openFor(uid, y) }; })
+    .sort((a, b) => (a.got.length ? 1 : 0) - (b.got.length ? 1 : 0) || b.open - a.open || String(uName(a.uid)).localeCompare(String(uName(b.uid)), 'de'));
+  const none = rows.filter(r => !r.got.length).length;
+  box.append(el('small', none ? 'warnTxt' : 'okTxt', rows.length + ' Personen · ' + (none ? none + ' noch ohne Schicht' : 'alle eingeteilt')));
+  rows.forEach(r => {
+    const c = el('div', 'eperson' + (r.got.length ? '' : ' none')), top = el('div', 'eshtop');
+    top.append(el('b', null, (isGuest(r.uid) ? '👪 ' : '') + uName(r.uid)), el('span', r.got.length ? 'okTxt' : 'warnTxt', r.got.length ? r.n + (r.n === 1 ? ' Schicht' : ' Schichten') + ' · ' + nf(r.h) + ' h' : 'noch nichts'));
+    c.append(top);
+    const info = [];
+    if (r.m && r.m.max) info.push('max. ' + r.m.max);
+    if (r.open > 0) info.push('braucht noch ' + nf(r.open) + ' h');
+    if (e.fcfs && r.m && r.m.t) info.push('gemeldet ' + tsShort(r.m.t));
+    if (r.m && r.m.note) info.push('„' + r.m.note + '“');
+    if (info.length) c.append(el('small', 'mut', info.join(' · ')));
+    const cw = el('div', 'chips');
+    r.got.forEach(o => { const ch = el('span', 'chip in'), lab = el('button', 'chipname', shLabel(o)); lab.onclick = () => chipMenu(r.uid, o); const x = el('button', null, '✕'); x.setAttribute('aria-label', 'Entfernen'); x.onclick = () => { plan[o.id].splice(plan[o.id].indexOf(r.uid), 1); touch(); }; ch.append(lab, x); cw.append(ch); });
+    if (r.m) sh.filter(o => !plan[o.id].includes(r.uid) && ((r.m.s || {})[o.id] || (r.m.nach || {})[o.id])).forEach(o => {
+      const full = !isTask(o) && r.m.max > 0 && r.n >= r.m.max, cl = !isTask(o) && clashes(r.uid, o), k = (r.m.nach || {})[o.id] ? '🙋 ' : isTask(o) ? '🎂 ' : r.m.s[o.id] === 'w' ? '⭐ ' : '✓ ';
+      const b = el('button', 'chip add' + (full || cl ? ' dim' : ''), '+ ' + k + shLabel(o) + ' (' + plan[o.id].length + '/' + (+o.need || 0) + ')' + (cl ? ' ⏰' : full ? ' (max)' : ''));
+      b.onclick = () => { plan[o.id].push(r.uid); touch(); }; cw.append(b);
+    });
+    c.append(cw); box.append(c);
+  });
+  return box;
+}
 /* Plan ändern: Entwurf merken; solange nicht veröffentlicht, automatisch speichern */
 const AS = {};
 function planTouch(e, plan) {
@@ -1992,8 +2074,58 @@ function planTouch(e, plan) {
 }
 async function einsPublish(e) {
   const plan = PD[e.id] || e.plan; if (!plan) return;
-  if (await ask(e.planPub ? 'Änderungen veröffentlichen? Die Mitglieder sehen dann die neue Einteilung.' : 'Plan veröffentlichen? Die Mitglieder sehen dann ihre Einteilung, die Anmeldung wird geschlossen.', ['Veröffentlichen', 'Abbrechen']) !== 0) return;
-  clearTimeout(AS[e.id]); einsSavePlan(e, plan, true);
+  const msgs = einsNotes(e, plan);
+  const i = await ask((e.planPub ? 'Änderungen veröffentlichen? Die Mitglieder sehen dann die neue Einteilung.' : 'Plan veröffentlichen? Die Mitglieder sehen dann ihre Einteilung, die Anmeldung wird geschlossen.')
+    + (msgs.length ? '\n\n' + msgs.length + (msgs.length === 1 ? ' Mitglied bekommt' : ' Mitglieder bekommen') + ' eine Nachricht in der App über ihre (geänderte) Einteilung.' : ''),
+    msgs.length ? ['Veröffentlichen und benachrichtigen', 'Nur veröffentlichen', 'Abbrechen'] : ['Veröffentlichen', 'Abbrechen']);
+  if (i === (msgs.length ? 2 : 1)) return;
+  clearTimeout(AS[e.id]);
+  const notify = msgs.length && i === 0, old = e.planPub ? (e.plan || {}) : {};
+  einsSavePlan(e, plan, true);
+  const b = F.writeBatch(db), now = Date.now(); let n = 0;
+  if (notify) msgs.forEach(m => { n++; b.set(F.doc(F.collection(db, 'stdrem')), { uid: m.uid, name: uName(m.uid).slice(0, 40), year: new Date().getFullYear(), text: m.text.slice(0, 1000), t: now, by: S.user.uid, byName: myName().slice(0, 40), seen: false, eid: e.id }); });
+  // erledigte Abgaben aufräumen: wer nicht mehr in der abgegebenen Schicht ist
+  const ab = eAb(e.id), bu = {};
+  Object.keys(ab).forEach(uid => Object.keys(ab[uid] || {}).forEach(sid => { if (!(plan[sid] || []).includes(uid)) { bu['ab.' + uid + '.' + sid] = F.deleteField(); n++; if (S.allMelds.some(m => m.id === e.id + '_' + uid)) b.update(F.doc(db, 'einsatzMeld', e.id + '_' + uid), { ['ab.' + sid]: F.deleteField(), tu: now }); } }));
+  if (Object.keys(bu).length) b.update(F.doc(db, 'einsatzBoard', e.id), bu);
+  if (n) fire(b.commit(), 'Benachrichtigen');
+  if (notify) toast('Veröffentlicht – ' + msgs.length + ' Benachrichtigungen gesendet.');
+  void old;
+}
+/* Nachrichten an Eingeteilte: wer neu, geändert oder nicht mehr eingeteilt ist (Gäste: an das verknüpfte Mitglied) */
+function einsNotes(e, plan) {
+  const old = e.planPub ? (e.plan || {}) : {}, sh = e.shifts || [], per = {};
+  const add = (uid, k, s) => { const cu = credUid(uid); if (!cu) return; (per[cu] = per[cu] || { now: [], plus: [], minus: [] })[k].push({ uid, s }); };
+  sh.forEach(s => {
+    const a = old[s.id] || [], b = plan[s.id] || [];
+    b.forEach(u => add(u, 'now', s));
+    b.filter(u => !a.includes(u)).forEach(u => add(u, 'plus', s));
+    a.filter(u => !b.includes(u)).forEach(u => add(u, 'minus', s));
+  });
+  const who = x => isGuest(x.uid) ? ' (dein Gast ' + ((guestOf(x.uid) || {}).n || '') + ')' : '';
+  return Object.keys(per).filter(u => per[u].plus.length || per[u].minus.length).map(u => {
+    const p = per[u], head = '„' + e.title + '“ am ' + wdate(e.date) + (e.place ? ' (' + e.place + ')' : '');
+    let t = (e.planPub ? 'Deine Einteilung hat sich geändert – ' : 'Der Schichtplan steht – ') + head + ':\n';
+    if (p.now.length) t += '\nDu bist eingeteilt:\n' + p.now.map(x => '• ' + shLabel(x.s) + who(x) + (x.s.note ? ' – ' + x.s.note : '')).join('\n');
+    if (p.minus.length) t += '\n\nNicht mehr eingeteilt:\n' + p.minus.map(x => '• ' + shLabel(x.s) + who(x)).join('\n');
+    if (!p.now.length) t += '\nDu bist für diesen Einsatz derzeit nicht eingeteilt.';
+    t += '\n\nIm Reiter „Einsätze“ kannst du die Termine in deinen Kalender übernehmen.';
+    return { uid: u, text: t };
+  });
+}
+/* Fertiger Plan als Text für WhatsApp */
+function einsPlanText(e, plan) {
+  const sh = e.shifts || [], cats = eCats(e);
+  let t = 'Schichtplan „' + e.title + '“ – ' + wdate(e.date).replace(/, /, ' ') + (e.place ? ' – ' + e.place : '') + '\n';
+  let last = null;
+  sh.forEach(s => {
+    const c = isTask(s) ? '🎂' : (s.cat || '');
+    if (cats.length && c !== last) { t += '\n*' + (isTask(s) ? 'Außerdem' : (s.cat || 'Weitere')) + '*\n'; last = c; }
+    else if (!cats.length && last === null) { t += '\n'; last = ''; }
+    const names = (plan[s.id] || []).map(u => isGuest(u) ? ((guestOf(u) || {}).n || 'Gast') : uName(u)), miss = (+s.need || 0) - names.length;
+    t += '• ' + (isTask(s) ? '🎂 ' + shLabel(s) : (cats.length ? shTime(s) : shLabel(s))) + ': ' + (names.join(', ') || '–') + (miss > 0 ? ' (+' + miss + ' gesucht)' : '') + '\n';
+  });
+  return t + '\nDetails und Kalender: ' + EINS_URL + '?e=' + e.id;
 }
 function einsPlan(e) {
   const f = document.createDocumentFragment(), y = e.date.slice(0, 4);
@@ -2022,11 +2154,45 @@ function einsPlan(e) {
     lb.append(cw); f.append(lb);
   }
   (e.shifts || []).forEach(s => { if (!plan[s.id]) plan[s.id] = []; });
+  // Tauschbörse: Abgaben mit Freiwilligen
+  const SW = swapFor(e).filter(x => (plan[x.s.id] || []).includes(x.uid));
+  if (SW.length) {
+    const sb = el('div', 'card elate'); sb.append(el('b', null, '🔄 Abgaben – Ersatz eintragen'));
+    SW.forEach(x => {
+      const r = el('div', 'eswap'); r.append(el('div', null, uName(x.uid) + ' gibt ' + shLabel(x.s) + ' ab'));
+      const cw = el('div', 'chips');
+      x.vol.forEach(m => { const go = el('button', 'chip add', '⇄ ' + m.name + ' übernimmt'); go.onclick = () => { const l = plan[x.s.id]; l.splice(l.indexOf(x.uid), 1, m.uid); touch(); }; cw.append(go); });
+      if (!x.vol.length) cw.append(el('small', 'mut', 'Noch niemand hat sich gemeldet.'));
+      const rm = el('button', 'chip add', '✕ ohne Ersatz austragen'); rm.onclick = () => { const l = plan[x.s.id]; l.splice(l.indexOf(x.uid), 1); touch(); }; cw.append(rm);
+      r.append(cw); sb.append(r);
+    });
+    sb.append(el('small', 'mut', 'Danach „Änderung veröffentlichen“ – Beteiligte werden benachrichtigt.'));
+    f.append(sb);
+  }
+  // Ansicht: nach Schichten oder nach Personen
+  const vt = el('div', 'seg evt'), view = PV[e.id] || 'sh';
+  [['sh', '🗂 Nach Schichten'], ['p', '👥 Nach Personen']].forEach(([k, t]) => { const b = el('button', view === k ? 'on kw' : '', t); b.onclick = () => { PV[e.id] = k; renderEins(); }; vt.append(b); });
+  f.append(vt);
   // wer ist in welcher Schicht – für Zeitkonflikt und Höchstzahl der Vorschlags-Chips
   const byId = {}; (e.shifts || []).forEach(s => { byId[s.id] = s; });
   const gotOf = uid => (e.shifts || []).filter(s => plan[s.id].includes(uid));
   const clashes = (uid, s) => { const a = shSpan(s); return !!a && gotOf(uid).some(o => { const b = shSpan(o); return b && a.a < b.b && b.a < a.b; }); };
-  catSections(e, 'plan', f, (s, inCat) => {
+  // Person antippen: verschieben, tauschen, entfernen
+  const chipMenu = async (uid, s) => {
+    const i = await ask(uName(uid) + ' – ' + shLabel(s), ['➡ In andere Schicht verschieben …', '⇄ Mit jemandem tauschen …', '✕ Aus dieser Schicht entfernen', 'Abbrechen']);
+    if (i === 0) {
+      const opts = (e.shifts || []).filter(o => o.id !== s.id && !plan[o.id].includes(uid));
+      const j = await ask(uName(uid) + ' verschieben nach …', opts.map(o => shLabel(o) + ' (' + plan[o.id].length + '/' + (+o.need || 0) + ')' + (clashes(uid, o) && !shSpan(s) ? '' : '')).concat(['Abbrechen']));
+      if (j < opts.length) { plan[s.id].splice(plan[s.id].indexOf(uid), 1); plan[opts[j].id].push(uid); touch(); }
+    } else if (i === 1) {
+      const opts = []; (e.shifts || []).forEach(o => { if (o.id !== s.id) plan[o.id].forEach(u => { if (u !== uid && !plan[s.id].includes(u)) opts.push({ u, o }); }); });
+      if (!opts.length) { toast('Niemand zum Tauschen eingeteilt.'); return; }
+      const j = await ask(uName(uid) + ' (' + shLabel(s) + ') tauschen mit …', opts.map(x => uName(x.u) + ' – ' + shLabel(x.o)).concat(['Abbrechen']));
+      if (j < opts.length) { const x = opts[j]; plan[s.id].splice(plan[s.id].indexOf(uid), 1, x.u); const l = plan[x.o.id]; l.splice(l.indexOf(x.u), 1, uid); touch(); }
+    } else if (i === 2) { plan[s.id].splice(plan[s.id].indexOf(uid), 1); touch(); }
+  };
+  if (view === 'p') { f.append(einsPersons(e, plan, touch, chipMenu, gotOf, clashes)); }
+  else catSections(e, 'plan', f, (s, inCat) => {
     const r = el('div', 'eshift'), list = plan[s.id], need = +s.need || 0, miss = need - list.length;
     const top = el('div', 'eshtop'); top.append(el('b', null, inCat ? shTime(s) : (isTask(s) ? '🎂 ' : '') + shLabel(s)),
       el('span', miss > 0 ? 'warnTxt' : 'okTxt', list.length + ' / ' + need + (miss > 0 ? ' · fehlt ' + miss : ' ✓')));
@@ -2034,7 +2200,10 @@ function einsPlan(e) {
     const chips = el('div', 'chips');
     list.forEach(uid => {
       const m = eMelds.find(x => x.uid === uid), v = m && (m.s || {})[s.id], c = el('span', 'chip in');
-      c.append(el('span', null, (isGuest(uid) ? '👪 ' : v && isTask(s) ? '🎂 ' : v === 'w' ? '⭐ ' : v === 'a' ? '✓ ' : (m && (m.nach || {})[s.id]) ? '🙋 ' : '• ') + uName(uid) + (e.fcfs && m && m.t ? ' · ' + tsShort(m.t) : '')));
+      const lab = el('button', 'chipname');
+      lab.onclick = () => chipMenu(uid, s); c.append(lab);
+      lab.append(el('span', null, (isGuest(uid) ? '👪 ' : v && isTask(s) ? '🎂 ' : v === 'w' ? '⭐ ' : v === 'a' ? '✓ ' : (m && (m.nach || {})[s.id]) ? '🙋 ' : '• ') + uName(uid) + (e.fcfs && m && m.t ? ' · ' + tsShort(m.t) : '')));
+      if (abFor(e, s.id).includes(uid)) lab.append(el('span', 'warnTxt', ' 🔄'));
       const x = el('button', null, '✕'); x.setAttribute('aria-label', 'Entfernen'); x.onclick = () => { list.splice(list.indexOf(uid), 1); touch(); };
       c.append(x); chips.append(c);
     });
@@ -2071,6 +2240,7 @@ function einsPlan(e) {
   const res = eMelds.filter(m => !used.has(m.uid) && !isDecl(m)).map(m => m.name);
   if (res.length) f.append(el('small', 'mut eres', 'Gemeldet, aber nicht eingeteilt (Ersatz): ' + res.join(', ')));
   if (eLate(e) && !PD[e.id] && (e.shifts || []).some(s => shOpen(e, s))) f.append(einsOpenTools(e));
+  const pt = el('button', 'btn sec', '💬 Plan als WhatsApp-Text'); pt.onclick = () => einsShareText(einsPlanText(e, plan)); f.append(pt);
   const re = el('button', 'btn sec', '🔄 Neuen Vorschlag erstellen');
   re.onclick = async () => { if (await ask('Den aktuellen Plan durch einen neuen Vorschlag ersetzen? Deine Änderungen gehen verloren.', ['Ersetzen', 'Abbrechen']) !== 0) return; planTouch(e, einsPropose(e)); };
   f.append(re);
