@@ -387,7 +387,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.13.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1564,6 +1564,9 @@ const shLabel = s => isTask(s) ? (s.title || 'Kuchen backen') : (s.cat ? s.cat +
 const shCol = s => isTask(s) ? (s.title || 'Kuchen') : (s.cat ? s.cat + ' ' : '') + s.from + '–' + s.to;
 const eCats = e => [...new Set(realSh(e).map(s => s.cat || '').filter(Boolean))];
 const wdate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }); };
+// Meldezeitpunkt für „Wer zuerst kommt“
+const tsText = ms => ms ? new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' Uhr' : '';
+const tsShort = ms => ms ? new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(',', '') : '';
 const dlText = ms => new Date(ms).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
 const eOpen = e => !e.closed && !e.planPub && !e.done && Date.now() < (e.dl || 0);
 const ePast = e => e.date < todayISO();
@@ -1711,7 +1714,7 @@ function einsDetail(e) {
   const open = eOpen(e), d = EF[e.id] || (EF[e.id] = mm ? { s: Object.assign({}, mm.s || {}), max: mm.max || 0, note: mm.note || '' } : { s: {}, max: 0, note: '' });
   const sc = el('div', 'card'); sc.append(el('h2', null, open ? 'Wann kannst du?' : 'Schichten'));
   if (open && isDecl(mm)) { const n = el('div', 'card edecl'); n.style.margin = '6px 0'; n.append(el('b', null, '🙅 Du hast abgesagt.'), el('small', 'mut', ' Wenn du doch kannst: Schichten wählen und senden.')); sc.append(n); }
-  if (open && e.fcfs) sc.append(el('div', 'ewarn', '⏱ Wer sich zuerst meldet, wird zuerst eingeteilt.'));
+  if (e.fcfs && (open || mm)) sc.append(el('div', 'ewarn', '⏱ Wer sich zuerst meldet, wird zuerst eingeteilt.' + (mm && !isDecl(mm) && mm.t ? ' Deine Anmeldung: ' + tsText(mm.t) + '.' : '')));
   if (open && realSh(e).length) sc.append(el('small', 'mut', 'Pro Schicht: ⭐ am liebsten · ✓ geht auch · ✗ geht nicht.'));
   const B = eBoard(e.id), late = eLate(e), uid0 = S.user.uid;
   if (late && (e.shifts || []).some(s => shOpen(e, s))) {
@@ -1873,6 +1876,7 @@ function einsMatrix(e) {
     t.append(hr);
     ms.forEach(m => {
       const tr = el('tr'), td = el('td'); td.append(el('b', null, m.name || '?'));
+      if (e.fcfs) td.append(el('div', 'mxnote', '#' + (ms.indexOf(m) + 1) + ' · ' + tsText(m.t)));
       if (m.max) td.append(el('small', 'mut', ' max. ' + m.max));
       if (m.note) td.append(el('div', 'mxnote', m.note));
       tr.append(td);
@@ -2030,7 +2034,7 @@ function einsPlan(e) {
     const chips = el('div', 'chips');
     list.forEach(uid => {
       const m = eMelds.find(x => x.uid === uid), v = m && (m.s || {})[s.id], c = el('span', 'chip in');
-      c.append(el('span', null, (isGuest(uid) ? '👪 ' : v && isTask(s) ? '🎂 ' : v === 'w' ? '⭐ ' : v === 'a' ? '✓ ' : (m && (m.nach || {})[s.id]) ? '🙋 ' : '• ') + uName(uid)));
+      c.append(el('span', null, (isGuest(uid) ? '👪 ' : v && isTask(s) ? '🎂 ' : v === 'w' ? '⭐ ' : v === 'a' ? '✓ ' : (m && (m.nach || {})[s.id]) ? '🙋 ' : '• ') + uName(uid) + (e.fcfs && m && m.t ? ' · ' + tsShort(m.t) : '')));
       const x = el('button', null, '✕'); x.setAttribute('aria-label', 'Entfernen'); x.onclick = () => { list.splice(list.indexOf(uid), 1); touch(); };
       c.append(x); chips.append(c);
     });
@@ -2038,11 +2042,11 @@ function einsPlan(e) {
     // Ein-Tipp-Einteilen: wer sich für diese Schicht gemeldet hat und noch nicht drin ist
     const cand = eMelds.filter(m => !list.includes(m.uid) && ((m.s || {})[s.id] || (m.nach || {})[s.id]))
       .map(m => { const nReal = gotOf(m.uid).filter(o => !isTask(o)).length; return { m, k: (m.nach || {})[s.id] ? 0 : m.s[s.id] === 'w' ? 1 : 2, clash: !isTask(s) && clashes(m.uid, s), full: !isTask(s) && m.max > 0 && nReal >= m.max, open: openFor(m.uid, y) }; })
-      .sort((a, b) => (a.clash || a.full) - (b.clash || b.full) || a.k - b.k || b.open - a.open);
+      .sort((a, b) => (a.clash || a.full) - (b.clash || b.full) || a.k - b.k || (e.fcfs ? (a.m.t || 0) - (b.m.t || 0) : b.open - a.open));
     const cw = el('div', 'chips ecand');
     if (cand.length) cw.append(el('small', 'mut', miss > 0 ? 'Verfügbar:' : 'Weitere:'));
     cand.forEach(x => {
-      const b = el('button', 'chip add' + (x.clash || x.full ? ' dim' : ''), '+ ' + (['🙋 ', isTask(s) ? '🎂 ' : '⭐ ', '✓ '][x.k]) + x.m.name + (x.clash ? ' ⏰' : x.full ? ' (max)' : '') + (x.open > 0 ? ' · ' + nf(x.open) + ' h' : ''));
+      const b = el('button', 'chip add' + (x.clash || x.full ? ' dim' : ''), '+ ' + (['🙋 ', isTask(s) ? '🎂 ' : '⭐ ', '✓ '][x.k]) + x.m.name + (x.clash ? ' ⏰' : x.full ? ' (max)' : '') + (e.fcfs ? ' · ' + tsShort(x.m.t) : x.open > 0 ? ' · ' + nf(x.open) + ' h' : ''));
       b.title = x.clash ? 'Ist zur selben Zeit schon eingeteilt' : x.full ? 'Hat seine Höchstzahl an Schichten erreicht' : '';
       b.onclick = () => { list.push(x.m.uid); touch(); }; cw.append(b);
     });
