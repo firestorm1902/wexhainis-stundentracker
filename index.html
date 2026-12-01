@@ -419,7 +419,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.18.1';
+const APP_VERSION = '1.18.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -753,7 +753,7 @@ function renderList() {
   });
 }
 /* ---------- Kontakt & Feedback ---------- */
-const superName = () => { const c = (S.contacts || []).find(x => x.role === 'super'); return c && c.name ? c.name : 'Super-Admin'; };
+const superName = () => { const c = (S.contacts || []).find(x => x.role === 'super'); return c && c.name ? c.name + ' (Super-Admin)' : 'Super-Admin'; };
 const MSG_LABEL = { msg: '💬 Nachricht', bug: '🐞 Fehler', idea: '💡 Idee' };
 const msgSeen = () => { try { return +localStorage.getItem('wexstunden_msgseen_' + S.user.uid) || 0; } catch (e) { return 0; } };
 const unreadReplies = () => S.myMsgs.concat(S.myStdMsgs).filter(m => m.replyAt && m.replyAt > msgSeen()).length;
