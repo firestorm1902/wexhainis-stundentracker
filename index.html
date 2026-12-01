@@ -263,6 +263,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       <h2>Excel-Export</h2>
       <small class="mut" id="xh"></small>
       <label for="xjahr">Zeitraum</label><select id="xjahr"></select>
+      <div id="xwhow" hidden><label for="xwho">Wessen Stunden</label><select id="xwho"></select></div>
       <button class="btn" id="bx">Als Excel (.xlsx) exportieren</button>
     </div>
     <div class="card">
@@ -387,7 +388,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.14.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -640,6 +641,16 @@ function render() {
 function yearsOf(rows) { const s = {}; rows.forEach(e => { s[e.datum.slice(0, 4)] = 1; }); return Object.keys(s).sort().reverse(); }
 function renderList() {
   fillSelect($('jahr'), yearsOf(S.rows), 'Alle'); fillSelect($('xjahr'), yearsOf(S.rows), 'Alle');
+  // Export: Admins und Vorstand wählen, wessen Stunden (alle, nur eigene oder ein Mitglied)
+  $('xwhow').hidden = !canAll();
+  if (canAll()) {
+    const xs = $('xwho'), cur = xs.value, nm = {};
+    S.rows.forEach(e => { if (e.uid && e.uid !== S.user.uid) nm[e.uid] = e.name || nm[e.uid] || '?'; });
+    xs.replaceChildren();
+    [['', 'Alle Mitglieder'], ['me', 'Nur meine']].concat(Object.keys(nm).sort((a, b) => String(nm[a]).localeCompare(String(nm[b]), 'de')).map(u => [u, nm[u]]))
+      .forEach(([v, t]) => { const o = el('option', null, t); o.value = v; xs.append(o); });
+    xs.value = [...xs.options].some(o => o.value === cur) ? cur : '';
+  }
   $('mfw').hidden = !canAll();
   if (canAll()) { const u = {}; S.rows.forEach(e => { if (e.name) u[e.name] = 1; }); fillSelect($('mf'), Object.keys(u).sort((x, y) => x.localeCompare(y, 'de')), 'Alle'); }
   const tl = $('tl'); tl.replaceChildren();
@@ -928,8 +939,8 @@ function download(name, data, mime) {
 }
 $('bx').onclick = async () => {
   if (!(await needAllRows())) return;
-  const y = $('xjahr').value;
-  const rows = S.rows.filter(e => !y || e.datum.indexOf(y) === 0).sort((a, b) => a.datum.localeCompare(b.datum) || (a.name || '').localeCompare(b.name || '', 'de'));
+  const y = $('xjahr').value, xw = canAll() ? $('xwho').value : '', wu = xw === 'me' ? S.user.uid : xw;
+  const rows = S.rows.filter(e => (!y || e.datum.indexOf(y) === 0) && (!wu || e.uid === wu)).sort((a, b) => a.datum.localeCompare(b.datum) || (a.name || '').localeCompare(b.name || '', 'de'));
   if (!rows.length) { toast('Keine Einträge zum Exportieren.'); return; }
   if (!window.XLSX) { try { toast('Excel wird vorbereitet …'); await loadXLSX(); } catch (err) { toast('Excel-Bibliothek konnte nicht geladen werden – Internetverbindung prüfen.'); return; } }
   const ST = { ok: 'genehmigt', offen: 'wartend', abgelehnt: 'abgelehnt' };
@@ -948,7 +959,8 @@ $('bx').onclick = async () => {
   const ws2 = XLSX.utils.aoa_to_sheet(a2); ws2['!cols'] = [{ wch: 26 }, { wch: 11 }, { wch: 10 }, { wch: 10 }];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Arbeitsstunden'); XLSX.utils.book_append_sheet(wb, ws2, 'Summe je Person');
   const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-  if (download('stundentracker' + (y ? '-' + y : '') + '.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('Excel-Datei exportiert.');
+  const wn = wu ? '-' + String((rows[0] && rows[0].name) || myName() || 'auswahl').replace(/[^A-Za-z0-9äöüÄÖÜß-]+/g, '_').slice(0, 30) : '';
+  if (download('stundentracker' + (y ? '-' + y : '') + wn + '.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('Excel-Datei exportiert.');
 };
 $('bj').onclick = () => {
   const mine = S.rows.filter(e => e.uid === S.user.uid).map(e => ({ datum: e.datum, name: e.name, taetigkeit: e.taetigkeit, stunden: e.stunden, notiz: e.notiz }));
