@@ -291,9 +291,10 @@ service cloud.firestore {
     }
 
     // Profilbilder: kleines JPEG als Text, alle dürfen sehen, nur man selbst ändern; Admins dürfen entfernen
+    // Gemeinsam für Strichliste und Stundentracker: ändern darf, wer in einer der beiden Apps aktiv ist
     match /avatars/{uid} {
       allow read: if signedIn();
-      allow create, update: if isSuper() || (slActive() && request.auth.uid == uid
+      allow create, update: if isSuper() || ((slActive() || stdActive()) && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['img', 't'])
         && request.resource.data.img is string
         && request.resource.data.img.size() < 60000
@@ -566,9 +567,33 @@ service cloud.firestore {
     // Stundentracker: Einstellungen (Soll, Betrag je fehlender Stunde, Frist, Rechnungsangaben)
     match /stdcfg/{id} {
       allow read: if isSuper() || stdActive();
-      allow create, update: if isStdStaff()
-        && request.resource.data.keys().hasOnly(['soll', 'rate', 'days', 'name', 'addr', 'iban', 'bic', 'bank', 'note', 't', 'by']);
+      allow create, update: if isStdStaff() && (id == 'contacts'
+        // Liste der Stunden-Admins für „Nachricht an …“ (Mitglieder dürfen users nicht lesen)
+        ? request.resource.data.keys().hasOnly(['list', 't']) && request.resource.data.list is list && request.resource.data.list.size() <= 50
+        : request.resource.data.keys().hasOnly(['soll', 'rate', 'days', 'name', 'addr', 'iban', 'bic', 'bank', 'note', 't', 'by']));
       allow delete: if isSuper();
+    }
+    // Stundentracker: Nachrichten an Stunden-Admins (an den Super-Admin gehen sie in msgs, den gemeinsamen Posteingang).
+    // Absender liest eigene, Empfänger (Stunden-Admin) liest, antwortet, erledigt und löscht; der Super-Admin sieht alle.
+    match /stdmsgs/{id} {
+      allow read: if isSuper() || (signedIn() && resource.data.uid == request.auth.uid) || (isStdAdmin() && resource.data.to == request.auth.uid);
+      allow create: if stdActive()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'to', 'toName', 'kind', 'text', 'info', 't', 'read', 'status'])
+        && request.resource.data.name == profile().get('name', '')
+        && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && get(/databases/$(database)/documents/users/$(request.resource.data.to)).data.get('sr', '') == 'admin'
+        && request.resource.data.toName is string && request.resource.data.toName.size() <= 40
+        && request.resource.data.kind in ['msg', 'bug', 'idea']
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+        && request.resource.data.info is string && request.resource.data.info.size() <= 600
+        && request.resource.data.read == false && request.resource.data.status == 'open';
+      allow update: if isSuper() || (isStdAdmin() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'status', 'reply', 'replyAt', 'replyBy'])
+        && request.resource.data.get('reply', '') is string && request.resource.data.get('reply', '').size() <= 1000
+        && request.resource.data.get('replyBy', '') is string && request.resource.data.get('replyBy', '').size() <= 40
+        && request.resource.data.get('status', 'open') in ['open', 'done']);
+      allow delete: if isSuper() || (isStdAdmin() && resource.data.to == request.auth.uid);
     }
     // Stundentracker: individuelles Soll pro Mitglied und Jahr (Dokument-ID = Nutzer-ID + "_" + Jahr)
     match /stdsoll/{id} {

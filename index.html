@@ -68,6 +68,9 @@ input[type=checkbox]{width:auto;min-height:0;margin:3px 8px 0 0;flex:none}
 .err{background:var(--wy2);border:1px solid var(--wy);border-radius:10px;padding:10px 12px;margin:12px 0;font-size:.9rem}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:30}
 .modal>div{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:380px;max-height:90vh;overflow:auto}
+.av{--s:32px;width:var(--s);height:var(--s);flex:none;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--wy2);border:1px solid var(--wy);color:var(--ink);font-weight:700;font-size:calc(var(--s) * .38);vertical-align:middle}.av img{width:100%;height:100%;object-fit:cover;display:block}
+.whoami .av{margin:-2px 6px -2px -6px}.avrow{display:flex;align-items:center;gap:8px}.msgi{border-top:1px solid var(--line);padding:10px 0}.msgi.new{border-left:3px solid var(--wy);padding-left:8px}.msgi p{margin:4px 0}.reply{margin:6px 0 0 10px;padding:6px 10px;border-left:3px solid var(--wy);background:var(--wy2);border-radius:6px}.reply p{margin:2px 0 0}#msgKind{margin:10px 0 0}
+.acctTop{display:flex;align-items:center;gap:12px}.acctTop>div{flex:1;min-width:0}.acctTop small{display:block;overflow-wrap:anywhere}
 .whoami{font:inherit;font-size:.85rem;color:var(--ink);cursor:pointer;text-align:left;background:var(--wy2);border:1px solid var(--wy);border-radius:20px;display:inline-block;padding:3px 12px;margin:2px 0 8px;max-width:100%;overflow-wrap:anywhere}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--wy)}.bar i.ok{background:var(--pet)}
 .okTxt{color:var(--pet)}.warnTxt{color:var(--pen)}
@@ -176,7 +179,24 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 <main>
   <h1>🐝 Wexhainer Stunden Tracker 🕒</h1>
   <div class="vrow"><div class="ver" id="ver"></div><button type="button" class="tbtn" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button></div>
-  <button type="button" class="whoami" id="whoami" hidden aria-label="Konto: Abmelden"></button>
+  <button type="button" class="whoami" id="whoami" hidden aria-label="Mein Konto"></button>
+  <div class="card acct" id="acct" hidden>
+    <div class="acctTop"><span id="acctAv"></span><div><b id="acctName"></b><small class="mut" id="acctMail"></small></div><button type="button" class="ic" id="acctX" aria-label="Schließen">✕</button></div>
+    <h3 class="eh3">Profilbild</h3>
+    <small class="mut">Gilt auch in der Getränke-Strichliste.</small>
+    <div class="ok-btns"><button type="button" class="btn sec" id="avPick">🖼 Foto wählen</button><button type="button" class="btn sec" id="avSelfie">🤳 Selfie</button></div>
+    <button type="button" class="btn sec dng" id="avDel" hidden>Profilbild entfernen</button>
+    <input id="avIn" type="file" accept="image/*" hidden><input id="avCam" type="file" accept="image/*" capture="user" hidden>
+      <h3 class="eh3">Passwort ändern</h3>
+      <label for="pwOld">Aktuelles Passwort</label>
+      <div class="pw"><input id="pwOld" type="password" autocomplete="current-password"><button type="button" class="eye" data-t="pwOld" aria-label="Passwort anzeigen">👁</button></div>
+      <label for="pwNew">Neues Passwort (mind. 6 Zeichen)</label>
+      <div class="pw"><input id="pwNew" type="password" autocomplete="new-password"><button type="button" class="eye" data-t="pwNew" aria-label="Passwort anzeigen">👁</button></div>
+      <button class="btn sec" id="pwBtn">Passwort ändern</button>
+      <small class="mut" style="display:block;margin-top:8px">Das Passwort gilt auch für die Getränke-Strichliste.</small>
+        <button type="button" class="btn" id="acctOut">Abmelden</button>
+    <small class="mut" style="display:block;margin-top:6px">Du wirst meist auch in der Getränke-Strichliste abgemeldet.</small>
+  </div>
   <div class="mut" id="sum" hidden></div>
   <div class="err" id="err" hidden></div>
 
@@ -259,6 +279,15 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 
   <section id="vData" hidden>
     <div class="card"><h2>Konto</h2><div id="who" class="mut"></div><button class="btn sec" id="lo">Abmelden</button></div>
+    <div class="card" id="msgCard">
+      <h2>Kontakt &amp; Feedback</h2>
+      <small class="mut">Schreib dem Super-Admin oder einem Stunden-Admin. Die Antwort kommt hier in der App.</small>
+      <label for="msgTo">An</label><select id="msgTo"></select>
+      <div class="seg" id="msgKind"><button type="button" data-k="msg" class="on kw">💬 Nachricht</button><button type="button" data-k="bug">🐞 Fehler</button><button type="button" data-k="idea">💡 Idee</button></div>
+      <label for="msgText" id="msgHint">Deine Nachricht</label><textarea id="msgText" maxlength="1000" rows="4"></textarea>
+      <button type="button" class="btn" id="msgSend">Senden</button>
+      <div id="msgMine"></div>
+    </div>
     <div class="card">
       <h2>Excel-Export</h2>
       <small class="mut" id="xh"></small>
@@ -273,20 +302,12 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       <label class="btn sec" style="display:block;text-align:center;margin-top:10px;color:var(--ink);font-size:1rem" for="imp">Backup importieren</label>
       <input id="imp" type="file" accept=".json,application/json" hidden>
     </div>
-    <div class="card">
-      <h2>Passwort ändern</h2>
-      <label for="pwOld">Aktuelles Passwort</label>
-      <div class="pw"><input id="pwOld" type="password" autocomplete="current-password"><button type="button" class="eye" data-t="pwOld" aria-label="Passwort anzeigen">👁</button></div>
-      <label for="pwNew">Neues Passwort (mind. 6 Zeichen)</label>
-      <div class="pw"><input id="pwNew" type="password" autocomplete="new-password"><button type="button" class="eye" data-t="pwNew" aria-label="Passwort anzeigen">👁</button></div>
-      <button class="btn sec" id="pwBtn">Passwort ändern</button>
-      <small class="mut" style="display:block;margin-top:8px">Das Passwort gilt auch für die Getränke-Strichliste.</small>
-    </div>
     <div class="card"><button class="btn sec dng" id="ba" style="margin:0">Alle meine Einträge löschen</button></div>
   </section>
 
   <section id="vAdm" hidden>
-    <div class="tabs" id="admTabs"><button data-t="ok" class="on" id="tabOk">Genehmigen</button><button data-t="pf">Pflichtstunden</button><button data-t="mg">Mitglieder</button><button data-t="cfg">Einstellungen</button></div>
+    <div class="tabs" id="admTabs"><button data-t="ok" class="on" id="tabOk">Genehmigen</button><button data-t="pf">Pflichtstunden</button><button data-t="mg">Mitglieder</button><button data-t="cfg">Einstellungen</button><button data-t="msg" id="tabMsg">Nachrichten</button></div>
+    <div id="admMsg" hidden><div class="card"><h2>Nachrichten an dich</h2><div id="inbox"></div></div></div>
     <div id="admOk">
       <div class="card">
         <div class="row">
@@ -394,7 +415,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.15.1';
+const APP_VERSION = '1.16.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -422,10 +443,10 @@ applyTheme();
 function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
 
 /* ---------- Zustand ---------- */
-const S = { user: null, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsAll: false, feat: null, einsSel: null, view: 'new', editId: null, registering: false, dbError: '' };
+const S = { user: null, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsAll: false, feat: null, myMsgs: [], myStdMsgs: [], stdInbox: [], contacts: [], einsSel: null, view: 'new', editId: null, registering: false, dbError: '' };
 let F = {}, db, auth, rowsKey = '';
 const unsub = { me: null, rows: null, users: null, cfg: null, soll: null, inv: null, rem: null, apps: null, eins: null, boards: null, myMeld: null, melds: null, eusers: null };
-const DATA_L = ['rows', 'cfg', 'soll', 'inv', 'rem', 'feat'];
+const DATA_L = ['rows', 'cfg', 'soll', 'inv', 'rem', 'feat', 'myMsg', 'myStdMsg', 'stdInbox', 'contacts'];
 const stopL = k => { if (unsub[k]) { unsub[k](); unsub[k] = null; } };
 
 const isBoard = () => !S.isSuper && !!S.meDoc && S.meDoc.sr === 'vorstand';
@@ -573,12 +594,25 @@ function syncRows() {
   unsub.soll = F.onSnapshot(q('stdsoll'), snap => { S.soll = docs(snap); render(); }, fail('Soll'));
   unsub.inv = F.onSnapshot(q('stdinv'), snap => { S.inv = docs(snap); render(); }, fail('Rechnungen'));
   unsub.rem = F.onSnapshot(q('stdrem'), snap => { S.rem = docs(snap); render(); }, fail('Erinnerungen'));
+  // Nachrichten: an den Super-Admin (msgs, gemeinsamer Posteingang mit der Strichliste) und an Stunden-Admins (stdmsgs)
+  const quiet = n => err => console.warn(n, err);
+  unsub.myMsg = F.onSnapshot(F.query(F.collection(db, 'msgs'), F.where('uid', '==', S.user.uid)), snap => { S.myMsgs = docs(snap); render(); }, quiet('msgs'));
+  unsub.myStdMsg = F.onSnapshot(F.query(F.collection(db, 'stdmsgs'), F.where('uid', '==', S.user.uid)), snap => { S.myStdMsgs = docs(snap); render(); }, quiet('stdmsgs'));
+  if (S.isSuper || isStdAdm()) unsub.stdInbox = F.onSnapshot(S.isSuper ? F.collection(db, 'stdmsgs') : F.query(F.collection(db, 'stdmsgs'), F.where('to', '==', S.user.uid)), snap => { S.stdInbox = docs(snap).sort((a, b) => b.t - a.t); render(); }, quiet('Posteingang'));
+  unsub.contacts = F.onSnapshot(F.doc(db, 'stdcfg', 'contacts'), snap => { S.contacts = (snap.exists() && snap.data().list) || []; render(); }, quiet('Kontakte'));
+}
+// Liste der Stunden-Admins (für „Nachricht an …“): Mitglieder dürfen users nicht lesen, deshalb pflegen Admins sie in stdcfg/contacts
+function syncContacts() {
+  if (!(S.isSuper || isStdAdm()) || !S.users.length) return;
+  const list = S.users.filter(u => u.sr === 'admin' && u.std === true && !u.blocked && !u.stdBlock && !u.deleted && !u.pending).map(u => ({ uid: u.id, name: String(u.name || '').slice(0, 40) })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  if (JSON.stringify(list) === JSON.stringify(S.contacts || [])) return;
+  fire(F.setDoc(F.doc(db, 'stdcfg', 'contacts'), { list, t: Date.now() }), 'Kontakte');
 }
 function syncUsers() {
   if (access() !== 'ok' || !canEditAll() || S.view !== 'adm') { stopL('users'); return; }
   if (unsub.users) return;
   unsub.users = F.onSnapshot(F.collection(db, 'users'), snap => {
-    S.users = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
+    S.users = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); syncContacts(); render();
   }, fail('Mitglieder'));
 }
 
@@ -634,6 +668,10 @@ function render() {
   const nOk = ok && canEditAll() ? S.rows.filter(e => stOf(e) === 'offen' && canDecide(e)).length : 0;
   const badge = (b, t) => { b.textContent = t; if (nOk) b.append(el('span', 'badge', nOk > 99 ? '99+' : String(nOk))); };
   badge($('nadm'), 'Verwaltung'); badge($('tabOk'), 'Genehmigen');
+  const nIn = ok ? S.stdInbox.filter(m => !m.read && (m.to === S.user.uid || S.isSuper)).length : 0, nRe = ok ? unreadReplies() : 0;
+  if (nIn && !nOk) $('nadm').append(el('span', 'badge', String(nIn)));
+  $('tabMsg').replaceChildren('Nachrichten'); if (nIn) $('tabMsg').append(el('span', 'badge', String(nIn)));
+  const nd = document.querySelector('nav button[data-v=data]'); nd.replaceChildren('Daten'); if (nRe) nd.append(el('span', 'badge', String(nRe)));
   $('vLoad').hidden = a !== 'load'; $('vAuth').hidden = a !== 'auth'; $('vGate').hidden = !GATE[a];
   $('nav').hidden = !ok; $('nadm').hidden = !(ok && canEditAll());
   if (S.view === 'adm' && !(ok && canEditAll())) { S.view = 'new'; syncUsers(); }
@@ -697,7 +735,70 @@ function renderList() {
     c.append(l, r); box.append(c);
   });
 }
+/* ---------- Kontakt & Feedback ---------- */
+const MSG_LABEL = { msg: '💬 Nachricht', bug: '🐞 Fehler', idea: '💡 Idee' };
+const msgSeen = () => { try { return +localStorage.getItem('wexstunden_msgseen_' + S.user.uid) || 0; } catch (e) { return 0; } };
+const unreadReplies = () => S.myMsgs.concat(S.myStdMsgs).filter(m => m.replyAt && m.replyAt > msgSeen()).length;
+const tsMsg = ms => new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+function renderMsgs() {
+  const sel = $('msgTo'), cur = sel.value;
+  if (document.activeElement !== sel) {
+    sel.replaceChildren();
+    [['super', 'Super-Admin']].concat((S.contacts || []).filter(c => c.uid !== S.user.uid).map(c => [c.uid, c.name + ' (Stunden-Admin)'])).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; sel.append(o); });
+    sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'super';
+  }
+  const box = $('msgMine'); box.replaceChildren();
+  const L = S.myMsgs.map(m => Object.assign({ toName: 'Super-Admin' }, m)).concat(S.myStdMsgs).sort((a, b) => b.t - a.t);
+  if (!L.length) return;
+  box.append(el('h3', 'eh3', 'Meine Nachrichten (' + L.length + ')'));
+  const seen = msgSeen();
+  L.slice(0, 20).forEach(m => {
+    const c = el('div', 'msgi' + (m.replyAt && m.replyAt > seen ? ' new' : ''));
+    c.append(el('small', 'mut', MSG_LABEL[m.kind] + ' an ' + (m.toName || '?') + ' · ' + tsMsg(m.t) + (m.status === 'done' ? ' · erledigt' : '')), el('p', 'pre', m.text));
+    if (m.reply) { const r = el('div', 'reply'); r.append(el('b', null, (m.replyBy || m.toName || 'Antwort') + ' '), el('small', 'mut', m.replyAt ? tsMsg(m.replyAt) : ''), el('p', 'pre', m.reply)); c.append(r); }
+    box.append(c);
+  });
+  if (S.view === 'data' && unreadReplies()) { try { localStorage.setItem('wexstunden_msgseen_' + S.user.uid, String(Date.now())); } catch (e) {} setTimeout(render, 2500); }
+}
+$('msgKind').onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; $('msgKind').querySelectorAll('button').forEach(x => x.className = x === b ? 'on kw' : ''); $('msgHint').textContent = b.dataset.k === 'bug' ? 'Was ist passiert? Was hast du davor gemacht?' : b.dataset.k === 'idea' ? 'Was können wir besser machen?' : 'Deine Nachricht'; };
+$('msgSend').onclick = () => {
+  const to = $('msgTo').value, kind = ($('msgKind').querySelector('.on') || {}).dataset.k || 'msg', text = $('msgText').value.trim().slice(0, 1000);
+  if (text.length < 3) { toast('Bitte etwas schreiben.'); return; }
+  const info = ('WexStunden v' + APP_VERSION + (kind === 'bug' ? ' · ' + navigator.userAgent : '')).slice(0, 600), base = { uid: S.user.uid, name: myName().slice(0, 40), kind, text, info, t: Date.now(), read: false, status: 'open' };
+  if (to === 'super') fire(F.addDoc(F.collection(db, 'msgs'), Object.assign({ email: String(S.user.email || '').toLowerCase() }, base)), 'Nachricht senden');
+  else { const c = (S.contacts || []).find(x => x.uid === to); fire(F.addDoc(F.collection(db, 'stdmsgs'), Object.assign({ to, toName: (c ? c.name : '').slice(0, 40) }, base)), 'Nachricht senden'); }
+  $('msgText').value = ''; toast(kind === 'bug' ? 'Danke für die Meldung!' : kind === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
+};
+function renderInbox() {
+  const box = $('inbox'), L = S.stdInbox.filter(m => S.isSuper || m.to === S.user.uid);
+  if (document.activeElement && box.contains(document.activeElement)) return;
+  box.replaceChildren();
+  if (!L.length) { box.append(el('p', 'mut', 'Keine Nachrichten.' + (S.isSuper ? ' Nachrichten an dich als Super-Admin landen im Posteingang der Strichliste.' : ''))); return; }
+  if (S.isSuper) box.append(el('small', 'mut', 'Du siehst alle Nachrichten an Stunden-Admins. Nachrichten an dich als Super-Admin landen im Posteingang der Strichliste.'));
+  L.forEach(m => {
+    const c = el('div', 'msgi' + (m.read ? '' : ' new')), h = el('div', 'avrow');
+    h.append(avatarEl(m.uid, m.name, 28), el('b', null, m.name), el('small', 'mut', ' ' + MSG_LABEL[m.kind] + ' · ' + tsMsg(m.t) + (S.isSuper ? ' · an ' + (m.toName || '?') : '') + (m.status === 'done' ? ' · erledigt' : '')));
+    c.append(h, el('p', 'pre', m.text));
+    if (m.kind === 'bug' && m.info) c.append(el('small', 'mut', m.info));
+    if (m.reply) { const r = el('div', 'reply'); r.append(el('b', null, (m.replyBy || '') + ' '), el('small', 'mut', tsMsg(m.replyAt)), el('p', 'pre', m.reply)); c.append(r); }
+    const row = el('div', 'ok-btns'), mine = m.to === S.user.uid || S.isSuper;
+    if (mine) {
+      const an = el('button', 'btn sec', m.reply ? 'Antwort ändern' : 'Antworten');
+      an.onclick = async () => { const t = await askText('Antwort an ' + m.name + ':', m.reply || ''); if (!t) return; fire(F.updateDoc(F.doc(db, 'stdmsgs', m.id), { reply: t.slice(0, 1000), replyAt: Date.now(), replyBy: myName().slice(0, 40), read: true }), 'Antworten'); toast('Antwort gesendet an ' + m.name + '.'); };
+      const dn = el('button', 'btn sec', m.status === 'done' ? 'Wieder öffnen' : 'Erledigt');
+      dn.onclick = () => fire(F.updateDoc(F.doc(db, 'stdmsgs', m.id), { status: m.status === 'done' ? 'open' : 'done', read: true }), 'Status');
+      const dl = el('button', 'btn sec dng', 'Löschen');
+      dl.onclick = async () => { if (await ask('Nachricht von ' + m.name + ' löschen?', ['Löschen', 'Abbrechen']) === 0) fire(F.deleteDoc(F.doc(db, 'stdmsgs', m.id)), 'Löschen'); };
+      row.append(an, dn, dl); c.append(row);
+    }
+    box.append(c);
+  });
+  // geöffnet = gelesen
+  const unread = L.filter(m => !m.read && m.to === S.user.uid);
+  if (unread.length) setTimeout(() => { const b = F.writeBatch(db); unread.forEach(m => b.update(F.doc(db, 'stdmsgs', m.id), { read: true })); fire(b.commit(), 'Gelesen'); }, 1500);
+}
 function renderData() {
+  renderMsgs();
   $('who').textContent = 'Angemeldet als ' + myName() + (S.isSuper ? ' · Super-Admin' : isStdAdm() ? ' · Stunden-Admin' : isBoard() ? ' · Vorstand (sieht alle Einträge)' : '');
   $('xh').textContent = canAll() ? 'Wähle Zeitraum und wessen Stunden. Beim ersten Export wird Excel kurz geladen.' : 'Enthält deine eigenen Einträge. Beim ersten Export wird Excel kurz geladen.';
 }
@@ -918,8 +1019,17 @@ async function logout() { hidePw(); S.view = 'new'; await F.signOut(auth); }
 $('lo').onclick = logout; $('gOut').onclick = logout;
 $('whoami').onclick = async () => {
   if (!S.user) return;
+  if (access() === 'ok') { const a = $('acct'); a.hidden = !a.hidden; if (!a.hidden) { renderAcct(); a.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   const who = access() === 'ok' ? myName() + ' (' + roleLabel() + ')' : (S.user.email || '');
   if (await ask('Angemeldet als ' + who + (S.user.email && access() === 'ok' ? '\n' + S.user.email : '') + '\n\nDu wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout();
+};
+$('acctX').onclick = () => { $('acct').hidden = true; };
+$('acctOut').onclick = async () => { if (await ask('Abmelden? Du wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) { $('acct').hidden = true; logout(); } };
+$('avPick').onclick = () => $('avIn').click(); $('avSelfie').onclick = () => $('avCam').click();
+$('avIn').onchange = avFile; $('avCam').onchange = avFile;
+$('avDel').onclick = async () => {
+  if (!S.user || await ask('Profilbild entfernen? Es verschwindet auch in der Strichliste.', ['Entfernen', 'Abbrechen']) !== 0) return;
+  setAvatarCache(S.user.uid, null); render(); fire(F.deleteDoc(F.doc(db, 'avatars', S.user.uid)), 'Profilbild entfernen'); toast('Profilbild entfernt.');
 };
 $('gCreate').onclick = async () => {
   const name = $('gName').value.trim().replace(/\s+/g, ' ');
@@ -1024,7 +1134,8 @@ $('ba').onclick = async () => {
 /* ---------- Verwaltung (Super-Admin) ---------- */
 function renderAdm() {
   document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === admTab));
-  $('admOk').hidden = admTab !== 'ok'; $('admPf').hidden = admTab !== 'pf'; $('admMg').hidden = admTab !== 'mg'; $('admCfg').hidden = admTab !== 'cfg';
+  $('admOk').hidden = admTab !== 'ok'; $('admPf').hidden = admTab !== 'pf'; $('admMg').hidden = admTab !== 'mg'; $('admCfg').hidden = admTab !== 'cfg'; $('admMsg').hidden = admTab !== 'msg';
+  if (admTab === 'msg') { renderInbox(); return; }
   if (admTab === 'cfg') { renderAlEdit(); renderFeat(); }
   if (admTab === 'ok') renderOk(); else if (admTab === 'pf') renderPf(); else if (admTab === 'mg') renderMembers(); else { fillCfgForm(); renderDel(); }
 }
@@ -1036,7 +1147,8 @@ function renderMembers() {
   if (!list.length) { box.append(el('p', 'mut', 'Keine Konten in dieser Auswahl.')); return; }
   list.forEach(u => {
     const c = el('div', 'item'), l = el('div', 'il'), s = stat[u.id] || { n: 0, h: 0 };
-    l.append(el('b', null, u.name || '(ohne Name)'), el('small', 'mut', u.email || ''));
+    const nm = el('div', 'avrow'); nm.append(avatarEl(u.id, u.name, 30), el('b', null, u.name || '(ohne Name)'));
+    l.append(nm, el('small', 'mut', u.email || ''));
     const tags = el('div');
     const tag = (t, cls) => tags.append(el('span', 'tag ' + (cls || ''), t));
     if (u.pending) tag('wartet auf Freischaltung', 'warn');
@@ -1101,11 +1213,64 @@ let remOpen = {};
 try { remOpen = JSON.parse(localStorage.getItem('st_remopen') || '{}') || {}; } catch (e) {}
 function setRemOpen(id, open) { remOpen[id] = open; try { localStorage.setItem('st_remopen', JSON.stringify(remOpen)); } catch (e) {} render(); }
 
+/* ---------- Profilbilder (gemeinsam mit der Getränke-Strichliste: avatars/{uid} = { img, t }) ----------
+   Zwischenspeicher im Browser mit denselben Schlüsseln wie die Strichliste (gleiche Adresse) – Bilder erscheinen sofort in beiden Apps */
+const AV = {}, avAsked = new Set();
+try { Object.keys(localStorage).forEach(k => { if (k.startsWith('strichliste_av_')) { const v = JSON.parse(localStorage.getItem(k)); if (v) AV[k.slice(15)] = v; } }); } catch (e) {}
+function setAvatarCache(uid, v) {
+  AV[uid] = v;
+  try { if (v && v.img) localStorage.setItem('strichliste_av_' + uid, JSON.stringify(v)); else localStorage.removeItem('strichliste_av_' + uid); } catch (e) {}
+}
+const initials = name => { const p = String(name || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
+let avTimer = null;
+function ensureAvatar(uid) {
+  if (!uid || avAsked.has(uid) || !db || !S.user || isGuest(uid)) return;
+  avAsked.add(uid);
+  F.getDoc(F.doc(db, 'avatars', uid)).then(snap => {
+    const v = snap.exists() ? snap.data() : null, old = AV[uid];
+    if ((old && old.t) !== (v && v.t)) { setAvatarCache(uid, v); clearTimeout(avTimer); avTimer = setTimeout(render, 60); }
+  }).catch(() => {});
+}
+function avatarEl(uid, name, size) {
+  ensureAvatar(uid);
+  const v = uid && AV[uid], s = el('span', 'av'); s.style.setProperty('--s', (size || 32) + 'px'); s.setAttribute('aria-hidden', 'true');
+  if (v && v.img) { const i = document.createElement('img'); i.src = v.img; i.alt = ''; s.append(i); } else s.textContent = initials(name);
+  return s;
+}
+async function makeAvatar(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild konnte nicht gelesen werden')); i.src = url; });
+    const w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 160;
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 160, 160);
+    cx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 160, 160);
+    let q = .82, data = cv.toDataURL('image/jpeg', q);
+    while (data.length > 55000 && q > .4) { q -= .12; data = cv.toDataURL('image/jpeg', q); }
+    return data;
+  } finally { URL.revokeObjectURL(url); }
+}
+async function avFile(ev) {
+  const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f || !S.user) return;
+  try {
+    const img = await makeAvatar(f), v = { img, t: Date.now() };
+    setAvatarCache(S.user.uid, v); render();
+    fire(F.setDoc(F.doc(db, 'avatars', S.user.uid), v), 'Profilbild speichern'); toast('Profilbild gespeichert – auch in der Strichliste.');
+  } catch (err) { toast(err.message || 'Bild konnte nicht verarbeitet werden'); }
+}
+function renderAcct() {
+  const uid = S.user.uid;
+  $('acctAv').replaceChildren(avatarEl(uid, myName(), 64)); $('acctName').textContent = myName() + ' · ' + roleLabel(); $('acctMail').textContent = S.user.email || '';
+  $('avDel').hidden = !(AV[uid] && AV[uid].img);
+}
 function renderWho() {
   const w = $('whoami');
   w.hidden = !S.user;
   if (!S.user) return;
-  w.textContent = '👤 ' + (access() === 'ok' ? myName() + ' · ' + roleLabel() : (S.user.email || '')) + '  ▾';
+  w.replaceChildren();
+  if (access() === 'ok') w.append(avatarEl(S.user.uid, myName(), 22));
+  w.append(el('span', null, (access() === 'ok' ? myName() + ' · ' + roleLabel() : '👤 ' + (S.user.email || '')) + '  ▾'));
+  if (!$('acct').hidden) renderAcct();
 }
 
 function renderMyStd() {
@@ -2109,7 +2274,8 @@ function einsPersons(e, plan, touch, chipMenu, gotOf, clashes) {
   box.append(el('small', none ? 'warnTxt' : 'okTxt', rows.length + ' Personen · ' + (none ? none + ' noch ohne Schicht' : 'alle eingeteilt')));
   rows.forEach(r => {
     const c = el('div', 'eperson' + (r.got.length ? '' : ' none')), top = el('div', 'eshtop');
-    top.append(el('b', null, (isGuest(r.uid) ? '👪 ' : '') + uName(r.uid)), el('span', r.got.length ? 'okTxt' : 'warnTxt', r.got.length ? r.n + (r.n === 1 ? ' Schicht' : ' Schichten') + ' · ' + nf(r.h) + ' h' : 'noch nichts'));
+    const pn = el('div', 'avrow'); pn.append(isGuest(r.uid) ? el('span', null, '👪') : avatarEl(r.uid, uName(r.uid), 28), el('b', null, uName(r.uid)));
+    top.append(pn, el('span', r.got.length ? 'okTxt' : 'warnTxt', r.got.length ? r.n + (r.n === 1 ? ' Schicht' : ' Schichten') + ' · ' + nf(r.h) + ' h' : 'noch nichts'));
     c.append(top);
     const info = [];
     if (r.m && r.m.max) info.push('max. ' + r.m.max);
