@@ -130,6 +130,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 .edots{display:flex;gap:4px}.edots span{flex:1;font-size:.66rem;text-align:center;padding-top:6px;border-top:4px solid var(--line);color:var(--mu)}.edots span.done{border-color:var(--wy);color:var(--ink)}.edots span.cur{border-color:var(--wy);color:var(--ink);font-weight:700}
 .ecand{margin-top:6px;align-items:center}.ecand small{margin-right:2px}.chip.dim{opacity:.55}.chip.in{font-weight:600}.eres{display:block;margin:10px 0}.evt{margin:4px 0 6px}.evt button{font-size:.85rem}.chipname{border:0;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer;text-align:left}.eperson{border-top:1px solid var(--line);padding:10px 0}.eperson.none b{color:var(--pen)}.eswap{border-top:1px solid var(--line);padding:8px 0}
 .ebar{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;align-items:center;margin:14px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:2px solid var(--wy);border-radius:0 0 14px 14px;box-shadow:0 -6px 14px rgba(0,0,0,.12)}.ebar .btn{margin:0;width:auto;flex:none;padding-left:16px;padding-right:16px}.ebarst{flex:1;min-width:0;line-height:1.25}.elate{display:block;width:100%;text-align:left;border:2px solid var(--wy);background:var(--wy2);margin:10px 0}.ehint.late{border:2px solid var(--wy)}.tabs button .badge{margin-left:6px}.enach{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--wy2)}details.eopen>summary{font-weight:700;cursor:pointer}details.eopen textarea{width:100%;min-height:110px;margin-top:6px}.eshrow .grow{flex:1}
+#updBar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:39;display:flex;gap:10px;align-items:center;background:var(--wy);color:#141414;padding:10px 12px;border-radius:12px;font-size:.88rem;box-shadow:0 4px 16px rgba(0,0,0,.25)}#updBar[hidden]{display:none}#updBar span{flex:1}#updBar button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 10px;background:#141414;color:var(--wy)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:.9rem;z-index:40;max-width:90%;text-align:center}
 
 /* Stempeluhr */
@@ -368,6 +369,11 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
         <label class="chk"><input type="checkbox" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
         <small class="mut" id="featTxt"></small>
       </div>
+      <div class="card" id="updCard" hidden>
+        <h2>App-Update</h2>
+        <small class="mut">Neue Versionen laden die Apps normalerweise von selbst. Mit diesem Knopf holen sich alle gerade offenen WexStunden-Apps sofort die neueste Version (wer gerade tippt, wird erst danach neu geladen).</small>
+        <button type="button" class="btn sec" id="updForce">⬆️ Update erzwingen</button>
+      </div>
       <div class="card" id="alCard" hidden>
         <h2>Links zu anderen Apps</h2>
         <small class="mut">Kacheln mit Bild, die zu anderen Apps des Vereins führen. Dieselbe Liste erscheint auch in der Getränke-Strichliste; ein Link auf die gerade geöffnete App wird dort jeweils ausgeblendet.</small>
@@ -400,6 +406,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 
 <div class="modal" id="modal" hidden><div><p id="mt" style="margin-top:0;white-space:pre-line"></p><input id="mi" hidden style="margin-bottom:10px"><textarea id="mta" hidden style="margin-bottom:10px;min-height:170px"></textarea><div id="mb"></div></div></div>
 <div id="toast" hidden></div>
+<div id="updBar" hidden><span>⬆️ Neue Version – lädt neu, sobald du fertig bist.</span><button type="button" id="updNow">Jetzt neu laden</button></div>
 
 <script type="module">
 /* =========================================================
@@ -419,7 +426,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.18.2';
+const APP_VERSION = '1.19.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -450,7 +457,7 @@ function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; c
 const S = { user: null, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsAll: false, feat: null, myMsgs: [], myStdMsgs: [], stdInbox: [], supInbox: [], contacts: null, seen: {}, slseen: {}, einsSel: null, view: 'new', editId: null, registering: false, dbError: '' };
 let F = {}, db, auth, rowsKey = '';
 const unsub = { me: null, rows: null, users: null, cfg: null, soll: null, inv: null, rem: null, apps: null, eins: null, boards: null, myMeld: null, melds: null, eusers: null };
-const DATA_L = ['rows', 'cfg', 'soll', 'inv', 'rem', 'feat', 'myMsg', 'myStdMsg', 'stdInbox', 'contacts', 'supInbox', 'seen', 'slseen'];
+const DATA_L = ['rows', 'cfg', 'soll', 'inv', 'rem', 'feat', 'myMsg', 'myStdMsg', 'stdInbox', 'contacts', 'supInbox', 'seen', 'slseen', 'stdapp'];
 const stopL = k => { if (unsub[k]) { unsub[k](); unsub[k] = null; } };
 
 const isBoard = () => !S.isSuper && !!S.meDoc && S.meDoc.sr === 'vorstand';
@@ -612,6 +619,14 @@ function syncRows() {
     unsub.slseen = F.onSnapshot(F.collection(db, 'slseen'), snap => { S.slseen = byId(snap); render(); }, quiet('Online-Status Strichliste'));
   }
   seenPing(true);
+  // „Update erzwingen“ des Super-Admins (config/stdapp.force): beim ersten Lesen nur merken, bei späterer Änderung neu laden
+  let forceSeen = null;
+  unsub.stdapp = F.onSnapshot(F.doc(db, 'config', 'stdapp'), snap => {
+    const v = (snap.exists() && +snap.data().force) || 0;
+    if (forceSeen === null) { forceSeen = v; return; }
+    if (v === myForce) { forceSeen = v; return; }   // selbst angestoßen: diese App nicht neu laden
+    if (v > forceSeen) { forceSeen = v; toast('Neue Version wird geladen …'); const go = () => wantReload(); if (swReg) swReg.update().catch(() => {}).finally(() => setTimeout(go, 1500)); else go(); }
+  }, quiet('App-Update'));
   S.contacts = null;
   unsub.contacts = F.onSnapshot(F.doc(db, 'stdcfg', 'contacts'), snap => { S.contacts = (snap.exists() && snap.data().list) || []; syncContacts(); render(); }, quiet('Kontakte'));
 }
@@ -1048,7 +1063,7 @@ $('whoami').onclick = async () => {
 };
 $('acctX').onclick = () => { $('acct').hidden = true; };
 $('acctOut').onclick = async () => { if (await ask('Abmelden? Du wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) { $('acct').hidden = true; logout(); } };
-$('avPick').onclick = () => $('avIn').click(); $('avSelfie').onclick = () => $('avCam').click();
+$('avPick').onclick = () => { avBusyUntil = Date.now() + 120000; $('avIn').click(); }; $('avSelfie').onclick = () => { avBusyUntil = Date.now() + 120000; $('avCam').click(); };
 $('avIn').onchange = avFile; $('avCam').onchange = avFile;
 $('avDel').onclick = async () => {
   if (!S.user || await ask('Profilbild entfernen? Es verschwindet auch in der Strichliste.', ['Entfernen', 'Abbrechen']) !== 0) return;
@@ -1282,6 +1297,7 @@ async function makeAvatar(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 async function avFile(ev) {
+  avBusyUntil = 0;
   const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f || !S.user) return;
   try {
     const img = await makeAvatar(f), v = { img, t: Date.now() };
@@ -1812,7 +1828,7 @@ function alChanged() {
   if (b) { pv.append(el('label', null, 'Vorschau (so sehen es die Mitglieder in dieser App)')); const d = el('div', 'applinks'); d.style.margin = '0'; d.append(b); pv.append(d); }
 }
 function renderFeat() {
-  $('featCard').hidden = !S.isSuper; if (!S.isSuper) return;
+  $('featCard').hidden = !S.isSuper; $('updCard').hidden = !S.isSuper; if (!S.isSuper) return;
   $('featEins').checked = einsOn();
   $('featTxt').textContent = einsOn() ? 'Der Reiter „Einsätze“ ist für alle Freigegebenen sichtbar.' : 'Ausgeschaltet: Der Reiter „Einsätze“, die Hinweise auf der Startseite und Einsatz-Nachrichten sind für niemanden sichtbar. Die Daten bleiben erhalten.';
 }
@@ -2950,7 +2966,40 @@ document.querySelectorAll('nav button').forEach(b => { b.onclick = () => setView
 $('jahr').onchange = renderList; $('mf').onchange = renderList;
 setAuthMode('login'); resetForm(); render();
 initFirebase().catch(err => { console.error(err); $('vLoad').textContent = 'Firebase konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; });
-if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+/* ---------- Updates: neue Version automatisch laden, aber nie mitten in einer Eingabe ---------- */
+let swReg = null, updPending = false, reloading = false, avBusyUntil = 0, myForce = 0;
+function safeToReload() {
+  if (document.hidden || Date.now() < avBusyUntil) return false;                  // z. B. Kamera / Fotoauswahl offen
+  if (!$('modal').hidden) return false;                                            // Dialog offen
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !/^(checkbox|radio|button|file)$/.test(ae.type || '')) return false;   // jemand tippt
+  if (S.editId || $('std').value || $('tat').value.trim() || $('notiz').value.trim()) return false;   // Eintrag halb ausgefüllt
+  if ($('msgText').value.trim() || $('pwOld').value || $('pwNew').value) return false;
+  if (eEdit || Object.keys(PD).length) return false;   // Einsatz-Formular / ungespeicherter Plan
+  if (S.einsSel && EF[S.einsSel] && eOpen(S.eins.find(x => x.id === S.einsSel) || {})) {   // Anmeldung gewählt, aber nicht gesendet
+    const mm = myMeld(S.einsSel), d = EF[S.einsSel], base = mm ? { s: mm.s || {}, max: mm.max || 0, note: mm.note || '' } : { s: {}, max: 0, note: '' };
+    if (JSON.stringify({ s: d.s || {}, max: +d.max || 0, note: d.note || '' }) !== JSON.stringify(base)) return false;
+  }
+  return true;
+}
+function wantReload() { updPending = true; $('updBar').hidden = false; tryReload(); }
+function tryReload() { if (!updPending || reloading) return; if (safeToReload()) { reloading = true; location.reload(); } else setTimeout(tryReload, 3000); }
+$('updNow').onclick = () => { reloading = true; location.reload(); };
+$('updForce').onclick = async () => {
+  if (!S.isSuper || await ask('Alle gerade offenen WexStunden-Apps jetzt neu laden lassen? Wer gerade etwas eingibt, wird erst danach neu geladen.', ['Update erzwingen', 'Abbrechen']) !== 0) return;
+  myForce = Date.now();
+  fire(F.setDoc(F.doc(db, 'config', 'stdapp'), { force: myForce, by: myName().slice(0, 40), v: APP_VERSION }, { merge: true }), 'Update erzwingen');
+  toast('Update angestoßen – die anderen offenen Apps laden in den nächsten Sekunden neu.');
+};
+if ('serviceWorker' in navigator) {
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  // neuer Service Worker hat übernommen → neue Version ist da (nicht beim allerersten Start)
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) wantReload(); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').then(r => { swReg = r; }).catch(() => {}); });
+  // regelmäßig und beim Zurückkehren in die App nach einer neuen Version schauen
+  setInterval(() => { if (swReg && !document.hidden) swReg.update().catch(() => {}); }, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) swReg.update().catch(() => {}); if (!document.hidden) tryReload(); });
+}
 </script>
 </body>
 </html>
