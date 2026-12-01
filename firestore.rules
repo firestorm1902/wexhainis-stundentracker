@@ -21,6 +21,9 @@ rules_version = '2';
 //   blocked = true sperrt dagegen beide Apps. slBlock und stdBlock setzt nur der Super-Admin (WexSuperAdmin).
 //   Getrennt von der Strichliste: role (Getränke-Admin) gibt hier keine Rechte, sr gibt dort keine.
 //   Der Super-Admin sieht, ändert und löscht alle Stunden und verwaltet die Konten.
+//
+// Datenschutz: Personenbezogene Daten (Profilbilder, Bestenliste, Zähler, Easter-Egg-Meldungen, Bus-Check-ins)
+//   lesen nur freigeschaltete, nicht gesperrte Konten (isActive). Ein frisch registriertes, wartendes Konto sieht sie nicht.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -46,6 +49,8 @@ service cloud.firestore {
         && profile().get('blocked', false) != true
         && profile().get('deleted', false) != true;
     }
+    // Personenbezogene Daten lesen: nur freigeschaltete Konten (und der Super-Admin)
+    function canSee() { return isSuper() || isActive(); }
     // Jugendschutz: alkoholische Sorten
     function alcCats() { return ['bier', 'radler', 'wein', 'schnaps']; }
     // für Jugendliche gesperrt: pro Getränk einstellbar (u18), sonst alle alkoholischen Sorten
@@ -254,7 +259,7 @@ service cloud.firestore {
 
     // Easter Eggs: Zähler für die Gruppe (pro Tag und gesamt) – alle Mitglieder zählen mit
     match /gstats/{id} {
-      allow read: if signedIn();
+      allow read: if canSee();
       allow write: if isAdmin() || (slActive()
         && request.resource.data.keys().hasOnly(counterKeys())
         && countersOk(oldData(), request.resource.data));
@@ -268,7 +273,7 @@ service cloud.firestore {
     }
     // Easter Eggs: Gruppen-Meldungen, die alle Handys anzeigen (eine pro Meilenstein)
     match /live/{id} {
-      allow read: if signedIn();
+      allow read: if canSee();
       // löschen: Admins; der Auslöser selbst, wenn er die Buchung zurücknimmt
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create, update: if slActive()
@@ -290,10 +295,10 @@ service cloud.firestore {
         && request.resource.data.items is list && request.resource.data.items.size() <= 200);
     }
 
-    // Profilbilder: kleines JPEG als Text, alle dürfen sehen, nur man selbst ändern; Admins dürfen entfernen
+    // Profilbilder: kleines JPEG als Text, freigeschaltete Mitglieder dürfen sehen, nur man selbst ändern; Admins dürfen entfernen
     // Gemeinsam für Strichliste und Stundentracker: ändern darf, wer in einer der beiden Apps aktiv ist
     match /avatars/{uid} {
-      allow read: if signedIn();
+      allow read: if canSee();
       allow create, update: if isSuper() || ((slActive() || stdActive()) && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['img', 't'])
         && request.resource.data.img is string
@@ -304,7 +309,7 @@ service cloud.firestore {
 
     // Bestenliste (Personen und Gruppen, pro Tag und gesamt)
     match /gboard/{id} {
-      allow read: if signedIn();
+      allow read: if canSee();
       allow write: if isAdmin() || (slActive() && request.resource.data.keys().hasOnly(['g', 'p'])
         && boardOk(oldData(), request.resource.data));
     }
@@ -334,7 +339,7 @@ service cloud.firestore {
 
     // Gebucht pro Getränk am Tag (für die Buchungsgrenze): Mitglieder zählen ihr Getränk um genau 1 hoch oder runter
     match /dused/{id} {
-      allow read: if signedIn();
+      allow read: if canSee();
       allow write: if isAdmin() || (slActive() && request.resource.data.get('last', null) is string
         && request.resource.data.diff(oldData()).affectedKeys().hasOnly([request.resource.data.last, 'last'])
         && step1(oldData(), request.resource.data, request.resource.data.last));
@@ -423,8 +428,8 @@ service cloud.firestore {
         && geoNear(request.resource.data, get(/databases/$(database)/documents/busloc/$(request.resource.data.day + '_' + request.resource.data.bus)).data);
     }
     match /checkins/{id} {
-      // Anwesenheit sehen alle Mitglieder (ohne Standort)
-      allow read: if signedIn();
+      // Anwesenheit sehen alle freigeschalteten Mitglieder (ohne Standort)
+      allow read: if canSee();
       allow create: if adminCan('bus')
         // QR-Code
         || (slActive() && request.resource.data.day is string
@@ -571,6 +576,18 @@ service cloud.firestore {
         // Liste der Stunden-Admins für „Nachricht an …“ (Mitglieder dürfen users nicht lesen)
         ? request.resource.data.keys().hasOnly(['list', 't']) && request.resource.data.list is list && request.resource.data.list.size() <= 50
         : request.resource.data.keys().hasOnly(['soll', 'rate', 'days', 'name', 'addr', 'iban', 'bic', 'bank', 'note', 't', 'by']));
+      allow delete: if isSuper();
+    }
+    // Stundentracker – „zuletzt aktiv“ / „gerade online“: jedes Mitglied schreibt nur sein eigenes Dokument (Uhrzeit vom Server),
+    // nur der Super-Admin liest die Liste und löscht
+    match /stdseen/{uid} {
+      allow read: if isSuper() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['open', 'on', 'login', 'v'])
+        && request.resource.data.open == request.time
+        && (!('on' in request.resource.data) || request.resource.data.on is bool)
+        && (!('login' in request.resource.data) || request.resource.data.login is int)
+        && (!('v' in request.resource.data) || (request.resource.data.v is string && request.resource.data.v.size() <= 20));
       allow delete: if isSuper();
     }
     // Stundentracker: Nachrichten an Stunden-Admins (an den Super-Admin gehen sie in msgs, den gemeinsamen Posteingang).
