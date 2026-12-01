@@ -102,6 +102,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 .alimg{flex:none;width:52px;height:52px;border-radius:14px;object-fit:cover;background:#141414;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .alph{display:grid;place-items:center;font:700 1.5rem/1 Oswald,system-ui,sans-serif;color:var(--wy)}
 .altxt{display:flex;flex-direction:column;min-width:0;flex:1}.altxt b{font-size:1.02rem}.altxt small{color:var(--mu);font-size:.82rem;line-height:1.3}
+.alcard.soon{border-style:dashed;opacity:.6;box-shadow:none;cursor:default}.alcard.soon:hover{transform:none;border-color:var(--line);box-shadow:none}.alsoon{flex:none;font-size:.76rem;font-weight:700;color:var(--mu);border:1px dashed var(--line);border-radius:10px;padding:3px 8px;white-space:nowrap}
 .algo{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--wy);color:#141414;font-weight:800}
 .aledit{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:10px 0}
 .alprev{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}.alprev .btn{margin:0;min-height:34px;padding:5px 8px;font-size:.8rem;width:auto}
@@ -389,7 +390,8 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       </div>
       <div class="card" id="alCard" hidden>
         <h2>Links zu anderen Apps</h2>
-        <small class="mut">Kacheln mit Bild, die zu anderen Apps des Vereins führen. Dieselbe Liste erscheint auch in der Getränke-Strichliste; ein Link auf die gerade geöffnete App wird dort jeweils ausgeblendet.</small>
+        <div class="ewarn" id="alRo">Bearbeitet wird diese Liste in der Getränke-Strichliste (Admin → Einstellungen). Hier siehst du nur die Vorschau – so bleiben dort gesetzte Angaben wie „Coming soon“ erhalten.</div>
+        <small class="mut" hidden>Kacheln mit Bild, die zu anderen Apps des Vereins führen. Dieselbe Liste erscheint auch in der Getränke-Strichliste; ein Link auf die gerade geöffnete App wird dort jeweils ausgeblendet.</small>
         <label class="chk"><input type="checkbox" id="alLogin"><span>auf der Anmeldeseite zeigen (auch für noch nicht Angemeldete)</span></label>
         <label class="chk"><input type="checkbox" id="alHome"><span>nach dem Anmelden unten auf der Startseite zeigen</span></label>
         <label for="alTitle">Überschrift</label><input id="alTitle" maxlength="40">
@@ -454,7 +456,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.20.1';
+const APP_VERSION = '1.20.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1851,13 +1853,18 @@ function alIcon(it) {
   return el('span', 'alimg alph', String(it.name || '?').trim().slice(0, 1).toUpperCase() || '?');
 }
 function alBlock(c) {
-  const L = (c.items || []).filter(x => x.name && alOkUrl(x.url) && !alIsSelf(x.url));
+  // soon: true = „Coming soon“-Kachel, nicht antippbar, Link darf leer sein
+  const L = (c.items || []).filter(x => x.name && (x.soon ? !(x.url && alIsSelf(x.url)) : alOkUrl(x.url) && !alIsSelf(x.url)));
   if (!L.length) return null;
   const f = document.createDocumentFragment(), g = el('div', 'algrid');
   f.append(el('div', 'alhead', c.title || 'Weitere Apps vom Verein'), g);
   L.forEach(x => {
-    const a = el('a', 'alcard'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener';
     const t = el('span', 'altxt'); t.append(el('b', null, x.name)); if (x.desc) t.append(el('small', null, x.desc));
+    if (x.soon) {
+      const d = el('div', 'alcard soon'); d.setAttribute('aria-disabled', 'true'); d.setAttribute('aria-label', x.name + ' – Coming soon');
+      d.append(alIcon(x), t, el('span', 'alsoon', 'Coming soon')); g.append(d); return;
+    }
+    const a = el('a', 'alcard'); a.href = x.url; a.target = '_blank'; a.rel = 'noopener';
     const go = el('span', 'algo', '↗'); go.setAttribute('aria-hidden', 'true');
     a.append(alIcon(x), t, go); g.append(a);
   });
@@ -1917,8 +1924,16 @@ $('featEins').onchange = async () => {
   fire(F.setDoc(F.doc(db, 'config', 'stdfeat'), { eins: on, t: Date.now(), by: myName().slice(0, 40) }, { merge: true }), 'Einsätze schalten');
   toast(on ? 'Einsatzverwaltung eingeschaltet.' : 'Einsatzverwaltung ausgeschaltet.');
 };
+const AL_READONLY = true;   // Bearbeiten nur noch in der Strichliste (ab v2.19.2)
 function renderAlEdit() {
   const card = $('alCard'); card.hidden = !S.isSuper; if (!S.isSuper) return;
+  if (AL_READONLY) {
+    card.querySelectorAll('label.chk, label[for=alTitle], #alTitle, #alItems, #alAdd, #alSave, #alReset').forEach(n => { n.hidden = true; });
+    const pv = $('alPv'); pv.replaceChildren(); const b = alBlock(alCfg());
+    pv.append(el('label', null, 'Vorschau (so sehen es die Mitglieder in dieser App)'));
+    if (b) { const d = el('div', 'applinks'); d.style.margin = '0'; d.append(b); pv.append(d); } else pv.append(el('small', 'mut', 'Keine Apps eingetragen.'));
+    return;
+  }
   if (!alDraft) { alDraft = JSON.parse(JSON.stringify(alCfg())); alDraft.items = alDraft.items || []; alDirty = false; }
   const d = alDraft, L = d.items, box = $('alItems');
   if (document.activeElement && card.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox' && alDirty) return; // Tippen nicht unterbrechen
