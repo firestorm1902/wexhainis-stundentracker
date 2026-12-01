@@ -14,6 +14,7 @@
   var m = 'auto'; try { m = localStorage.getItem('stundentracker_theme') || 'auto'; } catch (e) {}
   var dark = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   var r = document.documentElement; r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.mode = m;
+  try { if (localStorage.getItem('strichliste_a11y') === '1') r.classList.add('a11y'); if (localStorage.getItem('strichliste_simple') === '1') r.classList.add('simple'); } catch (e) {}
   var t = document.querySelector('meta[name=theme-color]'); if (t) t.content = dark ? '#121211' : '#f6f3ea';
 })();
 </script>
@@ -71,6 +72,11 @@ input[type=checkbox]{width:auto;min-height:0;margin:3px 8px 0 0;flex:none}
 .av{--s:32px;width:var(--s);height:var(--s);flex:none;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--wy2);border:1px solid var(--wy);color:var(--ink);font-weight:700;font-size:calc(var(--s) * .38);vertical-align:middle}.av img{width:100%;height:100%;object-fit:cover;display:block}
 .whoami .av{margin:-2px 6px -2px -6px}.avrow{display:flex;align-items:center;gap:8px}.msgi{border-top:1px solid var(--line);padding:10px 0}.msgi.done{opacity:.6}.msgi.new{border-left:3px solid var(--wy);padding-left:8px}.msgi p{margin:4px 0}.reply{margin:6px 0 0 10px;padding:6px 10px;border-left:3px solid var(--wy);background:var(--wy2);border-radius:6px}.reply p{margin:2px 0 0}#msgKind{margin:10px 0 0}
 .seen{display:block;margin-top:2px}.onl{margin:0 0 10px}
+.avbtn{position:relative;border:0;background:none;padding:0;cursor:pointer;flex:none}.avbtn i{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font-style:normal;font-size:.62rem;font-weight:700;background:var(--wy);color:#141414;border-radius:8px;padding:0 5px}
+.acctBtns{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}.acctBtns .btn{width:auto;flex:1 1 calc(50% - 6px);margin:0;min-height:42px;font-size:.88rem;padding:6px 8px}
+.vmrow{align-items:flex-start;margin:12px 0}.vmrow span{display:flex;flex-direction:column;gap:2px}.contact{margin-top:8px}.contact a.btn{text-decoration:none;text-align:center}
+html.a11y{font-size:118%;--mu:#3a372f;--line:#7f7966}html.a11y[data-theme=dark]{--mu:#dcd7c9;--line:#8a846f}html.a11y body{line-height:1.5;letter-spacing:.01em}html.a11y .btn{min-height:50px;border-width:2px}html.a11y .card{border-width:2px}html.a11y input,html.a11y select,html.a11y textarea{border-width:2px}html.a11y button:focus-visible,html.a11y input:focus-visible{outline:3px solid var(--wy);outline-offset:2px}html.a11y *,html.a11y *::before,html.a11y *::after{animation:none!important;transition:none!important}
+html.simple #clock,html.simple #appLinksM,html.simple .ckwrap{display:none!important}
 .whorow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.whorow .whoami{margin:2px 0 8px}.bell{font:inherit;position:relative;flex:none;font-size:1rem;padding:3px 10px;margin:2px 0 8px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.bell em{font-style:normal;font-weight:800;font-size:.75rem;margin-left:3px}.bell.ring{background:var(--wy);color:#141414;border-color:var(--wy);animation:bellRing 2.4s ease-in-out 2}@keyframes bellRing{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}@media (prefers-reduced-motion:reduce){.bell.ring{animation:none}}
 .bellw{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}.bellrow{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 2px;color:var(--ink);font:inherit;cursor:pointer}.bellrow span:nth-child(2){flex:1;min-width:0}.bellp h2{flex:1;margin:0}
 .acctTop{display:flex;align-items:center;gap:12px}.acctTop>div{flex:1;min-width:0}.acctTop small{display:block;overflow-wrap:anywhere}
@@ -185,22 +191,28 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
   <div class="vrow"><div class="ver" id="ver"></div><button type="button" class="tbtn" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button></div>
   <div class="whorow"><button type="button" class="whoami" id="whoami" hidden aria-label="Mein Konto"></button><button type="button" class="bell" id="bellBtn" hidden aria-label="Meldungen">🔔<em id="bellN"></em></button></div>
   <div class="card bellp" id="bellPanel" hidden></div>
+  <div class="card" id="viewPanel" hidden>
+    <div class="acctTop"><h2 style="flex:1;margin:0">👓 Ansicht</h2><button type="button" class="ic" id="viewX" aria-label="Schließen">✕</button></div>
+    <small class="mut">Gilt nur für dieses Handy – und gemeinsam mit der Getränke-Strichliste.</small>
+    <label class="chk vmrow"><input type="checkbox" id="vmA11y"><span><b>♿ Barrierefreie Ansicht</b><small class="mut">Größere Schrift und Knöpfe, stärkere Kontraste und Rahmen, deutlich sichtbare Auswahl, keine Animationen und Bewegungen.</small></span></label>
+    <label class="chk vmrow"><input type="checkbox" id="vmSimple"><span><b>🟢 Einfache Ansicht</b><small class="mut">Nur das Wichtigste: Stunden eintragen, Pflichtstunden und deine Liste. Stempeluhr und App-Links sind ausgeblendet.</small></span></label>
+    <button type="button" class="btn" id="viewOk">Fertig</button>
+  </div>
   <div class="card acct" id="acct" hidden>
-    <div class="acctTop"><span id="acctAv"></span><div><b id="acctName"></b><small class="mut" id="acctMail"></small></div><button type="button" class="ic" id="acctX" aria-label="Schließen">✕</button></div>
-    <h3 class="eh3">Profilbild</h3>
-    <small class="mut">Gilt auch in der Getränke-Strichliste.</small>
-    <div class="ok-btns"><button type="button" class="btn sec" id="avPick">🖼 Foto wählen</button><button type="button" class="btn sec" id="avSelfie">🤳 Selfie</button></div>
-    <button type="button" class="btn sec dng" id="avDel" hidden>Profilbild entfernen</button>
+    <div class="acctTop"><button type="button" class="avbtn" id="avBtn" aria-label="Profilbild ändern"><span id="acctAv"></span><i>Bild</i></button><div><b id="acctName"></b><small class="mut" id="acctRole"></small><small class="mut" id="acctMail"></small></div><button type="button" class="ic" id="acctX" aria-label="Schließen">✕</button></div>
+    <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie">📷 Foto aufnehmen</button><button type="button" class="btn sec" id="avPick">🖼️ Bild wählen</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn">👓 Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec dng" id="acctOut">Abmelden</button></div>
+    <small class="mut">Profilbild und Passwort gelten auch in der Getränke-Strichliste.</small>
     <input id="avIn" type="file" accept="image/*" hidden><input id="avCam" type="file" accept="image/*" capture="user" hidden>
+    <div id="pwSec" hidden>
       <h3 class="eh3">Passwort ändern</h3>
       <label for="pwOld">Aktuelles Passwort</label>
       <div class="pw"><input id="pwOld" type="password" autocomplete="current-password"><button type="button" class="eye" data-t="pwOld" aria-label="Passwort anzeigen">👁</button></div>
       <label for="pwNew">Neues Passwort (mind. 6 Zeichen)</label>
       <div class="pw"><input id="pwNew" type="password" autocomplete="new-password"><button type="button" class="eye" data-t="pwNew" aria-label="Passwort anzeigen">👁</button></div>
-      <button class="btn sec" id="pwBtn">Passwort ändern</button>
-      <small class="mut" style="display:block;margin-top:8px">Das Passwort gilt auch für die Getränke-Strichliste.</small>
-        <button type="button" class="btn" id="acctOut">Abmelden</button>
-    <small class="mut" style="display:block;margin-top:6px">Du wirst meist auch in der Getränke-Strichliste abgemeldet.</small>
+      <label for="pwNew2">Neues Passwort wiederholen</label>
+      <div class="pw"><input id="pwNew2" type="password" autocomplete="new-password"><button type="button" class="eye" data-t="pwNew2" aria-label="Passwort anzeigen">👁</button></div>
+      <div class="ok-btns"><button type="button" class="btn" id="pwBtn">Passwort speichern</button><button type="button" class="btn sec" id="pwCancel">Abbrechen</button></div>
+    </div>
   </div>
   <div class="mut" id="sum" hidden></div>
   <div class="err" id="err" hidden></div>
@@ -230,6 +242,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
     <div class="card">
       <h2 id="gTitle"></h2>
       <p id="gText"></p>
+      <div id="gContact"></div>
       <div id="gProfile" hidden>
         <label for="gName">Vor- und Nachname</label><input id="gName" type="text" autocomplete="name">
         <button class="btn" id="gCreate">Profil anlegen</button>
@@ -286,9 +299,10 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
     <div class="card"><h2>Konto</h2><div id="who" class="mut"></div><button class="btn sec" id="lo">Abmelden</button></div>
     <div class="card" id="msgCard">
       <h2>Kontakt &amp; Feedback</h2>
-      <small class="mut">Schreib dem Super-Admin oder einem Stunden-Admin. Die Antwort kommt hier in der App.</small>
+      <small class="mut" id="msgIntro">Schreib dem Super-Admin oder einem Stunden-Admin. Die Antwort kommt hier in der App.</small>
+      <div id="msgContact"></div>
       <label for="msgTo">An</label><select id="msgTo"></select>
-      <div class="seg" id="msgKind"><button type="button" data-k="msg" class="on kw">💬 Nachricht</button><button type="button" data-k="bug">🐞 Fehler</button><button type="button" data-k="idea">💡 Idee</button></div>
+      <div class="seg" id="msgKind" role="group" aria-label="Art"><button type="button" data-k="msg" class="on kw">💬 Nachricht</button><button type="button" data-k="bug">🐞 Fehler</button><button type="button" data-k="idea">💡 Idee</button></div>
       <label for="msgText" id="msgHint">Deine Nachricht</label><textarea id="msgText" maxlength="1000" rows="4"></textarea>
       <button type="button" class="btn" id="msgSend">Senden</button>
       <div id="msgMine"></div>
@@ -369,6 +383,13 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
         <label class="chk"><input type="checkbox" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
         <small class="mut" id="featTxt"></small>
       </div>
+      <div class="card" id="ctCard" hidden>
+        <h2>Kontakt</h2>
+        <small class="mut">Gemeinsam mit der Getränke-Strichliste. Erscheint bei „wartet auf Freischaltung“, „gesperrt“ und unter Kontakt &amp; Feedback.</small>
+        <label for="ctName">Ansprechpartner (Name)</label><input id="ctName" maxlength="40" placeholder="z. B. Jonas Maurer">
+        <label for="ctTel">Telefon (optional)</label><input id="ctTel" maxlength="30" inputmode="tel" placeholder="z. B. 0170 1234567">
+        <button type="button" class="btn sec" id="ctSave">Kontakt speichern</button>
+      </div>
       <div class="card" id="updCard" hidden>
         <h2>App-Update</h2>
         <small class="mut">Neue Versionen laden die Apps normalerweise von selbst. Mit diesem Knopf holen sich alle gerade offenen WexStunden-Apps sofort die neueste Version (wer gerade tippt, wird erst danach neu geladen).</small>
@@ -426,7 +447,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.20.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -564,6 +585,8 @@ async function initFirebase() {
   unsub.apps = F.onSnapshot(F.doc(db, 'config', 'applinks'), snap => {
     S.appLinks = snap.exists() ? snap.data() : null; renderAppLinks(); if (S.isSuper && S.view === 'adm' && admTab === 'cfg') renderAlEdit();
   }, err => console.warn('applinks', err));
+  // Kontakt (gemeinsam mit der Strichliste, vor der Anmeldung lesbar): Name und Telefon des Ansprechpartners
+  unsub.contact = F.onSnapshot(F.doc(db, 'config', 'contact'), snap => { S.contact = snap.exists() ? snap.data() : null; render(); }, err => console.warn('contact', err));
   F.onAuthStateChanged(auth, async u => {
     stopL('me'); stopL('users'); DATA_L.forEach(stopL); stopEins(); rowsKey = '';
     Object.assign(S, { einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsSel: null });
@@ -714,7 +737,8 @@ function render() {
   $('err').hidden = !S.dbError; $('err').textContent = S.dbError;
   $('sum').hidden = !ok;
   if (GATE[a]) {
-    $('gTitle').textContent = GATE[a][0]; $('gText').textContent = GATE[a][1];
+    $('gTitle').textContent = GATE[a][0]; $('gText').textContent = GATE[a][1].replace(/beim Vorstand|beim Super-Admin/, () => S.contact && S.contact.name ? 'bei ' + S.contact.name : 'beim Vorstand');
+    $('gContact').replaceChildren(contactEl());
     $('gProfile').hidden = a !== 'noprofile';
   }
   if (!ok) return;
@@ -768,12 +792,21 @@ function renderList() {
   });
 }
 /* ---------- Kontakt & Feedback ---------- */
+// Kontaktzeile: Anrufen (aus config/contact) und Nachricht
+function contactEl() {
+  const c = S.contact || {}, tel = String(c.tel || '').trim(), f = el('div', 'ok-btns contact');
+  if (tel) { const a = el('a', 'btn sec', '📞 Anrufen: ' + tel); a.href = 'tel:' + tel.replace(/[^\d+]/g, ''); f.append(a); }
+  return f;
+}
 const superName = () => { const c = (S.contacts || []).find(x => x.role === 'super'); return c && c.name ? c.name + ' (Super-Admin)' : 'Super-Admin'; };
 const MSG_LABEL = { msg: '💬 Nachricht', bug: '🐞 Fehler', idea: '💡 Idee' };
 const msgSeen = () => { try { return +localStorage.getItem('wexstunden_msgseen_' + S.user.uid) || 0; } catch (e) { return 0; } };
 const unreadReplies = () => S.myMsgs.concat(S.myStdMsgs).filter(m => m.replyAt && m.replyAt > msgSeen()).length;
 const tsMsg = ms => new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 function renderMsgs() {
+  const c = S.contact || {};
+  $('msgIntro').textContent = (c.name ? 'Ansprechpartner: ' + c.name + '. ' : '') + 'Schreib dem Super-Admin oder einem Stunden-Admin – die Antwort kommt hier in der App.';
+  $('msgContact').replaceChildren(contactEl());
   const sel = $('msgTo'), cur = sel.value;
   if (document.activeElement !== sel) {
     sel.replaceChildren();
@@ -1061,8 +1094,17 @@ $('whoami').onclick = async () => {
   const who = access() === 'ok' ? myName() + ' (' + roleLabel() + ')' : (S.user.email || '');
   if (await ask('Angemeldet als ' + who + (S.user.email && access() === 'ok' ? '\n' + S.user.email : '') + '\n\nDu wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout();
 };
-$('acctX').onclick = () => { $('acct').hidden = true; };
-$('acctOut').onclick = async () => { if (await ask('Abmelden? Du wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) { $('acct').hidden = true; logout(); } };
+$('acctX').onclick = () => { $('acct').hidden = true; pwClear(); $('pwSec').hidden = true; };
+$('avBtn').onclick = () => { avBusyUntil = Date.now() + 120000; $('avIn').click(); };
+$('acctOut').onclick = async () => { if (await ask('Wirklich abmelden? Du wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) { $('acct').hidden = true; logout(); } };
+/* Ansicht (wie in der Strichliste, gleiche Schlüssel – gilt in beiden Apps auf diesem Handy) */
+const VM_KEYS = { simple: 'strichliste_simple', a11y: 'strichliste_a11y' };
+const vmOn = k => { try { return localStorage.getItem(VM_KEYS[k]) === '1'; } catch (e) { return false; } };
+function vmApply() { const h = document.documentElement; h.classList.toggle('a11y', vmOn('a11y')); h.classList.toggle('simple', vmOn('simple')); }
+vmApply();
+$('viewBtn').onclick = () => { $('vmA11y').checked = vmOn('a11y'); $('vmSimple').checked = vmOn('simple'); $('acct').hidden = true; $('viewPanel').hidden = false; $('viewPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); };
+[['vmA11y', 'a11y', 'Barrierefreie Ansicht '], ['vmSimple', 'simple', 'Einfache Ansicht ']].forEach(([id, k, t]) => { $(id).onchange = () => { try { localStorage.setItem(VM_KEYS[k], $(id).checked ? '1' : '0'); } catch (e) {} vmApply(); toast(t + ($(id).checked ? 'an' : 'aus')); }; });
+$('viewOk').onclick = $('viewX').onclick = () => { $('viewPanel').hidden = true; };
 $('avPick').onclick = () => { avBusyUntil = Date.now() + 120000; $('avIn').click(); }; $('avSelfie').onclick = () => { avBusyUntil = Date.now() + 120000; $('avCam').click(); };
 $('avIn').onchange = avFile; $('avCam').onchange = avFile;
 $('avDel').onclick = async () => {
@@ -1075,12 +1117,16 @@ $('gCreate').onclick = async () => {
   try { await F.setDoc(F.doc(db, 'users', S.user.uid), { name: name.slice(0, 40), email: String(S.user.email || '').toLowerCase(), t: Date.now(), pending: true, dsgvo: Date.now() }); }
   catch (e) { toast('Profil konnte nicht angelegt werden: ' + (e.code || e.message)); }
 };
+const pwClear = () => { ['pwOld', 'pwNew', 'pwNew2'].forEach(k => { $(k).value = ''; }); hidePw(); };
+$('pwToggle').onclick = () => { const p = $('pwSec'); p.hidden = !p.hidden; if (p.hidden) pwClear(); else setTimeout(() => $('pwOld').focus(), 50); };
+$('pwCancel').onclick = () => { pwClear(); $('pwSec').hidden = true; };
 $('pwBtn').onclick = async () => {
   const o = $('pwOld').value, n = $('pwNew').value;
   if (!o || n.length < 6) { toast('Bitte aktuelles und neues Passwort (mind. 6 Zeichen) eingeben.'); return; }
+  if (n !== $('pwNew2').value) { toast('Die neuen Passwörter stimmen nicht überein.'); return; }
   try {
     await F.reauthenticateWithCredential(S.user, F.EmailAuthProvider.credential(S.user.email, o));
-    await F.updatePassword(S.user, n); $('pwOld').value = ''; $('pwNew').value = ''; hidePw(); toast('Passwort geändert.');
+    await F.updatePassword(S.user, n); pwClear(); $('pwSec').hidden = true; toast('Passwort geändert – gilt auch für die Strichliste.');
   } catch (e) { toast(e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' ? 'Das aktuelle Passwort ist falsch.' : authMsg(e.code || '')); }
 };
 
@@ -1307,7 +1353,7 @@ async function avFile(ev) {
 }
 function renderAcct() {
   const uid = S.user.uid;
-  $('acctAv').replaceChildren(avatarEl(uid, myName(), 64)); $('acctName').textContent = myName() + ' · ' + roleLabel(); $('acctMail').textContent = S.user.email || '';
+  $('acctAv').replaceChildren(avatarEl(uid, myName(), 64)); $('acctName').textContent = myName(); $('acctRole').textContent = roleLabel(); $('acctMail').textContent = S.user.email || '';
   $('avDel').hidden = !(AV[uid] && AV[uid].img);
 }
 /* ---------- „Zuletzt aktiv“ / „gerade online“: jedes Mitglied schreibt nur sein eigenes Dokument stdseen/{uid} (Uhrzeit vom Server) ---------- */
@@ -1828,10 +1874,17 @@ function alChanged() {
   if (b) { pv.append(el('label', null, 'Vorschau (so sehen es die Mitglieder in dieser App)')); const d = el('div', 'applinks'); d.style.margin = '0'; d.append(b); pv.append(d); }
 }
 function renderFeat() {
-  $('featCard').hidden = !S.isSuper; $('updCard').hidden = !S.isSuper; if (!S.isSuper) return;
+  $('featCard').hidden = !S.isSuper; $('updCard').hidden = !S.isSuper; $('ctCard').hidden = !S.isSuper; if (!S.isSuper) return;
+  const ae = document.activeElement;
+  if (!(ae && (ae.id === 'ctName' || ae.id === 'ctTel'))) { $('ctName').value = (S.contact || {}).name || ''; $('ctTel').value = (S.contact || {}).tel || ''; }
   $('featEins').checked = einsOn();
   $('featTxt').textContent = einsOn() ? 'Der Reiter „Einsätze“ ist für alle Freigegebenen sichtbar.' : 'Ausgeschaltet: Der Reiter „Einsätze“, die Hinweise auf der Startseite und Einsatz-Nachrichten sind für niemanden sichtbar. Die Daten bleiben erhalten.';
 }
+$('ctSave').onclick = () => {
+  const c = { name: $('ctName').value.trim().slice(0, 40), tel: $('ctTel').value.trim().slice(0, 30), t: Date.now() };
+  // merge: weitere Felder der Strichliste (z. B. Weiterleitung) bleiben erhalten
+  fire(F.setDoc(F.doc(db, 'config', 'contact'), c, { merge: true }), 'Kontakt speichern'); toast('Kontakt gespeichert – gilt auch für die Strichliste.');
+};
 $('featEins').onchange = async () => {
   const on = $('featEins').checked;
   if (!on && await ask('Einsatzverwaltung ausschalten? Der Reiter „Einsätze“ verschwindet für alle. Einsätze, Meldungen und Pläne bleiben gespeichert und sind nach dem Einschalten wieder da.', ['Ausschalten', 'Abbrechen']) !== 0) { $('featEins').checked = true; return; }
@@ -2974,7 +3027,7 @@ function safeToReload() {
   const ae = document.activeElement;
   if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !/^(checkbox|radio|button|file)$/.test(ae.type || '')) return false;   // jemand tippt
   if (S.editId || $('std').value || $('tat').value.trim() || $('notiz').value.trim()) return false;   // Eintrag halb ausgefüllt
-  if ($('msgText').value.trim() || $('pwOld').value || $('pwNew').value) return false;
+  if ($('msgText').value.trim() || $('pwOld').value || $('pwNew').value || $('pwNew2').value) return false;
   if (eEdit || Object.keys(PD).length) return false;   // Einsatz-Formular / ungespeicherter Plan
   if (S.einsSel && EF[S.einsSel] && eOpen(S.eins.find(x => x.id === S.einsSel) || {})) {   // Anmeldung gewählt, aber nicht gesendet
     const mm = myMeld(S.einsSel), d = EF[S.einsSel], base = mm ? { s: mm.s || {}, max: mm.max || 0, note: mm.note || '' } : { s: {}, max: 0, note: '' };
