@@ -388,7 +388,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.14.2';
+const APP_VERSION = '1.14.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -601,6 +601,7 @@ async function needAllRows() {
 }
 function setView(v) {
   if (v === 'data' && canAll() && !S.rowsAll) ensureAllRows().catch(() => {});
+  if (v === 'data') setTimeout(() => loadXLSX().catch(() => {}), 300);   // Excel-Bibliothek im Hintergrund vorladen
   if (v === 'eins' && S.view !== 'eins') eEdit = null;
   if (v === 'new') ckClean();
   S.view = v; syncUsers(); render(); window.scrollTo(0, 0);
@@ -685,7 +686,7 @@ function renderList() {
 }
 function renderData() {
   $('who').textContent = 'Angemeldet als ' + myName() + (S.isSuper ? ' · Super-Admin' : isStdAdm() ? ' · Stunden-Admin' : isBoard() ? ' · Vorstand (sieht alle Einträge)' : '');
-  $('xh').textContent = canAll() ? 'Enthält die Einträge aller Mitglieder.' : 'Enthält deine eigenen Einträge.';
+  $('xh').textContent = canAll() ? 'Wähle Zeitraum und wessen Stunden. Beim ersten Export wird Excel kurz geladen.' : 'Enthält deine eigenen Einträge. Beim ersten Export wird Excel kurz geladen.';
 }
 
 /* ---------- Eintragen ---------- */
@@ -925,6 +926,12 @@ $('pwBtn').onclick = async () => {
 /* ---------- Export / Backup ---------- */
 // Excel-Bibliothek (ca. 880 KB) erst beim ersten Export laden – nicht beim Start der App
 let xlsxP = null;
+// Knopf während des Ladens sperren und anzeigen, was passiert
+async function busyBtn(btn, label, fn) {
+  if (btn.dataset.busy) return;
+  const old = btn.textContent; btn.dataset.busy = '1'; btn.disabled = true; btn.textContent = '⏳ ' + label;
+  try { await fn(); } finally { btn.textContent = old; btn.disabled = false; delete btn.dataset.busy; }
+}
 function loadXLSX() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
   if (!xlsxP) xlsxP = new Promise((res, rej) => {
@@ -937,12 +944,13 @@ function download(name, data, mime) {
   try { const u = URL.createObjectURL(new Blob([data], { type: mime })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return true; }
   catch (e) { toast('Speichern nicht möglich.'); return false; }
 }
-$('bx').onclick = async () => {
+$('bx').onclick = () => busyBtn($('bx'), 'Excel wird erstellt …', exportXlsx);
+async function exportXlsx() {
   if (!(await needAllRows())) return;
   const y = $('xjahr').value, xw = canAll() ? $('xwho').value : '', wu = xw === 'me' ? S.user.uid : xw;
   const rows = S.rows.filter(e => (!y || e.datum.indexOf(y) === 0) && (!wu || e.uid === wu)).sort((a, b) => a.datum.localeCompare(b.datum) || (a.name || '').localeCompare(b.name || '', 'de'));
   if (!rows.length) { toast('Keine Einträge zum Exportieren.'); return; }
-  if (!window.XLSX) { try { toast('Excel wird vorbereitet …'); await loadXLSX(); } catch (err) { toast('Excel-Bibliothek konnte nicht geladen werden – Internetverbindung prüfen.'); return; } }
+  if (!window.XLSX) { try { await loadXLSX(); } catch (err) { toast('Excel-Bibliothek konnte nicht geladen werden – Internetverbindung prüfen.'); return; } }
   const ST = { ok: 'genehmigt', offen: 'wartend', abgelehnt: 'abgelehnt' };
   const aoa = [['Datum', 'Name', 'Tätigkeit', 'Stunden', 'Status', 'Entschieden von', 'Entschieden am', 'Notiz', 'Ablehnungsgrund']], per = {}; let tot = 0;
   rows.forEach(e => {
@@ -961,7 +969,7 @@ $('bx').onclick = async () => {
   const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   const wn = wu ? '-' + String((rows[0] && rows[0].name) || myName() || 'auswahl').replace(/[^A-Za-z0-9äöüÄÖÜß-]+/g, '_').slice(0, 30) : '';
   if (download('stundentracker' + (y ? '-' + y : '') + wn + '.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('Excel-Datei exportiert.');
-};
+}
 $('bj').onclick = () => {
   const mine = S.rows.filter(e => e.uid === S.user.uid).map(e => ({ datum: e.datum, name: e.name, taetigkeit: e.taetigkeit, stunden: e.stunden, notiz: e.notiz }));
   const data = JSON.stringify({ app: 'wexhainis-stundentracker', version: 1, exportiert: new Date().toISOString(), eintraege: mine }, null, 2);
@@ -1976,7 +1984,7 @@ function einsMatrix(e) {
       f.append(b);
     }
   }
-  const x = el('button', 'btn sec', '📊 Meldungen und Plan als Excel'); x.onclick = () => einsExcel(e); f.append(x);
+  const x = el('button', 'btn sec', '📊 Meldungen und Plan als Excel'); x.onclick = () => busyBtn(x, 'Excel wird erstellt …', () => einsExcel(e)); f.append(x);
   return f;
 }
 
@@ -2446,7 +2454,7 @@ async function einsShare(e) {
   return einsShareText(txt);
 }
 async function einsExcel(e) {
-  if (!window.XLSX) { try { toast('Excel wird vorbereitet …'); await loadXLSX(); } catch (err) { toast('Excel-Bibliothek konnte nicht geladen werden – Internetverbindung prüfen.'); return; } }
+  if (!window.XLSX) { try { await loadXLSX(); } catch (err) { toast('Excel-Bibliothek konnte nicht geladen werden – Internetverbindung prüfen.'); return; } }
   const sh = e.shifts || [], y = e.date.slice(0, 4), plan = PD[e.id] || e.plan || {};
   const a1 = [[e.title + ' – ' + wdate(e.date) + (e.place ? ' – ' + e.place : '')], [], ['Schicht', 'Stunden', 'Benötigt', 'Eingeteilt', 'Personen', 'Hinweis']];
   sh.forEach(s => a1.push([shLabel(s), shHours(s), +s.need || 0, (plan[s.id] || []).length, (plan[s.id] || []).map(uName).join(', '), s.note || '']));
