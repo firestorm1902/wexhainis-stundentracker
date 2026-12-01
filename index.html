@@ -70,6 +70,7 @@ input[type=checkbox]{width:auto;min-height:0;margin:3px 8px 0 0;flex:none}
 .modal>div{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:380px;max-height:90vh;overflow:auto}
 .av{--s:32px;width:var(--s);height:var(--s);flex:none;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--wy2);border:1px solid var(--wy);color:var(--ink);font-weight:700;font-size:calc(var(--s) * .38);vertical-align:middle}.av img{width:100%;height:100%;object-fit:cover;display:block}
 .whoami .av{margin:-2px 6px -2px -6px}.avrow{display:flex;align-items:center;gap:8px}.msgi{border-top:1px solid var(--line);padding:10px 0}.msgi.new{border-left:3px solid var(--wy);padding-left:8px}.msgi p{margin:4px 0}.reply{margin:6px 0 0 10px;padding:6px 10px;border-left:3px solid var(--wy);background:var(--wy2);border-radius:6px}.reply p{margin:2px 0 0}#msgKind{margin:10px 0 0}
+.seen{display:block;margin-top:2px}.onl{margin:0 0 10px}
 .whorow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.whorow .whoami{margin:2px 0 8px}.bell{font:inherit;position:relative;flex:none;font-size:1rem;padding:3px 10px;margin:2px 0 8px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.bell em{font-style:normal;font-weight:800;font-size:.75rem;margin-left:3px}.bell.ring{background:var(--wy);color:#141414;border-color:var(--wy);animation:bellRing 2.4s ease-in-out 2}@keyframes bellRing{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}@media (prefers-reduced-motion:reduce){.bell.ring{animation:none}}
 .bellw{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}.bellrow{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 2px;color:var(--ink);font:inherit;cursor:pointer}.bellrow span:nth-child(2){flex:1;min-width:0}.bellp h2{flex:1;margin:0}
 .acctTop{display:flex;align-items:center;gap:12px}.acctTop>div{flex:1;min-width:0}.acctTop small{display:block;overflow-wrap:anywhere}
@@ -418,7 +419,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.18.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -446,10 +447,10 @@ applyTheme();
 function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
 
 /* ---------- Zustand ---------- */
-const S = { user: null, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsAll: false, feat: null, myMsgs: [], myStdMsgs: [], stdInbox: [], supInbox: [], contacts: null, einsSel: null, view: 'new', editId: null, registering: false, dbError: '' };
+const S = { user: null, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsAll: false, feat: null, myMsgs: [], myStdMsgs: [], stdInbox: [], supInbox: [], contacts: null, seen: {}, slseen: {}, einsSel: null, view: 'new', editId: null, registering: false, dbError: '' };
 let F = {}, db, auth, rowsKey = '';
 const unsub = { me: null, rows: null, users: null, cfg: null, soll: null, inv: null, rem: null, apps: null, eins: null, boards: null, myMeld: null, melds: null, eusers: null };
-const DATA_L = ['rows', 'cfg', 'soll', 'inv', 'rem', 'feat', 'myMsg', 'myStdMsg', 'stdInbox', 'contacts', 'supInbox'];
+const DATA_L = ['rows', 'cfg', 'soll', 'inv', 'rem', 'feat', 'myMsg', 'myStdMsg', 'stdInbox', 'contacts', 'supInbox', 'seen', 'slseen'];
 const stopL = k => { if (unsub[k]) { unsub[k](); unsub[k] = null; } };
 
 const isBoard = () => !S.isSuper && !!S.meDoc && S.meDoc.sr === 'vorstand';
@@ -604,6 +605,13 @@ function syncRows() {
   if (S.isSuper || isStdAdm()) unsub.stdInbox = F.onSnapshot(S.isSuper ? F.collection(db, 'stdmsgs') : F.query(F.collection(db, 'stdmsgs'), F.where('to', '==', S.user.uid)), snap => { S.stdInbox = docs(snap).sort((a, b) => b.t - a.t); render(); }, quiet('Posteingang'));
   // Super-Admin: Nachrichten aus dieser App aus dem gemeinsamen Posteingang (msgs, info beginnt mit „WexStunden“)
   if (S.isSuper) unsub.supInbox = F.onSnapshot(F.query(F.collection(db, 'msgs'), F.where('info', '>=', 'WexStunden'), F.where('info', '<', 'WexStunden\uf8ff')), snap => { S.supInbox = docs(snap); render(); }, quiet('Posteingang Super-Admin'));
+  // Super-Admin: wer ist online / wann zuletzt aktiv (WexStunden: stdseen, Strichliste: slseen)
+  if (S.isSuper) {
+    const byId = snap => { const o = {}; snap.docs.forEach(d => { o[d.id] = d.data(); }); return o; };
+    unsub.seen = F.onSnapshot(F.collection(db, 'stdseen'), snap => { S.seen = byId(snap); render(); }, quiet('Online-Status'));
+    unsub.slseen = F.onSnapshot(F.collection(db, 'slseen'), snap => { S.slseen = byId(snap); render(); }, quiet('Online-Status Strichliste'));
+  }
+  seenPing(true);
   S.contacts = null;
   unsub.contacts = F.onSnapshot(F.doc(db, 'stdcfg', 'contacts'), snap => { S.contacts = (snap.exists() && snap.data().list) || []; syncContacts(); render(); }, quiet('Kontakte'));
 }
@@ -1029,7 +1037,7 @@ $('aForgot').onclick = async () => {
   try { await F.sendPasswordResetEmail(auth, mail); } catch (e) { if (e.code === 'auth/invalid-email') { toast('Die E-Mail-Adresse ist ungültig.'); return; } }
   toast('Falls es ein Konto gibt, kommt gleich eine E-Mail zum Zurücksetzen.');
 };
-async function logout() { hidePw(); S.view = 'new'; await F.signOut(auth); }
+async function logout() { hidePw(); S.view = 'new'; seenPing(false, true); seenLogin = false; await F.signOut(auth); }
 $('lo').onclick = logout; $('gOut').onclick = logout;
 $('whoami').onclick = async () => {
   if (!S.user) return;
@@ -1158,6 +1166,13 @@ function renderMembers() {
   const stat = {}; S.rows.filter(isOk).forEach(e => { const s = stat[e.uid] || (stat[e.uid] = { n: 0, h: 0 }); s.n++; s.h += e.stunden; });
   const list = S.users.filter(u => !u.deleted).filter(u => f === 'nostd' ? u.std !== true : f === 'std' ? u.std === true : true)
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'de'));
+  if (S.isSuper) {
+    const on = S.users.filter(u => !u.deleted && (isOnline(S.seen[u.id]) || isOnline(S.slseen[u.id])));
+    const c = el('div', 'card onl'); c.append(el('b', null, '🟢 Gerade online (' + on.length + ')'));
+    const cw = el('div', 'chips'); on.forEach(u => { const ch = el('span', 'chip in'); ch.append(avatarEl(u.id, u.name, 20), el('span', null, ' ' + (u.name || '?') + (isOnline(S.seen[u.id]) && isOnline(S.slseen[u.id]) ? ' · beide Apps' : isOnline(S.seen[u.id]) ? ' · WexStunden' : ' · Strichliste'))); cw.append(ch); });
+    if (!on.length) cw.append(el('small', 'mut', 'Niemand.'));
+    c.append(cw, el('small', 'mut', 'Online = App geöffnet und in den letzten 5 Minuten aktiv. Nur für dich als Super-Admin sichtbar.')); box.append(c);
+  }
   if (!list.length) { box.append(el('p', 'mut', 'Keine Konten in dieser Auswahl.')); return; }
   list.forEach(u => {
     const c = el('div', 'item'), l = el('div', 'il'), s = stat[u.id] || { n: 0, h: 0 };
@@ -1172,6 +1187,7 @@ function renderMembers() {
     if (u.sr === 'admin') tag('Stunden-Admin', 'ok');
     if (u.sr === 'vorstand') tag('Vorstand', 'ok');
     l.append(tags, el('small', 'mut', nf(s.h) + ' h · ' + s.n + (s.n === 1 ? ' Eintrag' : ' Einträge')));
+    if (S.isSuper) { const on = isOnline(S.seen[u.id]) || isOnline(S.slseen[u.id]); l.append(el('small', on ? 'okTxt seen' : 'mut seen', '👁 ' + seenText(u.id))); }
     const b = el('button', 'ic', '⋯'); b.setAttribute('aria-label', 'Aktionen'); b.onclick = () => memberMenu(u);
     c.append(l, b); box.append(c);
   });
@@ -1277,6 +1293,27 @@ function renderAcct() {
   $('acctAv').replaceChildren(avatarEl(uid, myName(), 64)); $('acctName').textContent = myName() + ' · ' + roleLabel(); $('acctMail').textContent = S.user.email || '';
   $('avDel').hidden = !(AV[uid] && AV[uid].img);
 }
+/* ---------- „Zuletzt aktiv“ / „gerade online“: jedes Mitglied schreibt nur sein eigenes Dokument stdseen/{uid} (Uhrzeit vom Server) ---------- */
+let seenLast = 0, seenLogin = false;
+function seenPing(login, off) {
+  if (!S.user || access() !== 'ok' || !db) return;
+  const now = Date.now(); if (!off && !login && now - seenLast < 110000) return; seenLast = now;
+  const d = { open: F.serverTimestamp(), on: !off && !document.hidden, v: APP_VERSION };
+  if (login && !seenLogin) { d.login = now; seenLogin = true; }
+  F.setDoc(F.doc(db, 'stdseen', S.user.uid), d, { merge: true }).catch(e => console.warn('Online-Status', e));
+}
+setInterval(() => { if (!document.hidden) seenPing(); }, 120000);
+document.addEventListener('visibilitychange', () => { seenLast = 0; seenPing(false, document.hidden); });
+window.addEventListener('pagehide', () => seenPing(false, true));
+const tsMs = v => !v ? 0 : typeof v === 'number' ? v : v.toMillis ? v.toMillis() : v.seconds ? v.seconds * 1000 : 0;
+const agoTxt = ms => { const m = Math.round((Date.now() - ms) / 60000); if (m < 1) return 'gerade eben'; if (m < 60) return 'vor ' + m + ' Min.'; const h = Math.round(m / 60); if (h < 24) return 'vor ' + h + ' Std.'; const d = Math.round(h / 24); return d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'; };
+// online: Seite sichtbar und Lebenszeichen der letzten 5 Minuten
+const isOnline = x => !!x && x.on === true && Date.now() - tsMs(x.open) < 300000;
+function seenText(uid) {
+  const a = S.seen[uid], b = S.slseen[uid], part = (lab, x) => !x || !tsMs(x.open) ? null : isOnline(x) ? '🟢 ' + lab + ' online' : lab + ' ' + agoTxt(tsMs(x.open)) + ' (' + new Date(tsMs(x.open)).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')';
+  return [part('WexStunden', a), part('Strichliste', b)].filter(Boolean).join(' · ') || 'noch nie aktiv';
+}
+
 /* ---------- Glocke: alle offenen Meldungen an einem Ort ---------- */
 const bellGoneKey = () => 'wexstunden_bell_' + (S.user ? S.user.uid : '');
 const bellGone = () => { try { return new Set(JSON.parse(localStorage.getItem(bellGoneKey()) || '[]')); } catch (e) { return new Set(); } };
