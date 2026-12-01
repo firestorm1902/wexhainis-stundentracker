@@ -93,7 +93,7 @@ service cloud.firestore {
     }
     function einsOk(d) {
       return d.keys().hasOnly(['title', 'date', 'place', 'desc', 'dl', 'shifts', 'showNames', 'prefNeed', 'closed', 'plan', 'planPub',
-                               'planNames', 'planAt', 'planBy', 'att', 'done', 'by', 'byName', 't', 'tu', 'guests'])
+                               'planNames', 'planAt', 'planBy', 'att', 'done', 'by', 'byName', 't', 'tu', 'guests', 'fcfs'])
         && d.get('guests', {}) is map && d.get('guests', {}).size() <= 100
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 80
         && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -102,14 +102,15 @@ service cloud.firestore {
     }
     // Private Meldung eines Mitglieds (Dokument-ID = Einsatz-ID + "_" + Nutzer-ID)
     function meldOk(d) {
-      return d.keys().hasOnly(['eid', 'uid', 'name', 's', 'max', 'note', 't', 'tu', 'nach'])
+      return d.keys().hasOnly(['eid', 'uid', 'name', 's', 'max', 'note', 't', 'tu', 'nach', 'ab'])
         && d.get('nach', {}) is map && d.get('nach', {}).size() <= 60
+        && d.get('ab', {}) is map && d.get('ab', {}).size() <= 60
         && d.s is map && d.s.size() <= 60
         && d.max is int && d.max >= 0 && d.max <= 20
         && d.note is string && d.note.size() <= 300;
     }
-    // Nachmelden: Plan veröffentlicht, Einsatz nicht abgeschlossen – Mitglied meldet sich für offene Schichten (Feld nach),
-    // seine übrigen Angaben bleiben unverändert; die Planer tragen ein
+    // Nachmelden: Plan veröffentlicht, Einsatz nicht abgeschlossen – Mitglied meldet sich für offene Schichten (Feld nach)
+    // oder gibt eine eingeteilte Schicht ab (Feld ab, Tauschbörse); seine übrigen Angaben bleiben unverändert; die Planer tragen ein
     function einsLate(eid) {
       let e = einsDoc(eid);
       return e.get('planPub', false) == true && e.get('done', false) != true;
@@ -117,7 +118,7 @@ service cloud.firestore {
     function meldLateOk() {
       return resource == null
         ? request.resource.data.s.size() == 0
-        : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nach', 'tu']);
+        : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nach', 'ab', 'tu']);
     }
     // Übersicht zum Zählen: ein Mitglied ändert nur seinen eigenen Eintrag m.{uid}; Name nur, wenn der Einsatz Namen zeigt
     function einsBoardSelf(eid) {
@@ -128,6 +129,15 @@ service cloud.firestore {
         && n.diff(o).affectedKeys().hasOnly([me])
         && (!(me in n) || (n[me].keys().hasOnly(['s', 'n']) && n[me].s is map && n[me].s.size() <= 60
             && (!('n' in n[me]) || (n[me].n == profile().get('name', '') && einsDoc(eid).get('showNames', false) == true))));
+    }
+    // Tauschbörse: ein Mitglied trägt in der Übersicht nur seine eigene Abgabe ab.{uid} ein (für alle sichtbar)
+    function einsBoardAb() {
+      let me = request.auth.uid;
+      let o = resource.data.get('ab', {});
+      let n = request.resource.data.get('ab', {});
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ab'])
+        && n.diff(o).affectedKeys().hasOnly([me])
+        && (!(me in n) || (n[me] is map && n[me].size() <= 60));
     }
     // Vom Mitglied gesendet: wartet auf Genehmigung, ohne Vermerk
     function stundeOffen(d) { return d.get('status', '') == 'offen' && !d.keys().hasAny(['okBy', 'okByName', 'okAt', 'grund']); }
@@ -572,6 +582,8 @@ service cloud.firestore {
       // Einsatz-Erinnerungen (Feld eid) dürfen auch die Planer (Vorstand) senden
       allow create: if einsStaff() && request.resource.data.get('eid', '') is string && request.resource.data.get('eid', '').size() > 0
         && exists(/databases/$(database)/documents/einsaetze/$(request.resource.data.eid));
+      // … und beim Löschen eines Einsatzes dessen Nachrichten mit löschen
+      allow delete: if einsStaff() && resource.data.get('eid', '') is string && resource.data.get('eid', '').size() > 0;
       allow update: if isStdStaff() || (stdActive() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']));
     }
@@ -593,7 +605,8 @@ service cloud.firestore {
     match /einsatzBoard/{eid} {
       allow read: if isSuper() || stdActive();
       allow create, delete: if einsStaff();
-      allow update: if einsStaff() || (stdActive() && einsOpen(eid) && einsBoardSelf(eid));
+      allow update: if einsStaff() || (stdActive() && einsOpen(eid) && einsBoardSelf(eid))
+        || (stdActive() && einsLate(eid) && einsBoardAb());
     }
     // Stundentracker: Meldungen (Wunsch/Ausweichschicht, Höchstzahl, Kommentar) – nur das Mitglied selbst und die Planer
     match /einsatzMeld/{id} {

@@ -388,7 +388,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.14.1';
+const APP_VERSION = '1.14.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1119,7 +1119,8 @@ function renderMyStd() {
     box.append(m);
     if (!r.seen && !seenSent.has('i' + r.id)) { seenSent.add('i' + r.id); fire(F.updateDoc(F.doc(db, 'stdinv', r.id), { seen: true }), 'Rechnung'); }
   });
-  S.rem.filter(r => r.uid === uid && String(r.year) === y).sort((a, b) => b.t - a.t).slice(0, 3).forEach(r => {
+  // Einsatz-Nachrichten ausblenden, wenn es den Einsatz nicht mehr gibt
+  S.rem.filter(r => r.uid === uid && String(r.year) === y && !(r.eid && S.einsOk === true && !S.eins.some(x => x.id === r.eid))).sort((a, b) => b.t - a.t).slice(0, 3).forEach(r => {
     // zuklappbar: neue sind offen, gelesene zu; die eigene Wahl wird auf dem Gerät gemerkt
     const m = el('details', 'card msg' + (r.seen ? '' : ' new'));
     m.open = r.id in remOpen ? remOpen[r.id] : !r.seen;
@@ -2418,6 +2419,9 @@ function einsMore(e) {
     if (await ask('„' + e.title + '“ mit allen Meldungen löschen? Bereits gutgeschriebene Stunden bleiben erhalten.', ['Löschen', 'Abbrechen']) !== 0) return;
     const b = F.writeBatch(db); eMelds.forEach(m => b.delete(F.doc(db, 'einsatzMeld', m.id)));
     b.delete(F.doc(db, 'einsatzBoard', e.id)); b.delete(F.doc(db, 'einsaetze', e.id));
+    // Benachrichtigungen und Erinnerungen zu diesem Einsatz mit löschen (eigener Schreibvorgang, damit das Löschen des Einsatzes nie daran scheitert)
+    const rr = S.rem.filter(r => r.eid === e.id);
+    if (rr.length) { const b2 = F.writeBatch(db); rr.forEach(r => b2.delete(F.doc(db, 'stdrem', r.id))); fire(b2.commit(), 'Nachrichten löschen'); }
     fire(b.commit(), 'Löschen'); S.einsSel = null; toast('Einsatz gelöscht.');
   };
   f.append(wa, ed, cl, nm, del);
