@@ -70,6 +70,8 @@ input[type=checkbox]{width:auto;min-height:0;margin:3px 8px 0 0;flex:none}
 .modal>div{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:380px;max-height:90vh;overflow:auto}
 .av{--s:32px;width:var(--s);height:var(--s);flex:none;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:var(--wy2);border:1px solid var(--wy);color:var(--ink);font-weight:700;font-size:calc(var(--s) * .38);vertical-align:middle}.av img{width:100%;height:100%;object-fit:cover;display:block}
 .whoami .av{margin:-2px 6px -2px -6px}.avrow{display:flex;align-items:center;gap:8px}.msgi{border-top:1px solid var(--line);padding:10px 0}.msgi.new{border-left:3px solid var(--wy);padding-left:8px}.msgi p{margin:4px 0}.reply{margin:6px 0 0 10px;padding:6px 10px;border-left:3px solid var(--wy);background:var(--wy2);border-radius:6px}.reply p{margin:2px 0 0}#msgKind{margin:10px 0 0}
+.whorow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.whorow .whoami{margin:2px 0 8px}.bell{font:inherit;position:relative;flex:none;font-size:1rem;padding:3px 10px;margin:2px 0 8px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.bell em{font-style:normal;font-weight:800;font-size:.75rem;margin-left:3px}.bell.ring{background:var(--wy);color:#141414;border-color:var(--wy);animation:bellRing 2.4s ease-in-out 2}@keyframes bellRing{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}@media (prefers-reduced-motion:reduce){.bell.ring{animation:none}}
+.bellw{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}.bellrow{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 2px;color:var(--ink);font:inherit;cursor:pointer}.bellrow span:nth-child(2){flex:1;min-width:0}.bellp h2{flex:1;margin:0}
 .acctTop{display:flex;align-items:center;gap:12px}.acctTop>div{flex:1;min-width:0}.acctTop small{display:block;overflow-wrap:anywhere}
 .whoami{font:inherit;font-size:.85rem;color:var(--ink);cursor:pointer;text-align:left;background:var(--wy2);border:1px solid var(--wy);border-radius:20px;display:inline-block;padding:3px 12px;margin:2px 0 8px;max-width:100%;overflow-wrap:anywhere}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--wy)}.bar i.ok{background:var(--pet)}
@@ -179,7 +181,8 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 <main>
   <h1>🐝 Wexhainer Stunden Tracker 🕒</h1>
   <div class="vrow"><div class="ver" id="ver"></div><button type="button" class="tbtn" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button></div>
-  <button type="button" class="whoami" id="whoami" hidden aria-label="Mein Konto"></button>
+  <div class="whorow"><button type="button" class="whoami" id="whoami" hidden aria-label="Mein Konto"></button><button type="button" class="bell" id="bellBtn" hidden aria-label="Meldungen">🔔<em id="bellN"></em></button></div>
+  <div class="card bellp" id="bellPanel" hidden></div>
   <div class="card acct" id="acct" hidden>
     <div class="acctTop"><span id="acctAv"></span><div><b id="acctName"></b><small class="mut" id="acctMail"></small></div><button type="button" class="ic" id="acctX" aria-label="Schließen">✕</button></div>
     <h3 class="eh3">Profilbild</h3>
@@ -415,7 +418,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -443,10 +446,10 @@ applyTheme();
 function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
 
 /* ---------- Zustand ---------- */
-const S = { user: null, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsAll: false, feat: null, myMsgs: [], myStdMsgs: [], stdInbox: [], contacts: [], einsSel: null, view: 'new', editId: null, registering: false, dbError: '' };
+const S = { user: null, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsAll: false, feat: null, myMsgs: [], myStdMsgs: [], stdInbox: [], supInbox: [], contacts: null, einsSel: null, view: 'new', editId: null, registering: false, dbError: '' };
 let F = {}, db, auth, rowsKey = '';
 const unsub = { me: null, rows: null, users: null, cfg: null, soll: null, inv: null, rem: null, apps: null, eins: null, boards: null, myMeld: null, melds: null, eusers: null };
-const DATA_L = ['rows', 'cfg', 'soll', 'inv', 'rem', 'feat', 'myMsg', 'myStdMsg', 'stdInbox', 'contacts'];
+const DATA_L = ['rows', 'cfg', 'soll', 'inv', 'rem', 'feat', 'myMsg', 'myStdMsg', 'stdInbox', 'contacts', 'supInbox'];
 const stopL = k => { if (unsub[k]) { unsub[k](); unsub[k] = null; } };
 
 const isBoard = () => !S.isSuper && !!S.meDoc && S.meDoc.sr === 'vorstand';
@@ -599,13 +602,19 @@ function syncRows() {
   unsub.myMsg = F.onSnapshot(F.query(F.collection(db, 'msgs'), F.where('uid', '==', S.user.uid)), snap => { S.myMsgs = docs(snap); render(); }, quiet('msgs'));
   unsub.myStdMsg = F.onSnapshot(F.query(F.collection(db, 'stdmsgs'), F.where('uid', '==', S.user.uid)), snap => { S.myStdMsgs = docs(snap); render(); }, quiet('stdmsgs'));
   if (S.isSuper || isStdAdm()) unsub.stdInbox = F.onSnapshot(S.isSuper ? F.collection(db, 'stdmsgs') : F.query(F.collection(db, 'stdmsgs'), F.where('to', '==', S.user.uid)), snap => { S.stdInbox = docs(snap).sort((a, b) => b.t - a.t); render(); }, quiet('Posteingang'));
-  unsub.contacts = F.onSnapshot(F.doc(db, 'stdcfg', 'contacts'), snap => { S.contacts = (snap.exists() && snap.data().list) || []; render(); }, quiet('Kontakte'));
+  // Super-Admin: Nachrichten aus dieser App aus dem gemeinsamen Posteingang (msgs, info beginnt mit „WexStunden“)
+  if (S.isSuper) unsub.supInbox = F.onSnapshot(F.query(F.collection(db, 'msgs'), F.where('info', '>=', 'WexStunden'), F.where('info', '<', 'WexStunden\uf8ff')), snap => { S.supInbox = docs(snap); render(); }, quiet('Posteingang Super-Admin'));
+  S.contacts = null;
+  unsub.contacts = F.onSnapshot(F.doc(db, 'stdcfg', 'contacts'), snap => { S.contacts = (snap.exists() && snap.data().list) || []; syncContacts(); render(); }, quiet('Kontakte'));
 }
 // Liste der Stunden-Admins (für „Nachricht an …“): Mitglieder dürfen users nicht lesen, deshalb pflegen Admins sie in stdcfg/contacts
+// Der Super-Admin trägt sich selbst (role 'super') ein, damit Mitglieder seinen Namen sehen
 function syncContacts() {
-  if (!(S.isSuper || isStdAdm()) || !S.users.length) return;
-  const list = S.users.filter(u => u.sr === 'admin' && u.std === true && !u.blocked && !u.stdBlock && !u.deleted && !u.pending).map(u => ({ uid: u.id, name: String(u.name || '').slice(0, 40) })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-  if (JSON.stringify(list) === JSON.stringify(S.contacts || [])) return;
+  if (!(S.isSuper || isStdAdm()) || S.contacts === null) return;
+  const old = S.contacts || [], sup = S.isSuper ? { uid: S.user.uid, name: myName().slice(0, 40), role: 'super' } : old.find(c => c.role === 'super');
+  const admins = S.users.length ? S.users.filter(u => u.sr === 'admin' && u.std === true && !u.blocked && !u.stdBlock && !u.deleted && !u.pending).map(u => ({ uid: u.id, name: String(u.name || '').slice(0, 40) })).sort((a, b) => a.name.localeCompare(b.name, 'de')) : old.filter(c => c.role !== 'super');
+  const list = (sup && sup.name ? [sup] : []).concat(admins);
+  if (JSON.stringify(list) === JSON.stringify(old)) return;
   fire(F.setDoc(F.doc(db, 'stdcfg', 'contacts'), { list, t: Date.now() }), 'Kontakte');
 }
 function syncUsers() {
@@ -663,12 +672,12 @@ function render() {
   const a = access(), ok = a === 'ok';
   ckSync(ok);
   $('ver').textContent = 'Version ' + APP_VERSION;
-  renderWho();
+  renderWho(); renderBell();
   renderAppLinks();
   const nOk = ok && canEditAll() ? S.rows.filter(e => stOf(e) === 'offen' && canDecide(e)).length : 0;
   const badge = (b, t) => { b.textContent = t; if (nOk) b.append(el('span', 'badge', nOk > 99 ? '99+' : String(nOk))); };
   badge($('nadm'), 'Verwaltung'); badge($('tabOk'), 'Genehmigen');
-  const nIn = ok ? S.stdInbox.filter(m => !m.read && (m.to === S.user.uid || S.isSuper)).length : 0, nRe = ok ? unreadReplies() : 0;
+  const nIn = ok ? inboxList().filter(m => !m.read && m.mine).length : 0, nRe = ok ? unreadReplies() : 0;
   if (nIn && !nOk) $('nadm').append(el('span', 'badge', String(nIn)));
   $('tabMsg').replaceChildren('Nachrichten'); if (nIn) $('tabMsg').append(el('span', 'badge', String(nIn)));
   const nd = document.querySelector('nav button[data-v=data]'); nd.replaceChildren('Daten'); if (nRe) nd.append(el('span', 'badge', String(nRe)));
@@ -736,6 +745,7 @@ function renderList() {
   });
 }
 /* ---------- Kontakt & Feedback ---------- */
+const superName = () => { const c = (S.contacts || []).find(x => x.role === 'super'); return c && c.name ? c.name : 'Super-Admin'; };
 const MSG_LABEL = { msg: '💬 Nachricht', bug: '🐞 Fehler', idea: '💡 Idee' };
 const msgSeen = () => { try { return +localStorage.getItem('wexstunden_msgseen_' + S.user.uid) || 0; } catch (e) { return 0; } };
 const unreadReplies = () => S.myMsgs.concat(S.myStdMsgs).filter(m => m.replyAt && m.replyAt > msgSeen()).length;
@@ -744,11 +754,12 @@ function renderMsgs() {
   const sel = $('msgTo'), cur = sel.value;
   if (document.activeElement !== sel) {
     sel.replaceChildren();
-    [['super', 'Super-Admin']].concat((S.contacts || []).filter(c => c.uid !== S.user.uid).map(c => [c.uid, c.name + ' (Stunden-Admin)'])).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; sel.append(o); });
-    sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'super';
+    (S.isSuper ? [] : [['super', superName()]]).concat((S.contacts || []).filter(c => c.uid !== S.user.uid && c.role !== 'super').map(c => [c.uid, c.name + ' (Stunden-Admin)'])).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; sel.append(o); });
+    sel.value = [...sel.options].some(o => o.value === cur) ? cur : (sel.options[0] ? sel.options[0].value : '');
+    $('msgSend').disabled = !sel.options.length;
   }
   const box = $('msgMine'); box.replaceChildren();
-  const L = S.myMsgs.map(m => Object.assign({ toName: 'Super-Admin' }, m)).concat(S.myStdMsgs).sort((a, b) => b.t - a.t);
+  const L = S.myMsgs.map(m => Object.assign({ toName: superName() }, m)).concat(S.myStdMsgs).sort((a, b) => b.t - a.t);
   if (!L.length) return;
   box.append(el('h3', 'eh3', 'Meine Nachrichten (' + L.length + ')'));
   const seen = msgSeen();
@@ -762,6 +773,7 @@ function renderMsgs() {
 }
 $('msgKind').onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; $('msgKind').querySelectorAll('button').forEach(x => x.className = x === b ? 'on kw' : ''); $('msgHint').textContent = b.dataset.k === 'bug' ? 'Was ist passiert? Was hast du davor gemacht?' : b.dataset.k === 'idea' ? 'Was können wir besser machen?' : 'Deine Nachricht'; };
 $('msgSend').onclick = () => {
+  if (!$('msgTo').value) { toast('Kein Empfänger verfügbar.'); return; }
   const to = $('msgTo').value, kind = ($('msgKind').querySelector('.on') || {}).dataset.k || 'msg', text = $('msgText').value.trim().slice(0, 1000);
   if (text.length < 3) { toast('Bitte etwas schreiben.'); return; }
   const info = ('WexStunden v' + APP_VERSION + (kind === 'bug' ? ' · ' + navigator.userAgent : '')).slice(0, 600), base = { uid: S.user.uid, name: myName().slice(0, 40), kind, text, info, t: Date.now(), read: false, status: 'open' };
@@ -769,33 +781,35 @@ $('msgSend').onclick = () => {
   else { const c = (S.contacts || []).find(x => x.uid === to); fire(F.addDoc(F.collection(db, 'stdmsgs'), Object.assign({ to, toName: (c ? c.name : '').slice(0, 40) }, base)), 'Nachricht senden'); }
   $('msgText').value = ''; toast(kind === 'bug' ? 'Danke für die Meldung!' : kind === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
 };
+const inboxList = () => S.supInbox.map(m => Object.assign({ col: 'msgs', mine: true, toName: myName() }, m))
+  .concat(S.stdInbox.filter(m => S.isSuper || m.to === S.user.uid).map(m => Object.assign({ col: 'stdmsgs', mine: m.to === S.user.uid }, m))).sort((a, b) => b.t - a.t);
 function renderInbox() {
-  const box = $('inbox'), L = S.stdInbox.filter(m => S.isSuper || m.to === S.user.uid);
+  const box = $('inbox'), L = inboxList();
   if (document.activeElement && box.contains(document.activeElement)) return;
   box.replaceChildren();
-  if (!L.length) { box.append(el('p', 'mut', 'Keine Nachrichten.' + (S.isSuper ? ' Nachrichten an dich als Super-Admin landen im Posteingang der Strichliste.' : ''))); return; }
-  if (S.isSuper) box.append(el('small', 'mut', 'Du siehst alle Nachrichten an Stunden-Admins. Nachrichten an dich als Super-Admin landen im Posteingang der Strichliste.'));
+  if (!L.length) { box.append(el('p', 'mut', 'Keine Nachrichten.')); return; }
+  if (S.isSuper) box.append(el('small', 'mut', 'Nachrichten an dich aus dieser App (sie stehen auch im Posteingang der Strichliste) und alle Nachrichten an Stunden-Admins.'));
   L.forEach(m => {
     const c = el('div', 'msgi' + (m.read ? '' : ' new')), h = el('div', 'avrow');
-    h.append(avatarEl(m.uid, m.name, 28), el('b', null, m.name), el('small', 'mut', ' ' + MSG_LABEL[m.kind] + ' · ' + tsMsg(m.t) + (S.isSuper ? ' · an ' + (m.toName || '?') : '') + (m.status === 'done' ? ' · erledigt' : '')));
+    h.append(avatarEl(m.uid, m.name, 28), el('b', null, m.name), el('small', 'mut', ' ' + MSG_LABEL[m.kind] + ' · ' + tsMsg(m.t) + (S.isSuper && !m.mine ? ' · an ' + (m.toName || '?') : '') + (m.status === 'done' ? ' · erledigt' : '')));
     c.append(h, el('p', 'pre', m.text));
     if (m.kind === 'bug' && m.info) c.append(el('small', 'mut', m.info));
     if (m.reply) { const r = el('div', 'reply'); r.append(el('b', null, (m.replyBy || '') + ' '), el('small', 'mut', tsMsg(m.replyAt)), el('p', 'pre', m.reply)); c.append(r); }
-    const row = el('div', 'ok-btns'), mine = m.to === S.user.uid || S.isSuper;
+    const row = el('div', 'ok-btns'), mine = m.mine || S.isSuper;
     if (mine) {
       const an = el('button', 'btn sec', m.reply ? 'Antwort ändern' : 'Antworten');
-      an.onclick = async () => { const t = await askText('Antwort an ' + m.name + ':', m.reply || ''); if (!t) return; fire(F.updateDoc(F.doc(db, 'stdmsgs', m.id), { reply: t.slice(0, 1000), replyAt: Date.now(), replyBy: myName().slice(0, 40), read: true }), 'Antworten'); toast('Antwort gesendet an ' + m.name + '.'); };
+      an.onclick = async () => { const t = await askText('Antwort an ' + m.name + ':', m.reply || ''); if (!t) return; fire(F.updateDoc(F.doc(db, m.col, m.id), { reply: t.slice(0, 1000), replyAt: Date.now(), replyBy: myName().slice(0, 40), read: true }), 'Antworten'); toast('Antwort gesendet an ' + m.name + '.'); };
       const dn = el('button', 'btn sec', m.status === 'done' ? 'Wieder öffnen' : 'Erledigt');
-      dn.onclick = () => fire(F.updateDoc(F.doc(db, 'stdmsgs', m.id), { status: m.status === 'done' ? 'open' : 'done', read: true }), 'Status');
+      dn.onclick = () => fire(F.updateDoc(F.doc(db, m.col, m.id), { status: m.status === 'done' ? 'open' : 'done', read: true }), 'Status');
       const dl = el('button', 'btn sec dng', 'Löschen');
-      dl.onclick = async () => { if (await ask('Nachricht von ' + m.name + ' löschen?', ['Löschen', 'Abbrechen']) === 0) fire(F.deleteDoc(F.doc(db, 'stdmsgs', m.id)), 'Löschen'); };
+      dl.onclick = async () => { if (await ask('Nachricht von ' + m.name + ' löschen?', ['Löschen', 'Abbrechen']) === 0) fire(F.deleteDoc(F.doc(db, m.col, m.id)), 'Löschen'); };
       row.append(an, dn, dl); c.append(row);
     }
     box.append(c);
   });
   // geöffnet = gelesen
-  const unread = L.filter(m => !m.read && m.to === S.user.uid);
-  if (unread.length) setTimeout(() => { const b = F.writeBatch(db); unread.forEach(m => b.update(F.doc(db, 'stdmsgs', m.id), { read: true })); fire(b.commit(), 'Gelesen'); }, 1500);
+  const unread = L.filter(m => !m.read && m.mine);
+  if (unread.length) setTimeout(() => { const b = F.writeBatch(db); unread.forEach(m => b.update(F.doc(db, m.col, m.id), { read: true })); fire(b.commit(), 'Gelesen'); }, 1500);
 }
 function renderData() {
   renderMsgs();
@@ -1019,7 +1033,7 @@ async function logout() { hidePw(); S.view = 'new'; await F.signOut(auth); }
 $('lo').onclick = logout; $('gOut').onclick = logout;
 $('whoami').onclick = async () => {
   if (!S.user) return;
-  if (access() === 'ok') { const a = $('acct'); a.hidden = !a.hidden; if (!a.hidden) { renderAcct(); a.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
+  if (access() === 'ok') { const a = $('acct'); a.hidden = !a.hidden; if (!a.hidden) { $('bellPanel').hidden = true; renderAcct(); a.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   const who = access() === 'ok' ? myName() + ' (' + roleLabel() + ')' : (S.user.email || '');
   if (await ask('Angemeldet als ' + who + (S.user.email && access() === 'ok' ? '\n' + S.user.email : '') + '\n\nDu wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout();
 };
@@ -1263,6 +1277,62 @@ function renderAcct() {
   $('acctAv').replaceChildren(avatarEl(uid, myName(), 64)); $('acctName').textContent = myName() + ' · ' + roleLabel(); $('acctMail').textContent = S.user.email || '';
   $('avDel').hidden = !(AV[uid] && AV[uid].img);
 }
+/* ---------- Glocke: alle offenen Meldungen an einem Ort ---------- */
+const bellGoneKey = () => 'wexstunden_bell_' + (S.user ? S.user.uid : '');
+const bellGone = () => { try { return new Set(JSON.parse(localStorage.getItem(bellGoneKey()) || '[]')); } catch (e) { return new Set(); } };
+const bellSave = set => { try { localStorage.setItem(bellGoneKey(), JSON.stringify([...set].slice(-300))); } catch (e) {} };
+function bellItems() {
+  if (!S.user || access() !== 'ok') return [];
+  const out = [], uid = S.user.uid, add = (key, icon, t, go) => out.push({ key, icon, t, go });
+  // für alle
+  S.myMsgs.concat(S.myStdMsgs).filter(m => m.replyAt && m.replyAt > msgSeen()).forEach(m => add('re:' + m.id + ':' + m.replyAt, '💬', 'Antwort von ' + (m.replyBy || 'Admin') + ': ' + String(m.reply || '').slice(0, 60), 'data'));
+  S.rem.filter(r => r.uid === uid && !r.seen && !(r.eid && (!einsOn() || (S.einsOk === true && !S.eins.some(x => x.id === r.eid))))).forEach(r => add('rem:' + r.id, '🔔', String(r.text || '').split('\n')[0].slice(0, 80), r.eid ? 'eins:' + r.eid : 'new'));
+  S.inv.filter(r => r.uid === uid && !r.seen).forEach(r => add('inv:' + r.id, '🧾', 'Rechnung ' + (r.nr || '') + ' – Pflichtstunden ' + r.year, 'new'));
+  if (S.einsOk === true) {
+    S.eins.filter(eNeedsMe).forEach(e => add('ein:' + e.id, '🙋', 'Helfer gesucht: ' + e.title + ' – Anmeldung bis ' + dlText(e.dl), 'eins:' + e.id));
+    if (!canEins()) S.eins.filter(e => eLate(e) && !isDecl(myMeld(e.id)) && (e.shifts || []).some(s => abFor(e, s.id).some(u => u !== uid) && !((e.plan || {})[s.id] || []).includes(uid))).forEach(e => add('ers:' + e.id + ':' + Object.keys(eAb(e.id)).join(','), '🔄', 'Ersatz gesucht: ' + e.title, 'eins:' + e.id));
+    if (canEins()) S.eins.filter(e => planTodo(e)).forEach(e => add('pl:' + e.id + ':' + planTodo(e) + ':' + lateFor(e).map(x => x.m.uid + x.s.id).join(','), '🙋', e.title + ': ' + planTodo(e) + ' offene Nachmeldung/Abgabe', 'eins:' + e.id + ':plan'));
+  }
+  // Admins
+  if (canEditAll()) {
+    const n = S.rows.filter(e => stOf(e) === 'offen' && canDecide(e));
+    if (n.length) add('ok:' + n.map(e => e.id).sort().join(',').slice(-400), '⏳', n.length + (n.length === 1 ? ' Eintrag wartet' : ' Einträge warten') + ' auf Genehmigung', 'adm:ok');
+    inboxList().filter(m => !m.read && m.mine).forEach(m => add('in:' + m.id, '✉️', 'Nachricht von ' + m.name + ': ' + String(m.text || '').slice(0, 60), 'adm:msg'));
+  }
+  const gone = bellGone();
+  return out.filter(i => !gone.has(i.key));
+}
+function bellGo(go) {
+  $('bellPanel').hidden = true;
+  const p = go.split(':');
+  if (p[0] === 'eins') { S.einsSel = p[1]; eSubWant = p[2] || null; eSubFor = null; setView('eins'); }
+  else if (p[0] === 'adm') { admTab = p[1]; setView('adm'); }
+  else setView(p[0]);
+  window.scrollTo(0, 0);
+}
+function renderBell() {
+  const b = $('bellBtn'), show = !!S.user && access() === 'ok';
+  b.hidden = !show; if (!show) { $('bellPanel').hidden = true; return; }
+  const items = bellItems();
+  $('bellN').textContent = items.length || '';
+  b.classList.toggle('ring', items.length > 0);
+  b.setAttribute('aria-label', items.length ? items.length + ' Meldungen' : 'Keine Meldungen');
+  if (!$('bellPanel').hidden) renderBellPanel(items);
+}
+function renderBellPanel(items) {
+  const p = $('bellPanel'); p.replaceChildren();
+  const h = el('div', 'acctTop'); h.append(el('h2', null, '🔔 Meldungen (' + items.length + ')')); const x = el('button', 'ic', '✕'); x.setAttribute('aria-label', 'Schließen'); x.onclick = () => { p.hidden = true; }; h.append(x); p.append(h);
+  if (!items.length) p.append(el('p', 'mut', 'Alles erledigt – keine offenen Meldungen.'));
+  items.forEach(i => {
+    const r = el('div', 'bellw'), go = el('button', 'bellrow'); go.append(el('span', null, i.icon), el('span', null, i.t), el('small', 'mut', '›')); go.onclick = () => bellGo(i.go);
+    const d = el('button', 'ic', '✕'); d.setAttribute('aria-label', 'Meldung entfernen'); d.onclick = () => { const g = bellGone(); g.add(i.key); bellSave(g); render(); };
+    r.append(go, d); p.append(r);
+  });
+  if (items.length > 1) { const a = el('button', 'btn sec', 'Alle entfernen'); a.onclick = () => { const g = bellGone(); items.forEach(i => g.add(i.key)); bellSave(g); render(); }; p.append(a); }
+  p.append(el('small', 'mut', 'Entfernt wird nur die Meldung in der Glocke – die Aufgabe selbst bleibt bestehen. Neues erscheint wieder.'));
+}
+$('bellBtn').onclick = () => { const p = $('bellPanel'); p.hidden = !p.hidden; if (!p.hidden) { $('acct').hidden = true; renderBellPanel(bellItems()); } };
+setInterval(() => { if (S.user) renderBell(); }, 60000);
 function renderWho() {
   const w = $('whoami');
   w.hidden = !S.user;
