@@ -358,12 +358,13 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       </div>
       <div class="card danger" id="delCard" hidden>
         <h2>Daten löschen</h2>
-        <small class="mut">Nur für den Super-Admin. Vorher wird dein Passwort abgefragt und automatisch ein Backup (JSON) heruntergeladen. Konten und alle Daten der Getränke-Strichliste bleiben unberührt.</small>
+        <small class="mut">Nur für den Super-Admin. Vorher wird dein Passwort abgefragt und automatisch ein Backup (JSON) heruntergeladen. Einsätze werden nach ihrem Datum dem Jahr zugeordnet. Konten und alle Daten der Getränke-Strichliste bleiben unberührt.</small>
         <label for="delYear">Zeitraum</label><select id="delYear"></select>
         <label class="chk"><input type="checkbox" id="delStd" checked><span>Arbeitsstunden</span></label>
         <label class="chk"><input type="checkbox" id="delRem" checked><span>Erinnerungen</span></label>
         <label class="chk"><input type="checkbox" id="delInv" checked><span>Rechnungen</span></label>
         <label class="chk"><input type="checkbox" id="delSoll" checked><span>Individuelles Soll</span></label>
+        <label class="chk"><input type="checkbox" id="delEins" checked><span>Einsätze (mit Meldungen, Plänen und Einsatz-Nachrichten)</span></label>
         <label class="chk"><input type="checkbox" id="delCfg"><span>Einstellungen (nur bei „Alle Jahre“)</span></label>
         <button class="btn sec" id="bakAll">Vollständiges Backup herunterladen</button>
         <button class="btn sec dng" id="delBtn">Ausgewählte Daten löschen …</button>
@@ -393,7 +394,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.15.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1369,14 +1370,25 @@ function renderDel() {
 }
 $('delYear').onchange = renderDel;
 const stripId = list => list.map(x => Object.assign({}, x));
-function delSelection(y, which) {
+// Einsätze komplett aus der Datenbank holen (auch ältere und bei ausgeschalteter Einsatzverwaltung) – nur für Backup und Löschen
+async function loadEinsAll() {
+  const get = async c => (await F.getDocs(F.collection(db, c))).docs.map(d => Object.assign({ id: d.id }, d.data()));
+  const [einsaetze, einsatzMeld, einsatzBoard] = await Promise.all([get('einsaetze'), get('einsatzMeld'), get('einsatzBoard')]);
+  return { einsaetze, einsatzMeld, einsatzBoard };
+}
+function delSelection(y, which, ex) {
   const inY = v => !y || String(v) === y;
+  const ev = which.eins && ex ? ex.einsaetze.filter(e => inY(String(e.date || '').slice(0, 4))) : [], ids = new Set(ev.map(e => e.id));
+  const rem = S.rem.filter(r => (which.rem && inY(r.year)) || (r.eid && ids.has(r.eid)));
   return {
     stunden: which.std ? S.rows.filter(e => inY(e.datum.slice(0, 4))) : [],
-    stdrem: which.rem ? S.rem.filter(r => inY(r.year)) : [],
+    stdrem: rem,
     stdinv: which.inv ? S.inv.filter(r => inY(r.year)) : [],
     stdsoll: which.soll ? S.soll.filter(r => inY(r.year)) : [],
-    stdcfg: which.cfg && !y && S.cfg && Object.keys(S.cfg).length ? [Object.assign({ id: 'main' }, S.cfg)] : []
+    stdcfg: which.cfg && !y && S.cfg && Object.keys(S.cfg).length ? [Object.assign({ id: 'main' }, S.cfg)] : [],
+    einsaetze: ev,
+    einsatzMeld: ev.length ? ex.einsatzMeld.filter(m => ids.has(m.eid)) : [],
+    einsatzBoard: ev.length ? ex.einsatzBoard.filter(b => ids.has(b.id)) : []
   };
 }
 function backupFile(sel, y) {
@@ -1384,14 +1396,20 @@ function backupFile(sel, y) {
   Object.keys(sel).forEach(k => { data[k] = stripId(sel[k]); });
   return download('stundentracker-vollbackup-' + todayISO() + (y ? '-' + y : '') + '.json', JSON.stringify(data, null, 2), 'application/json');
 }
-$('bakAll').onclick = async () => { if (!(await needAllRows())) return; if (backupFile(delSelection('', { std: 1, rem: 1, inv: 1, soll: 1, cfg: 1 }), '')) toast('Backup heruntergeladen.'); };
+$('bakAll').onclick = () => busyBtn($('bakAll'), 'Backup wird erstellt …', async () => {
+  if (!(await needAllRows())) return;
+  let ex = null; try { ex = await loadEinsAll(); } catch (e) { toast('Einsätze konnten nicht geladen werden – Backup ohne Einsätze.'); }
+  if (backupFile(delSelection('', { std: 1, rem: 1, inv: 1, soll: 1, cfg: 1, eins: !!ex }, ex), '')) toast('Backup heruntergeladen.');
+});
 $('delBtn').onclick = async () => {
   if (!S.isSuper) return;
   if (!(await needAllRows())) return;
   const y = $('delYear').value;
-  const which = { std: $('delStd').checked, rem: $('delRem').checked, inv: $('delInv').checked, soll: $('delSoll').checked, cfg: $('delCfg').checked };
-  const sel = delSelection(y, which);
-  const names = { stunden: 'Arbeitsstunden', stdrem: 'Erinnerungen', stdinv: 'Rechnungen', stdsoll: 'individuelle Soll-Werte', stdcfg: 'Einstellungen' };
+  const which = { std: $('delStd').checked, rem: $('delRem').checked, inv: $('delInv').checked, soll: $('delSoll').checked, cfg: $('delCfg').checked, eins: $('delEins').checked };
+  let ex = null;
+  if (which.eins) { try { ex = await loadEinsAll(); } catch (e) { toast('Einsätze konnten nicht geladen werden. Es wurde nichts gelöscht.'); return; } }
+  const sel = delSelection(y, which, ex);
+  const names = { stunden: 'Arbeitsstunden', stdrem: 'Erinnerungen / Einsatz-Nachrichten', stdinv: 'Rechnungen', stdsoll: 'individuelle Soll-Werte', stdcfg: 'Einstellungen', einsaetze: 'Einsätze', einsatzMeld: 'Einsatz-Meldungen', einsatzBoard: 'Einsatz-Übersichten' };
   const parts = Object.keys(sel).filter(k => sel[k].length).map(k => sel[k].length + ' ' + names[k]);
   const total = Object.keys(sel).reduce((s, k) => s + sel[k].length, 0);
   if (!total) { toast('Für diese Auswahl gibt es nichts zu löschen.'); return; }
