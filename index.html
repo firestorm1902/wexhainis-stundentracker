@@ -77,6 +77,8 @@ input[type=checkbox]{width:auto;min-height:0;margin:3px 8px 0 0;flex:none}
 .vmrow{align-items:flex-start;margin:12px 0}.vmrow span{display:flex;flex-direction:column;gap:2px}.contact{margin-top:8px}.contact a.btn{text-decoration:none;text-align:center}
 html.a11y{font-size:118%;--mu:#3a372f;--line:#7f7966}html.a11y[data-theme=dark]{--mu:#dcd7c9;--line:#8a846f}html.a11y body{line-height:1.5;letter-spacing:.01em}html.a11y .btn{min-height:50px;border-width:2px}html.a11y .card{border-width:2px}html.a11y input,html.a11y select,html.a11y textarea{border-width:2px}html.a11y button:focus-visible,html.a11y input:focus-visible{outline:3px solid var(--wy);outline-offset:2px}html.a11y *,html.a11y *::before,html.a11y *::after{animation:none!important;transition:none!important}
 html.simple #clock,html.simple #appLinksM,html.simple .ckwrap{display:none!important}
+.fbbtn{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;max-width:420px;margin:28px auto 14px;padding:12px 16px;font-size:1rem;font-weight:600}.fbbtn small{font-size:.8rem;font-weight:400;color:var(--mu)}.nbadge{color:var(--pen);font-size:.85rem}
+.fbov>.card{width:100%;max-width:520px;max-height:90vh;overflow:auto;margin:0}.linkbtn{border:0;background:none;padding:6px 0;margin-top:6px;color:var(--ink);text-decoration:underline;font:inherit;cursor:pointer}#msgKind button{font-size:.82rem}
 .whorow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.whorow .whoami{margin:2px 0 8px}.bell{font:inherit;position:relative;flex:none;font-size:1rem;padding:3px 10px;margin:2px 0 8px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.bell em{font-style:normal;font-weight:800;font-size:.75rem;margin-left:3px}.bell.ring{background:var(--wy);color:#141414;border-color:var(--wy);animation:bellRing 2.4s ease-in-out 2}@keyframes bellRing{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-5deg)}}@media (prefers-reduced-motion:reduce){.bell.ring{animation:none}}
 .bellw{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line)}.bellrow{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 2px;color:var(--ink);font:inherit;cursor:pointer}.bellrow span:nth-child(2){flex:1;min-width:0}.bellp h2{flex:1;margin:0}
 .acctTop{display:flex;align-items:center;gap:12px}.acctTop>div{flex:1;min-width:0}.acctTop small{display:block;overflow-wrap:anywhere}
@@ -297,16 +299,6 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 
   <section id="vData" hidden>
     <div class="card"><h2>Konto</h2><div id="who" class="mut"></div><button class="btn sec" id="lo">Abmelden</button></div>
-    <div class="card" id="msgCard">
-      <h2>Kontakt &amp; Feedback</h2>
-      <small class="mut" id="msgIntro">Schreib dem Super-Admin oder einem Stunden-Admin. Die Antwort kommt hier in der App.</small>
-      <div id="msgContact"></div>
-      <label for="msgTo">An</label><select id="msgTo"></select>
-      <div class="seg" id="msgKind" role="group" aria-label="Art"><button type="button" data-k="msg" class="on kw">💬 Nachricht</button><button type="button" data-k="bug">🐞 Fehler</button><button type="button" data-k="idea">💡 Idee</button></div>
-      <label for="msgText" id="msgHint">Deine Nachricht</label><textarea id="msgText" maxlength="1000" rows="4"></textarea>
-      <button type="button" class="btn" id="msgSend">Senden</button>
-      <div id="msgMine"></div>
-    </div>
     <div class="card">
       <h2>Excel-Export</h2>
       <small class="mut" id="xh"></small>
@@ -423,7 +415,22 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       </div>
     </div>
   </section>
+  <footer id="fbFoot" hidden><button type="button" class="btn sec fbbtn" id="fbBtn"></button></footer>
 </main>
+<div class="modal fbov" id="fbOv" hidden><div class="card">
+  <div class="acctTop"><h2 id="fbTitle" style="flex:1;margin:0">Kontakt &amp; Feedback</h2><button type="button" class="ic" id="fbX" aria-label="Schließen">✕</button></div>
+  <div id="fbNew">
+    <small class="mut" id="msgIntro"></small>
+    <div id="msgContact"></div>
+    <label for="msgTo">An</label><select id="msgTo"></select>
+    <div class="seg" id="msgKind" role="group" aria-label="Art"><button type="button" data-k="msg" class="on kw">Nachricht</button><button type="button" data-k="bug">Fehler melden</button><button type="button" data-k="idea">Feedback / Idee</button></div>
+    <label for="msgText" id="msgHint">Deine Nachricht</label><textarea id="msgText" maxlength="1000" rows="6"></textarea>
+    <label class="chk" id="msgInfoWrap" hidden><input type="checkbox" id="msgInfo" checked><span>Geräte-Infos mitsenden (App-Version, Handy, Browser)</span></label>
+    <button type="button" class="btn" id="msgSend">Senden</button>
+    <button type="button" class="linkbtn" id="fbMineBtn" hidden></button>
+  </div>
+  <div id="fbMine" hidden><div id="msgMine"></div><button type="button" class="btn sec" id="fbNewBtn">Neue Nachricht</button></div>
+</div></div>
 
 <div class="modal" id="modal" hidden><div><p id="mt" style="margin-top:0;white-space:pre-line"></p><input id="mi" hidden style="margin-bottom:10px"><textarea id="mta" hidden style="margin-bottom:10px;min-height:170px"></textarea><div id="mb"></div></div></div>
 <div id="toast" hidden></div>
@@ -447,7 +454,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.20.0';
+const APP_VERSION = '1.20.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -726,7 +733,7 @@ function render() {
   const nIn = ok ? inboxList().filter(m => !m.read && m.mine).length : 0, nRe = ok ? unreadReplies() : 0;
   if (nIn && !nOk) $('nadm').append(el('span', 'badge', String(nIn)));
   $('tabMsg').replaceChildren('Nachrichten'); if (nIn) $('tabMsg').append(el('span', 'badge', String(nIn)));
-  const nd = document.querySelector('nav button[data-v=data]'); nd.replaceChildren('Daten'); if (nRe) nd.append(el('span', 'badge', String(nRe)));
+  $('fbFoot').hidden = !ok; if (ok) renderMsgs();
   $('vLoad').hidden = a !== 'load'; $('vAuth').hidden = a !== 'auth'; $('vGate').hidden = !GATE[a];
   $('nav').hidden = !ok; $('nadm').hidden = !(ok && canEditAll());
   if (S.view === 'adm' && !(ok && canEditAll())) { S.view = 'new'; syncUsers(); }
@@ -814,28 +821,47 @@ function renderMsgs() {
     sel.value = [...sel.options].some(o => o.value === cur) ? cur : (sel.options[0] ? sel.options[0].value : '');
     $('msgSend').disabled = !sel.options.length;
   }
+  const L = S.myMsgs.map(m => Object.assign({ toName: superName() }, m)).concat(S.myStdMsgs).sort((a, b) => b.t - a.t), nr = unreadReplies();
+  // großer Knopf unten auf jeder Seite (wie in der Strichliste)
+  const fb = $('fbBtn'); fb.replaceChildren(el('span', null, '💬 Kontakt & Feedback'));
+  if (nr) fb.firstChild.append(el('b', 'nbadge', ' ' + nr + ' neu'));
+  fb.append(el('small', null, 'Frage, Fehler oder Idee? Schreib uns.'));
+  $('fbMineBtn').hidden = !L.length; $('fbMineBtn').textContent = 'Meine Nachrichten (' + L.length + ')';
   const box = $('msgMine'); box.replaceChildren();
-  const L = S.myMsgs.map(m => Object.assign({ toName: superName() }, m)).concat(S.myStdMsgs).sort((a, b) => b.t - a.t);
-  if (!L.length) return;
-  box.append(el('h3', 'eh3', 'Meine Nachrichten (' + L.length + ')'));
+  if (!L.length) { box.append(el('p', 'mut', 'Noch keine Nachrichten.')); return; }
   const seen = msgSeen();
   L.slice(0, 20).forEach(m => {
     const c = el('div', 'msgi' + (m.replyAt && m.replyAt > seen ? ' new' : ''));
     c.append(el('small', 'mut', MSG_LABEL[m.kind] + ' an ' + (m.toName || '?') + ' · ' + tsMsg(m.t) + (m.status === 'done' ? ' · erledigt' : '')), el('p', 'pre', m.text));
+    if (!m.reply) c.append(el('small', 'mut', m.read ? 'gelesen' : 'noch nicht gelesen'));
     if (m.reply) { const r = el('div', 'reply'); r.append(el('b', null, (m.replyBy || m.toName || 'Antwort') + ' '), el('small', 'mut', m.replyAt ? tsMsg(m.replyAt) : ''), el('p', 'pre', m.reply)); c.append(r); }
     box.append(c);
   });
-  if (S.view === 'data' && unreadReplies()) { try { localStorage.setItem('wexstunden_msgseen_' + S.user.uid, String(Date.now())); } catch (e) {} setTimeout(render, 2500); }
 }
-$('msgKind').onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; $('msgKind').querySelectorAll('button').forEach(x => x.className = x === b ? 'on kw' : ''); $('msgHint').textContent = b.dataset.k === 'bug' ? 'Was ist passiert? Was hast du davor gemacht?' : b.dataset.k === 'idea' ? 'Was können wir besser machen?' : 'Deine Nachricht'; };
+// Fenster öffnen: 'new' = schreiben, 'mine' = meine Nachrichten (dann gelten Antworten als gelesen)
+function fbOpen(view, kind) {
+  $('fbOv').hidden = false; document.body.style.overflow = 'hidden';
+  $('fbNew').hidden = view === 'mine'; $('fbMine').hidden = view !== 'mine'; $('fbTitle').textContent = view === 'mine' ? 'Meine Nachrichten' : 'Kontakt & Feedback';
+  if (kind) { const b = $('msgKind').querySelector('[data-k=' + kind + ']'); if (b) b.click(); }
+  renderMsgs();
+  if (view === 'mine') { try { localStorage.setItem('wexstunden_msgseen_' + S.user.uid, String(Date.now())); } catch (e) {} setTimeout(render, 1500); }
+  else setTimeout(() => $('msgText').focus(), 50);
+}
+function fbClose() { $('fbOv').hidden = true; document.body.style.overflow = ''; render(); }
+$('fbBtn').onclick = () => fbOpen(unreadReplies() ? 'mine' : 'new');
+$('fbX').onclick = fbClose; $('fbOv').onclick = e => { if (e.target === $('fbOv')) fbClose(); };
+$('fbMineBtn').onclick = () => fbOpen('mine'); $('fbNewBtn').onclick = () => fbOpen('new');
+{
+}
+$('msgKind').onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; $('msgKind').querySelectorAll('button').forEach(x => x.className = x === b ? 'on kw' : ''); $('msgInfoWrap').hidden = b.dataset.k !== 'bug'; $('msgHint').textContent = b.dataset.k === 'bug' ? 'Was ist passiert? Was hast du davor gemacht?' : b.dataset.k === 'idea' ? 'Was können wir besser machen?' : 'Deine Nachricht'; };
 $('msgSend').onclick = () => {
   if (!$('msgTo').value) { toast('Kein Empfänger verfügbar.'); return; }
   const to = $('msgTo').value, kind = ($('msgKind').querySelector('.on') || {}).dataset.k || 'msg', text = $('msgText').value.trim().slice(0, 1000);
   if (text.length < 3) { toast('Bitte etwas schreiben.'); return; }
-  const info = ('WexStunden v' + APP_VERSION + (kind === 'bug' ? ' · ' + navigator.userAgent : '')).slice(0, 600), base = { uid: S.user.uid, name: myName().slice(0, 40), kind, text, info, t: Date.now(), read: false, status: 'open' };
+  const info = ('WexStunden v' + APP_VERSION + (kind === 'bug' && $('msgInfo').checked ? ' · ' + navigator.userAgent : '')).slice(0, 600), base = { uid: S.user.uid, name: myName().slice(0, 40), kind, text, info, t: Date.now(), read: false, status: 'open' };
   if (to === 'super') fire(F.addDoc(F.collection(db, 'msgs'), Object.assign({ email: String(S.user.email || '').toLowerCase() }, base)), 'Nachricht senden');
   else { const c = (S.contacts || []).find(x => x.uid === to); fire(F.addDoc(F.collection(db, 'stdmsgs'), Object.assign({ to, toName: (c ? c.name : '').slice(0, 40) }, base)), 'Nachricht senden'); }
-  $('msgText').value = ''; toast(kind === 'bug' ? 'Danke für die Meldung!' : kind === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
+  $('msgText').value = ''; fbClose(); toast(kind === 'bug' ? 'Danke für die Meldung!' : kind === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
 };
 const inboxList = () => S.supInbox.map(m => Object.assign({ col: 'msgs', mine: true, toName: myName() }, m))
   .concat(S.stdInbox.filter(m => S.isSuper || m.to === S.user.uid).map(m => Object.assign({ col: 'stdmsgs', mine: m.to === S.user.uid }, m))).sort((a, b) => b.t - a.t);
@@ -869,7 +895,6 @@ function renderInbox() {
   if (unread.length) setTimeout(() => { const b = F.writeBatch(db); unread.forEach(m => b.update(F.doc(db, m.col, m.id), { read: true })); fire(b.commit(), 'Gelesen'); }, 1500);
 }
 function renderData() {
-  renderMsgs();
   $('who').textContent = 'Angemeldet als ' + myName() + (S.isSuper ? ' · Super-Admin' : isStdAdm() ? ' · Stunden-Admin' : isBoard() ? ' · Vorstand (sieht alle Einträge)' : '');
   $('xh').textContent = canAll() ? 'Wähle Zeitraum und wessen Stunden. Beim ersten Export wird Excel kurz geladen.' : 'Enthält deine eigenen Einträge. Beim ersten Export wird Excel kurz geladen.';
 }
@@ -1385,7 +1410,7 @@ function bellItems() {
   if (!S.user || access() !== 'ok') return [];
   const out = [], uid = S.user.uid, add = (key, icon, t, go) => out.push({ key, icon, t, go });
   // für alle
-  S.myMsgs.concat(S.myStdMsgs).filter(m => m.replyAt && m.replyAt > msgSeen()).forEach(m => add('re:' + m.id + ':' + m.replyAt, '💬', 'Antwort von ' + (m.replyBy || 'Admin') + ': ' + String(m.reply || '').slice(0, 60), 'data'));
+  S.myMsgs.concat(S.myStdMsgs).filter(m => m.replyAt && m.replyAt > msgSeen()).forEach(m => add('re:' + m.id + ':' + m.replyAt, '💬', 'Antwort von ' + (m.replyBy || 'Admin') + ': ' + String(m.reply || '').slice(0, 60), 'fb'));
   S.rem.filter(r => r.uid === uid && !r.seen && !(r.eid && (!einsOn() || (S.einsOk === true && !S.eins.some(x => x.id === r.eid))))).forEach(r => add('rem:' + r.id, '🔔', String(r.text || '').split('\n')[0].slice(0, 80), r.eid ? 'eins:' + r.eid : 'new'));
   S.inv.filter(r => r.uid === uid && !r.seen).forEach(r => add('inv:' + r.id, '🧾', 'Rechnung ' + (r.nr || '') + ' – Pflichtstunden ' + r.year, 'new'));
   if (S.einsOk === true) {
@@ -1407,6 +1432,7 @@ function bellGo(go) {
   const p = go.split(':');
   if (p[0] === 'eins') { S.einsSel = p[1]; eSubWant = p[2] || null; eSubFor = null; setView('eins'); }
   else if (p[0] === 'adm') { admTab = p[1]; setView('adm'); }
+  else if (p[0] === 'fb') { fbOpen('mine'); return; }
   else setView(p[0]);
   window.scrollTo(0, 0);
 }
@@ -3023,7 +3049,7 @@ initFirebase().catch(err => { console.error(err); $('vLoad').textContent = 'Fire
 let swReg = null, updPending = false, reloading = false, avBusyUntil = 0, myForce = 0;
 function safeToReload() {
   if (document.hidden || Date.now() < avBusyUntil) return false;                  // z. B. Kamera / Fotoauswahl offen
-  if (!$('modal').hidden) return false;                                            // Dialog offen
+  if (!$('modal').hidden || !$('fbOv').hidden) return false;                      // Dialog offen
   const ae = document.activeElement;
   if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !/^(checkbox|radio|button|file)$/.test(ae.type || '')) return false;   // jemand tippt
   if (S.editId || $('std').value || $('tat').value.trim() || $('notiz').value.trim()) return false;   // Eintrag halb ausgefüllt
