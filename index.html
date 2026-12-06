@@ -84,6 +84,11 @@ html.simple #clock,html.simple #appLinksM,html.simple .ckwrap{display:none!impor
 .acctTop{display:flex;align-items:center;gap:12px}.acctTop>div{flex:1;min-width:0}.acctTop small{display:block;overflow-wrap:anywhere}
 .whoami{font:inherit;font-size:.85rem;color:var(--ink);cursor:pointer;text-align:left;background:var(--wy2);border:1px solid var(--wy);border-radius:20px;display:inline-block;padding:3px 12px;margin:2px 0 8px;max-width:100%;overflow-wrap:anywhere}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0 4px}.bar i{display:block;height:100%;background:var(--wy)}.bar i.ok{background:var(--pet)}
+.ecovrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px}.ecovrow .tag{margin:0}
+.ecov{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}.ecov i{width:12px;height:12px;border-radius:50%;border:2px solid var(--mu);box-sizing:border-box;display:inline-block}.ecov i.on{background:var(--ink);border-color:var(--ink)}.ecov.full i.on{background:var(--pet);border-color:var(--pet)}
+.ecovbar{display:inline-block;width:120px;height:10px;border-radius:5px;border:1.5px solid var(--mu);overflow:hidden;box-sizing:border-box}.ecovbar span{display:block;height:100%;background:var(--ink)}.ecov.full .ecovbar span{background:var(--pet)}
+.egaps h2{margin-bottom:2px}.egap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;min-height:44px;margin-top:8px;padding:8px 10px;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;cursor:pointer}.egap:hover,.egap:focus-visible{border-color:var(--wy)}.egapl{flex:1 1 140px;font-weight:600}.egap .tag{margin:0}
+.eshift.ejump{outline:3px solid var(--wy);outline-offset:4px;border-radius:6px}
 .okTxt{color:var(--pet)}.warnTxt{color:var(--pen)}
 .msg.new{border-color:var(--wy);box-shadow:inset 0 0 0 1px var(--wy)}.msg p{margin:6px 0}.pre{white-space:pre-line}
 textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:80px;resize:vertical}
@@ -456,7 +461,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.20.2';
+const APP_VERSION = '1.20.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -2023,6 +2028,50 @@ function eState(e) {
 }
 const eBoard = id => (S.boards[id] && S.boards[id].m) || {};
 const myMeld = id => S.myMelds.find(m => m.eid === id) || null;
+/* ---------- Belegungsanzeige (nur Darstellung) ----------
+   Nach Veröffentlichung zählt die Einteilung (plan), vorher die Meldungen (⭐ und ✓ bzw. 🎂) aus der Übersicht. */
+function shCov(e, s) {
+  const need = +s.need || 0;
+  if (e.planPub) return { n: ((e.plan || {})[s.id] || []).length, need, pub: true };
+  return { n: Object.values(eBoard(e.id)).filter(x => x.s && x.s[s.id]).length, need, pub: false };
+}
+function covState(c) {
+  const miss = Math.max(0, c.need - c.n);
+  if (!c.need) return { t: 'Kein Bedarf', cls: '' };
+  if (c.pub) return c.n === 0 ? { t: 'Niemand eingeteilt', cls: 'warn' } : miss ? { t: 'Noch ' + miss + ' frei', cls: 'warn' } : { t: 'Besetzt', cls: 'ok' };
+  return c.n === 0 ? { t: 'Niemand gemeldet', cls: 'warn' } : miss ? { t: 'Noch ' + miss + ' gesucht', cls: 'warn' } : { t: 'Genug Meldungen', cls: 'ok' };
+}
+// Punkte bis 10 Plätze, darüber ein schmaler Balken; Überhang an Meldungen als „+n“
+function covBar(c) {
+  const w = el('span', 'ecov' + (c.need && c.n >= c.need ? ' full' : '')), word = c.pub ? 'besetzt' : 'mit Meldung';
+  w.setAttribute('role', 'img');
+  w.setAttribute('aria-label', Math.min(c.n, c.need) + ' von ' + c.need + ' Plätzen ' + word + (c.n > c.need ? ', ' + (c.n - c.need) + (c.n - c.need === 1 ? ' Meldung' : ' Meldungen') + ' mehr als gesucht' : ''));
+  if (c.need <= 10) for (let i = 0; i < c.need; i++) w.append(el('i', i < c.n ? 'on' : ''));
+  else { const b = el('span', 'ecovbar'), f = el('span'); f.style.width = Math.min(100, Math.round(100 * c.n / c.need)) + '%'; b.append(f); w.append(b); }
+  if (c.n > c.need) w.append(el('small', 'mut', ' +' + (c.n - c.need)));
+  return w;
+}
+function covRow(c) { const r = el('div', 'ecovrow'), st = covState(c); r.append(covBar(c), el('span', 'tag ' + st.cls, st.t)); return r; }
+// Lückenübersicht für Planer: Schichten mit freien Plätzen, die mit den wenigsten Besetzten zuerst; Tippen springt zur Schicht
+function einsGaps(e) {
+  const pub = !!e.planPub, box = el('div', 'card egaps');
+  const L = (e.shifts || []).map((s, i) => ({ s, i, c: shCov(e, s) })).filter(x => x.c.need > 0 && x.c.n < x.c.need)
+    .sort((a, b) => a.c.n - b.c.n || (b.c.need - b.c.n) - (a.c.need - a.c.n) || a.i - b.i);
+  box.append(el('h2', null, pub ? '🧩 Offene Plätze' : '🧩 Wo noch Meldungen fehlen'));
+  if (!L.length) { box.append(el('p', 'okTxt', pub ? '✓ Alle Schichten besetzt' : '✓ Für alle Schichten genug Meldungen')); return box; }
+  box.append(el('small', 'mut', (pub ? 'Nach Veröffentlichung: Einteilung' : 'Vor Veröffentlichung: Meldungen') + ' · Tippen springt zur Schicht'));
+  L.forEach(x => {
+    const b = el('button', 'egap'), st = covState(x.c);
+    b.append(el('span', 'egapl', (isTask(x.s) ? '🎂 ' : '') + shLabel(x.s)), covBar(x.c), el('span', 'tag ' + st.cls, st.t));
+    b.onclick = () => einsJump(e, x.s); box.append(b);
+  });
+  return box;
+}
+function einsJump(e, s) {
+  if (!isTask(s) && s.cat) CO[e.id + '|anm|' + s.cat] = true;   // zugeklappte Kategorie öffnen
+  renderEins();
+  setTimeout(() => { const r = document.getElementById('esh-' + s.id); if (!r) return; r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('ejump'); setTimeout(() => r.classList.remove('ejump'), 2500); }, 30);
+}
 const myShift = e => e.planPub && e.plan ? (e.shifts || []).filter(s => (e.plan[s.id] || []).includes(S.user.uid)) : [];
 const openFor = (uid, y) => round2(Math.max(0, sollFor(uid, y) - istFor(uid, y)));
 const isDecl = m => !!m && !Object.keys(m.s || {}).length && !Object.keys(m.nach || {}).length;   // Absage: Meldung ohne Schicht
@@ -2143,6 +2192,13 @@ function einsCard(e) {
   const c = el('button', 'card ecard'), st = eState(e), b = eBoard(e.id), mine = myShift(e), mm = myMeld(e.id);
   const free = (e.shifts || []).reduce((s, x) => s + (+x.need || 0), 0), reg = Object.values(b).filter(x => x.s && Object.keys(x.s).length).length;
   c.append(el('b', null, e.title), el('small', 'mut', wdate(e.date) + (e.place ? ' · ' + e.place : '') + ' · ' + realSh(e).length + ' Schichten' + (eCats(e).length ? ' (' + eCats(e).join(', ') + ')' : '') + (taskSh(e).length ? ' · 🎂 ' + taskSh(e).map(shLabel).join(', ') : '')));
+  // Kurzangabe Belegung: nach Veröffentlichung besetzt, vorher Plätze mit Meldung (je Schicht höchstens so viele wie gesucht)
+  const tot = (e.shifts || []).reduce((a, x) => a + (+x.need || 0), 0);
+  if (tot && (e.planPub || !ePast(e))) {
+    const cov = (e.shifts || []).reduce((a, x) => { const k = shCov(e, x); return a + Math.min(k.n, k.need); }, 0), cr = el('div', 'ecovrow');
+    cr.append(covBar({ n: cov, need: tot, pub: !!e.planPub }), el('small', cov >= tot ? 'okTxt' : 'mut', cov + ' von ' + tot + ' Plätzen ' + (e.planPub ? 'besetzt' : 'mit Meldung')));
+    c.append(cr);
+  }
   const tags = el('div'); const tag = (t, cls) => tags.append(el('span', 'tag ' + (cls || ''), t));
   tag(st[0], st[1]);
   if (mine.length) tag('Du: ' + mine.map(shLabel).join(', '), 'ok');
@@ -2164,6 +2220,7 @@ function einsDetail(e) {
   if (e.desc) head.append(el('p', 'pre', e.desc));
   head.append(el('span', 'tag ' + st[1], st[0]));
   f.append(head);
+  if (canEins() && (e.shifts || []).length) f.append(einsGaps(e));
   const y = e.date.slice(0, 4), mm = myMeld(e.id), mine = myShift(e);
   if (e.planPub) {
     const b = el('div', 'card ebanner' + (mine.length ? ' mine' : ''));
@@ -2187,9 +2244,10 @@ function einsDetail(e) {
     sc.append(n);
   }
   catSections(e, 'anm', sc, (s, inCat) => {
-    const r = el('div', 'eshift'), top = el('div', 'eshtop'), T = isTask(s);
+    const r = el('div', 'eshift'), top = el('div', 'eshtop'), T = isTask(s); r.id = 'esh-' + s.id;
     top.append(el('b', null, T ? '🎂 ' + shLabel(s) : (inCat ? shTime(s) : shLabel(s))), el('span', 'mut', nf(shHours(s)) + ' h' + (T ? ' je Person · ' + (+s.need || 0) + ' gesucht' : ' · ' + (+s.need || 0) + ' Pers.')));
     r.append(top); if (s.note) r.append(el('small', 'mut', s.note));
+    if (+s.need > 0) r.append(covRow(shCov(e, s)));
     const w = Object.values(B).filter(x => x.s && x.s[s.id] === 'w'), a = Object.values(B).filter(x => x.s && x.s[s.id] === 'a');
     let occ;
     if (e.planPub) { const n = (e.plan[s.id] || []).length; occ = 'eingeteilt: ' + n + ' von ' + (+s.need || 0); if (e.showNames && e.planNames) occ += ' – ' + (e.plan[s.id] || []).map(u => e.planNames[u] || '?').join(', '); }
