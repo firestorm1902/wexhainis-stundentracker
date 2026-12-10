@@ -539,7 +539,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.22.0';
+const APP_VERSION = '1.22.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3350,7 +3350,7 @@ $('pushChk').addEventListener('click', async e => {
   if (a === 'help') { ovl('Push-Benachrichtigungen', pushHelpHTML()); return; }
   if (a === 're') { pushChk = null; renderPushBox(); return; }
   if (a === 'test') {
-    try { const reg = await navigator.serviceWorker.ready; await reg.showNotification('Testmeldung', { body: 'So sehen Meldungen aus. Diese hier kommt vom Handy selbst – ob Push vom Server ankommt, zeigt das Häkchen „angemeldet“.', tag: 'test', icon: 'icon-192.png?v=5' }); toast('Testmeldung gesendet – schau in die Mitteilungen.'); }
+    try { const reg = await navigator.serviceWorker.ready; await reg.showNotification('Testmeldung', { body: 'So sehen Meldungen aus. Diese hier kommt vom Handy selbst – ob Push vom Server ankommt, zeigt das Häkchen „angemeldet“.', tag: 'test', icon: 'icon-192.png?v=5', badge: 'badge-96.png?v=1' }); toast('Testmeldung gesendet – schau in die Mitteilungen.'); }
     catch (err) { toast('Testmeldung nicht möglich.'); }
     return;
   }
@@ -3774,6 +3774,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.22.1', ['Push-Nachrichten zeigen oben in der Statusleiste das Stunden-Tracker-Logo statt eines weißen Quadrats']],
   ['1.22.0', ['Aussehen wie die Getränke-Strichliste: dunkle Kopfleiste mit Wespenstreifen, Hilfe „?“, Hell/Dunkel und online/offline oben', 'Hilfe aufgebaut wie in der Strichliste', 'Unten: Kontakt & Feedback, Version mit Versionsverlauf und Datenschutz', 'Super-Admin: einstellbar, ob Mitglieder Version und Versionsverlauf sehen']],
   ['1.21.0', ['Push-Nachrichten auch bei geschlossener App (unter deinem Namen → „Benachrichtigungen“)', 'Glocke: „Später erinnern“, „Nicht stören“ und Verlauf entfernter Meldungen', 'Zahl der offenen Meldungen am App-Symbol', 'Profilbild-Editor mit Ausschnitt, Stickern, Text, Rahmen und Filtern; Profilbilder anderer per Tipp vergrößern', 'Datenschutz: Hinweis, eigene Daten herunterladen, Löschung beantragen', 'Nachricht an alle für Super-Admin und Vorstand mit Lesebestätigung', 'Hilfe „?“ mit Installationsanleitung und Versionsverlauf', 'Mitglieder: Suchfeld', 'Super-Admin: Protokoll aller Änderungen und Wochenübersicht per Push']],
   ['1.20.3', ['Belegungsanzeige je Schicht, Lückenübersicht für Planer, Kurzangabe auf der Einsatzkarte']],
