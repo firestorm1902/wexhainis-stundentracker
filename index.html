@@ -183,6 +183,38 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 @keyframes ckHx{0%{opacity:1;transform:translate(0,0) scale(.4) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.1) rotate(90deg)}}
 @keyframes ckFlash{0%{box-shadow:0 0 0 0 var(--wy)}30%{box-shadow:0 0 0 5px var(--wy)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.clock *,.dial::before,.flash{animation:none!important}.rip,.hx{display:none}}
+/* 1.22.0: Aufbau wie die Strichliste – dunkle Kopfleiste mit Wespenstreifen, Fußzeile mit Version */
+body{padding:0 14px calc(30px + env(safe-area-inset-bottom,0px));font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.top{position:sticky;top:0;z-index:20;background:#141414;color:#fff;margin:0 -14px 14px;padding-top:env(safe-area-inset-top,0px)}
+.top-in{max-width:640px;margin:0 auto;padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+#title{display:flex;flex-direction:column;line-height:1;margin:0;font-family:Oswald,"Arial Narrow",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#title .t1{font-size:2rem;font-weight:700;color:#f5c000;text-transform:uppercase;letter-spacing:.01em}
+#title .t2{font-size:1.02rem;font-weight:500;color:#fff;margin-top:4px}
+.top-side{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.hb{font:600 .84rem/1.2 inherit;font-family:inherit;border:1.5px solid #f1ede2;background:#141414;color:#fff;border-radius:10px;padding:6px 10px;min-height:34px;cursor:pointer}
+#helpBtn{min-width:34px;font-weight:800}
+.net{font-size:.78rem;font-weight:700;border:1.5px solid #f5c000;color:#f5c000;border-radius:999px;padding:4px 10px}.net.off{border-color:#ff7366;color:#ff7366}
+.acct-row{max-width:640px;margin:0 auto;padding:0 16px 10px;display:flex;justify-content:flex-end;gap:8px}
+.acct-row:not(:has(button:not([hidden]))){display:none}
+.top .whoami{margin:0;background:#141414;color:#fff;border:1.5px solid #f1ede2;border-radius:10px;padding:4px 10px;display:inline-flex;align-items:center;gap:7px;max-width:min(100%,360px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.84rem}
+.top .whoami .av{margin:0}
+.top .bell{margin:0;border-radius:10px;border:1.5px solid #f1ede2;background:#141414;color:#fff;padding:4px 10px}
+.top .bell.ring{background:#f5c000;border-color:#f5c000;color:#141414}
+.top nav{position:static;max-width:640px;margin:0 auto 4px;background:transparent;border:0;padding:0 8px;display:flex}
+.top nav button{color:#cfc8b5;font-weight:600;padding:10px 2px 11px;min-height:42px}
+.top nav button.on{color:#fff;box-shadow:inset 0 -3px 0 #f5c000}
+.top nav .badge{margin-left:4px}
+.stripes{height:9px;background:repeating-linear-gradient(-45deg,#141414 0 9px,#f5c000 9px 18px)}
+.toppan{max-width:640px;margin:0 auto;padding:0 12px;color:var(--ink)}
+.toppan>.card{margin:10px 0 12px;max-height:72vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#foot{max-width:640px;margin:28px auto 0;text-align:center}
+.fbbtn{margin:0 auto 14px}
+.verline{font-size:.75rem;color:var(--mu)}
+.linkbtn.vl{font-size:inherit;color:inherit;padding:0;margin:0}
+.hlp h3{font:500 1.05rem/1.25 Oswald,"Arial Narrow",system-ui,sans-serif;margin:16px 0 4px}
+.hlp ul{padding-left:20px;margin:4px 0}.hlp li{margin:3px 0}.hlp p{margin:6px 0}
+.hlp .hrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.hlp .hrow .btn{width:auto;flex:1 1 auto;margin:0;min-height:40px;font-size:.88rem}
+.hlp .demo{border-left:4px solid var(--pet);background:var(--wy2);padding:8px 12px;border-radius:0 8px 8px 0;margin:10px 0}
 /* 1.21.0 */
 .vbtns{display:flex;gap:6px}.ver{cursor:pointer;text-decoration:underline dotted}
 .bell.dnd{opacity:.85}.bell.snz{border-style:dashed}
@@ -214,20 +246,24 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 </style>
 </head>
 <body>
-<nav id="nav" hidden>
+
+
+<header class="top" id="top">
+  <div class="top-in">
+    <h1 id="title"><span class="t1">Wexhainer</span><span class="t2">Stunden-Tracker</span></h1>
+    <div class="top-side"><button type="button" class="hb" id="helpBtn" aria-label="Hilfe und Infos">?</button><button type="button" class="hb" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button><span class="net" id="net">…</span></div>
+  </div>
+  <div class="acct-row"><button type="button" class="hb bell" id="bellBtn" hidden aria-label="Meldungen">🔔<em id="bellN"></em></button><button type="button" class="hb whoami" id="whoami" hidden aria-label="Mein Konto"></button></div>
+  <nav id="nav" hidden>
   <button data-v="new" class="on">Eintragen</button>
   <button data-v="list">Liste</button>
   <button data-v="eins" id="neins" hidden>Einsätze</button>
   <button data-v="data">Daten</button>
   <button data-v="adm" id="nadm" hidden>Verwaltung</button>
 </nav>
-
-<main>
-  <h1>🐝 Wexhainer Stunden Tracker 🕒</h1>
-  <div class="vrow"><div class="ver" id="ver"></div><span class="vbtns"><button type="button" class="tbtn" id="helpBtn" aria-label="Hilfe und Versionsverlauf">❓ Hilfe</button><button type="button" class="tbtn" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button></span></div>
-  <div class="whorow"><button type="button" class="whoami" id="whoami" hidden aria-label="Mein Konto"></button><button type="button" class="bell" id="bellBtn" hidden aria-label="Meldungen">🔔<em id="bellN"></em></button></div>
+  <div class="stripes" aria-hidden="true"></div>
+  <div class="toppan">
   <div class="card bellp" id="bellPanel" hidden></div>
-  <div id="bcBox"></div>
   <div class="card" id="viewPanel" hidden>
     <div class="acctTop"><h2 style="flex:1;margin:0">👓 Ansicht</h2><button type="button" class="ic" id="viewX" aria-label="Schließen">✕</button></div>
     <small class="mut">Gilt nur für dieses Handy – und gemeinsam mit der Getränke-Strichliste.</small>
@@ -252,6 +288,10 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       <div class="ok-btns"><button type="button" class="btn" id="pwBtn">Passwort speichern</button><button type="button" class="btn sec" id="pwCancel">Abbrechen</button></div>
     </div>
   </div>
+  </div>
+</header>
+<main>
+  <div id="bcBox"></div>
   <div class="mut" id="sum" hidden></div>
   <div class="err" id="err" hidden></div>
 
@@ -414,6 +454,9 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
         <h2>Einsätze (Schichtplanung)</h2>
         <label class="chk"><input type="checkbox" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
         <small class="mut" id="featTxt"></small>
+        <h2 style="margin-top:18px">Version unten</h2>
+        <label class="chk"><input type="checkbox" id="featVer"><span>Version und Versionsverlauf für Mitglieder anzeigen</span></label>
+        <small class="mut">Admins, Vorstand und du sehen sie immer.</small>
       </div>
       <div class="card" id="ctCard" hidden>
         <h2>Kontakt</h2>
@@ -456,7 +499,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       </div>
     </div>
   </section>
-  <footer id="fbFoot" hidden><button type="button" class="btn sec fbbtn" id="fbBtn"></button></footer>
+  <footer id="foot"><button type="button" class="btn sec fbbtn" id="fbBtn" hidden></button><div class="verline" id="ver"></div></footer>
 </main>
 <div class="modal fbov" id="fbOv" hidden><div class="card">
   <div class="acctTop"><h2 id="fbTitle" style="flex:1;margin:0">Kontakt &amp; Feedback</h2><button type="button" class="ic" id="fbX" aria-label="Schließen">✕</button></div>
@@ -496,7 +539,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.21.0';
+const APP_VERSION = '1.22.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -769,7 +812,6 @@ function fillSelect(sel, values, label) {
 function render() {
   const a = access(), ok = a === 'ok';
   ckSync(ok);
-  $('ver').textContent = 'Version ' + APP_VERSION;
   renderWho(); renderBell();
   renderAppLinks(); renderX(ok);
   const nOk = ok && canEditAll() ? S.rows.filter(e => stOf(e) === 'offen' && canDecide(e)).length : 0;
@@ -778,7 +820,7 @@ function render() {
   const nIn = ok ? inboxList().filter(m => !m.read && m.mine).length : 0, nRe = ok ? unreadReplies() : 0;
   if (nIn && !nOk) $('nadm').append(el('span', 'badge', String(nIn)));
   $('tabMsg').replaceChildren('Nachrichten'); if (nIn) $('tabMsg').append(el('span', 'badge', String(nIn)));
-  $('fbFoot').hidden = !ok; if (ok) renderMsgs();
+  $('fbBtn').hidden = !ok; if (ok) renderMsgs(); renderFoot();
   $('vLoad').hidden = a !== 'load'; $('vAuth').hidden = a !== 'auth'; $('vGate').hidden = !GATE[a];
   $('nav').hidden = !ok; $('nadm').hidden = !(ok && canEditAll());
   if (S.view === 'adm' && !(ok && canEditAll())) { S.view = 'new'; syncUsers(); }
@@ -1949,13 +1991,18 @@ function renderFeat() {
   $('featCard').hidden = !S.isSuper; $('updCard').hidden = !S.isSuper; $('ctCard').hidden = !S.isSuper; if (!S.isSuper) return;
   const ae = document.activeElement;
   if (!(ae && (ae.id === 'ctName' || ae.id === 'ctTel'))) { $('ctName').value = (S.contact || {}).name || ''; $('ctTel').value = (S.contact || {}).tel || ''; }
-  $('featEins').checked = einsOn();
+  $('featEins').checked = einsOn(); $('featVer').checked = !(S.feat && S.feat.ver === false);
   $('featTxt').textContent = einsOn() ? 'Der Reiter „Einsätze“ ist für alle Freigegebenen sichtbar.' : 'Ausgeschaltet: Der Reiter „Einsätze“, die Hinweise auf der Startseite und Einsatz-Nachrichten sind für niemanden sichtbar. Die Daten bleiben erhalten.';
 }
 $('ctSave').onclick = () => {
   const c = { name: $('ctName').value.trim().slice(0, 40), tel: $('ctTel').value.trim().slice(0, 30), t: Date.now() };
   // merge: weitere Felder der Strichliste (z. B. Weiterleitung) bleiben erhalten
   fire(F.setDoc(F.doc(db, 'config', 'contact'), c, { merge: true }), 'Kontakt speichern'); toast('Kontakt gespeichert – gilt auch für die Strichliste.');
+};
+$('featVer').onchange = () => {
+  const on = $('featVer').checked;
+  fire(F.setDoc(F.doc(db, 'config', 'stdfeat'), { ver: on, t: Date.now(), by: myName().slice(0, 40) }, { merge: true }), 'Version anzeigen'); logAct('einstellung', 'Version unten für Mitglieder ' + (on ? 'sichtbar' : 'ausgeblendet'));
+  toast(on ? 'Mitglieder sehen Version und Versionsverlauf.' : 'Version für Mitglieder ausgeblendet.');
 };
 $('featEins').onchange = async () => {
   const on = $('featEins').checked;
@@ -3618,9 +3665,11 @@ function privacyHTML() {
 $('dsBtn').onclick = () => { $('acct').hidden = true; ovl('🔒 Datenschutz', privacyHTML()); };
 $('ovlB').addEventListener('click', async e => {
   const b = e.target.closest('[data-ds],[data-hp]'); if (!b) return;
-  if (b.dataset.hp === 'install' && installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; }); return; }
+  if (b.dataset.hp === 'install') { ovl('📲 Als App installieren', installHTML()); return; }
+  if (b.dataset.hp === 'installNow' && installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; }); return; }
+  if (b.dataset.hp === 'ds') { ovl('🔒 Datenschutz', privacyHTML()); return; }
+  if (b.dataset.hp && b.dataset.hp.startsWith('fb:')) { ovlClose(); fbOpen('new', b.dataset.hp.slice(3)); return; }
   if (b.dataset.hp === 'push') { ovlClose(); $('acct').hidden = false; $('bellPanel').hidden = true; renderAcct(); LS.set('wexstunden_pushmin', '0'); renderPushBox(); $('pushChk').scrollIntoView({ block: 'center' }); return; }
-  if (b.dataset.hp === 'fb') { ovlClose(); fbOpen('new'); return; }
   if (b.dataset.ds === 'dl') { myDataDownload(); return; }
   if (b.dataset.ds === 'del') {
     if (await ask('Löschung deines Kontos beantragen? Das gilt für WexStunden und die Getränke-Strichliste. ' + (superName() === 'Super-Admin' ? 'Der Super-Admin' : superName()) + ' meldet sich bzw. löscht das Konto.', ['Beantragen', 'Abbrechen']) !== 0) return;
@@ -3725,6 +3774,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.22.0', ['Aussehen wie die Getränke-Strichliste: dunkle Kopfleiste mit Wespenstreifen, Hilfe „?“, Hell/Dunkel und online/offline oben', 'Hilfe aufgebaut wie in der Strichliste', 'Unten: Kontakt & Feedback, Version mit Versionsverlauf und Datenschutz', 'Super-Admin: einstellbar, ob Mitglieder Version und Versionsverlauf sehen']],
   ['1.21.0', ['Push-Nachrichten auch bei geschlossener App (unter deinem Namen → „Benachrichtigungen“)', 'Glocke: „Später erinnern“, „Nicht stören“ und Verlauf entfernter Meldungen', 'Zahl der offenen Meldungen am App-Symbol', 'Profilbild-Editor mit Ausschnitt, Stickern, Text, Rahmen und Filtern; Profilbilder anderer per Tipp vergrößern', 'Datenschutz: Hinweis, eigene Daten herunterladen, Löschung beantragen', 'Nachricht an alle für Super-Admin und Vorstand mit Lesebestätigung', 'Hilfe „?“ mit Installationsanleitung und Versionsverlauf', 'Mitglieder: Suchfeld', 'Super-Admin: Protokoll aller Änderungen und Wochenübersicht per Push']],
   ['1.20.3', ['Belegungsanzeige je Schicht, Lückenübersicht für Planer, Kurzangabe auf der Einsatzkarte']],
   ['1.20.2', ['Links zu anderen Apps: Anzeige wie in der Strichliste, bearbeitet werden sie nur dort']],
@@ -3745,38 +3795,59 @@ const CHANGELOG = [
 var installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 const isStandalone = () => window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-function helpHTML(part) {
-  const ok = !!S.user && access() === 'ok', li = a => '<ul class="dsl">' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
-  let h = '';
-  if (part !== 'ver') {
-    h += '<h3>So geht’s</h3>' + li(['<b>Eintragen:</b> Datum, Tätigkeit und Stunden eingeben – oder die Stempeluhr starten. Der Eintrag wartet dann auf Genehmigung.', '<b>Liste:</b> deine Einträge mit Status (wartet, genehmigt, abgelehnt). Wartende kannst du noch ändern oder löschen.', '<b>Pflichtstunden:</b> oben auf der Startseite siehst du, wie viele Stunden dir noch fehlen.', '<b>Einsätze:</b> für Schichten melden (Wunsch oder „geht auch“), später den Plan ansehen, nachmelden oder eine Schicht in die Tauschbörse geben.', '<b>Glocke 🔔:</b> alles, was auf dich wartet. Antippen springt hin.', '<b>Dein Name oben:</b> Profilbild, Passwort, Ansicht, Benachrichtigungen, Datenschutz, Abmelden.']);
-    if (ok && canEditAll()) h += '<h3>Für Admins</h3>' + li(['<b>Verwaltung → Genehmigen:</b> wartende Einträge prüfen.', '<b>Pflichtstunden:</b> Erinnerungen und Rechnungen.', '<b>Mitglieder:</b> Freigabe und Rollen für WexStunden; Suchfeld oben.'].concat(S.isSuper ? ['<b>Protokoll:</b> wer hat wann was geändert.', '<b>Einstellungen:</b> Wochenübersicht per Push, Einsätze an/aus, Update erzwingen.'] : []));
-    if (ok && canEins()) h += '<h3>Einsätze planen</h3>' + li(['Einsatz anlegen, Schichten festlegen, Anmeldeschluss setzen.', 'Nach Anmeldeschluss: „Vorschlag erstellen“, anpassen und veröffentlichen – Eingeteilte werden benachrichtigt.', 'Lückenübersicht zeigt freie Plätze; Abrechnung schreibt die Stunden gut.']);
-    if (ok && canBc()) h += '<h3>Nachricht an alle</h3><p>Unter „Daten“ → „📣 Nachricht an alle“. Du siehst, wer sie gelesen hat.</p>';
-    h += '<h3>📲 App installieren</h3>' + (isStandalone() ? '<p class="bnote">✅ Die App ist schon installiert.</p>' : (installEvt ? '<button type="button" class="btn" data-hp="install">Jetzt installieren</button>' : '') +
-      '<p><b>iPhone:</b> in <b>Safari</b> öffnen → <b>Teilen</b> (Quadrat mit Pfeil) → <b>„Zum Home-Bildschirm“</b> → „Hinzufügen“.</p><p><b>Android:</b> in <b>Chrome</b> oben rechts <b>⋮</b> → <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.</p>') +
-      '<h3>🔔 Benachrichtigungen</h3><p>Push meldet sich auch bei geschlossener App.</p>' + (ok ? '<button type="button" class="btn sec" data-hp="push">Benachrichtigungen einrichten</button>' : '<p class="mut">Nach der Anmeldung unter deinem Namen.</p>') +
-      (ok ? '<h3>💬 Fragen?</h3><button type="button" class="btn sec" data-hp="fb">Kontakt & Feedback</button>' : '');
-  }
-  h += '<h3' + (part === 'ver' ? ' id="hpVer"' : '') + '>🆕 Versionsverlauf</h3><p class="mut" style="font-size:.8rem">Du nutzt Version ' + APP_VERSION + '.</p>' +
-    CHANGELOG.map((v, i) => '<details class="chg"' + (i < 2 ? ' open' : '') + '><summary><b>' + v[0] + '</b>' + (v[0] === APP_VERSION ? ' <span class="tag ok">aktuell</span>' : '') + '</summary>' + li(v[1].map(esc)) + '</details>').join('');
-  return h;
+const contactName = () => (S.contact && S.contact.name) || 'der Vorstand';
+// Hilfe – aufgebaut wie in der Strichliste: So funktioniert …, nummerierte Schritte, Ohne Netz, App installieren, Tipps, Fragen
+function helpHTML() {
+  const ok = !!S.user && access() === 'ok', li = a => '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+  return '<div class="hlp"><p>Der <b>Wexhainer Stunden-Tracker</b> ersetzt die Stundenliste auf Papier. Du trägst die Arbeitsstunden ein, die du für den Verein leistest, ein Admin genehmigt sie, und du siehst jederzeit, wie viele Pflichtstunden dir noch fehlen.</p>' +
+    '<h3>1. Einmal anmelden</h3><p>Hast du schon ein Konto in der Getränke-Strichliste, meldest du dich hier mit denselben Zugangsdaten an. Sonst mit <b>Registrieren</b> ein Konto mit Vor- und Nachname, E-Mail und Passwort anlegen. Bevor du Stunden eintragen kannst, muss ' + esc(contactName()) + ' dich <b>freischalten</b>.</p>' +
+    '<h3>2. Stunden eintragen</h3>' + li(['Unter <b>Eintragen</b> Datum, Tätigkeit und Stunden angeben und <b>Senden</b> tippen – oder die <b>Stempeluhr</b> starten und am Ende stoppen.', 'Der Eintrag <b>wartet auf Genehmigung</b>. Solange kannst du ihn unter <b>Liste</b> noch ändern oder löschen.', 'Genehmigt oder abgelehnt? Die Glocke 🔔 meldet es – mit Push auch bei geschlossener App.']) +
+    (einsOn() ? '<h3>3. Einsätze</h3>' + li(['Unter <b>Einsätze</b> meldest du dich für Schichten: <b>Wunsch</b> oder <b>geht auch</b>.', 'Nach dem Anmeldeschluss wird eingeteilt – du siehst deinen Plan und bekommst Bescheid.', 'Kannst du doch nicht? Schicht in die <b>Tauschbörse</b> geben. Später dazukommen? <b>Nachmelden</b>.', 'Die Stunden werden nach dem Einsatz automatisch gutgeschrieben.']) : '') +
+    '<h3>' + (einsOn() ? '4' : '3') + '. Was du sonst siehst</h3>' + li(['<b>Pflichtstunden</b> oben auf der Startseite: wie viel geschafft ist und was noch fehlt.', '<b>Daten</b>: deine Stunden als Excel und als Backup.', '<b>Dein Name oben</b>: Profilbild, Passwort, Ansicht, Benachrichtigungen, Datenschutz, Abmelden.', '<b>Hell / Dunkel</b> oben rechts: Farbschema umschalten.']) +
+    '<h3>Ohne Netz?</h3><p>Kein Problem. Einträge werden auf dem Handy gespeichert und gesendet, sobald wieder Netz da ist („offline“ oben). Dabei nicht abmelden.</p>' +
+    '<h3>Als App installieren</h3><p>' + (isStandalone() ? 'Du nutzt den Stunden-Tracker schon als App. 👍' : 'Am bequemsten startest du den Stunden-Tracker wie eine App vom Startbildschirm. <button type="button" class="linkbtn vl" data-hp="install">So geht’s</button>') + '</p>' +
+    (ok ? '<h3>Benachrichtigungen</h3><p>Mit Push meldet sich dein Handy auch, wenn die App geschlossen ist. <button type="button" class="linkbtn vl" data-hp="push">Einrichten</button></p>' : '') +
+    '<h3>Tipps</h3>' + li(['Passwort vergessen? Beim Anmelden „Passwort vergessen?“ tippen.', 'Neues Handy? Einfach mit derselben E-Mail anmelden – alles ist wieder da.']) +
+    '<p><button type="button" class="linkbtn vl" data-hp="ds">Datenschutzhinweis lesen</button></p>' +
+    '<h3>Fragen, Fehler, Ideen?</h3><p>Schreib uns direkt hier in der App – die Antwort kommt auch hier.</p>' +
+    (ok ? '<div class="hrow"><button type="button" class="btn sec" data-hp="fb:msg">Nachricht schreiben</button><button type="button" class="btn sec" data-hp="fb:bug">Fehler melden</button><button type="button" class="btn sec" data-hp="fb:idea">Feedback geben</button></div>' : '') + '</div>';
 }
-$('helpBtn').onclick = () => ovl('❓ Hilfe', helpHTML());
-$('ver').onclick = () => ovl('🆕 Versionsverlauf', helpHTML('ver'));
-// Nach einem Update einmal zeigen, was neu ist
+function installHTML() {
+  return '<div class="hlp">' + (installEvt ? '<div class="hrow"><button type="button" class="btn" data-hp="installNow">Jetzt installieren</button></div>' : '') +
+    '<h3>iPhone</h3><ol class="steps"><li>Die Seite in <b>Safari</b> öffnen.</li><li>Unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen.</li><li><b>„Zum Home-Bildschirm“</b> wählen und „Hinzufügen“ tippen.</li></ol>' +
+    '<h3>Android</h3><ol class="steps"><li>Die Seite in <b>Chrome</b> öffnen.</li><li>Oben rechts <b>⋮</b> tippen.</li><li><b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b> wählen.</li></ol></div>';
+}
+// Versionsverlauf: für den Super-Admin, Admins und Vorstand immer; für Mitglieder einstellbar (config/stdfeat.ver, Standard: sichtbar)
+const verVisible = () => !!S.user && access() === 'ok' && (S.isSuper || canAll() || !(S.feat && S.feat.ver === false));
+function changelogHTML() {
+  return '<div class="hlp"><p class="mut" style="font-size:.85rem">Du nutzt Version ' + APP_VERSION + '.</p>' +
+    CHANGELOG.map((v, i) => '<details class="chg"' + (i < 2 ? ' open' : '') + '><summary><b>v' + v[0] + '</b>' + (v[0] === APP_VERSION ? ' <span class="tag ok">aktuell</span>' : '') + '</summary><ul>' + v[1].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>').join('') + '</div>';
+}
+const clSeen = () => LS.get('wexstunden_clseen');
+function renderFoot() {
+  const off = 'serviceWorker' in navigator && navigator.serviceWorker.controller ? ' · offline verfügbar' : '';
+  const v = verVisible(), clNew = v && clSeen() !== APP_VERSION && !!clSeen();
+  const showVer = v || !S.user || access() !== 'ok';
+  $('ver').innerHTML = (showVer ? (v ? '<button type="button" class="linkbtn vl" id="verBtn" title="Versionsverlauf">Version v' + APP_VERSION + (clNew ? ' <b class="nbadge">neu</b>' : '') + '</button>' : 'Version v' + APP_VERSION) + esc(off) + ' · ' : '') + '<button type="button" class="linkbtn vl" id="dsLink">Datenschutz</button>';
+  $('dsLink').onclick = () => ovl('🔒 Datenschutz', privacyHTML());
+  if ($('verBtn')) $('verBtn').onclick = () => { LS.set('wexstunden_clseen', APP_VERSION); ovl('🆕 Versionsverlauf', changelogHTML()); renderFoot(); };
+}
+$('helpBtn').onclick = () => ovl('So funktioniert der Stunden-Tracker', helpHTML());
+// online / offline oben rechts
+function renderNet() { const n = $('net'), on = navigator.onLine !== false; n.textContent = on ? 'online' : 'offline'; n.classList.toggle('off', !on); }
+window.addEventListener('online', renderNet); window.addEventListener('offline', renderNet); renderNet();
+// Nach einem Update einmal zeigen, was neu ist (nur wenn der Versionsverlauf sichtbar ist)
 function whatsNew() {
   const k = 'wexstunden_seenver', seen = LS.get(k);
   if (seen === APP_VERSION) return; LS.set(k, APP_VERSION);
-  if (!seen) return;   // erster Start: nichts zeigen
+  if (!seen || !verVisible()) return;
   const e = CHANGELOG.find(v => v[0] === APP_VERSION); if (!e) return;
-  setTimeout(() => toast('🆕 Neu in ' + APP_VERSION + ': ' + e[1].length + ' Verbesserungen – tippe auf die Versionsnummer oben.'), 1500);
+  setTimeout(() => toast('🆕 Neu in v' + APP_VERSION + ': ' + e[1].length + ' Verbesserungen – unten auf die Versionsnummer tippen.'), 1500);
 }
 
 /* ---------- Bei jedem Zeichnen ---------- */
 var xStarted = '';
 function renderX(ok) {
-  $('helpBtn').hidden = false;
   if (!ok) return;
   if (xStarted !== S.user.uid) {
     xStarted = S.user.uid; whatsNew();
