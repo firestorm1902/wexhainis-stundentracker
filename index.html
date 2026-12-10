@@ -183,6 +183,34 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 @keyframes ckHx{0%{opacity:1;transform:translate(0,0) scale(.4) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.1) rotate(90deg)}}
 @keyframes ckFlash{0%{box-shadow:0 0 0 0 var(--wy)}30%{box-shadow:0 0 0 5px var(--wy)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.clock *,.dial::before,.flash{animation:none!important}.rip,.hx{display:none}}
+/* 1.21.0 */
+.vbtns{display:flex;gap:6px}.ver{cursor:pointer;text-decoration:underline dotted}
+.bell.dnd{opacity:.85}.bell.snz{border-style:dashed}
+.bnote{background:var(--wy2);border-left:3px solid var(--wy);border-radius:6px;padding:6px 10px;font-size:.86rem;margin:6px 0}
+.bh3{font-size:.95rem;margin:14px 0 4px}.bbtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chipb{font:inherit;font-size:.84rem;min-height:36px;padding:4px 12px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.chipb.on{background:var(--wy);border-color:var(--wy);color:#141414;font-weight:700}
+.bellw.hist{gap:8px;padding:6px 0;font-size:.86rem}.bellw.hist .bht{flex:1;min-width:0}
+.pushbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 4px}.pushhd{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.pushhd span:last-child{margin-left:auto}.pushhd .tag{margin:0}
+.pushrow{font-size:.86rem;margin:4px 0}.pushbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pushbtns .btn{width:auto;flex:1 1 calc(50% - 6px);margin:0;min-height:40px;font-size:.86rem;padding:6px 8px}
+.bcmsg{border-left:4px solid var(--wy)}.bcmsg p{margin:8px 0 0}.bcmsg .btn{margin-top:10px}
+.ovlb h3{font-size:1rem;margin:16px 0 4px}.ovlb p{margin:6px 0}.dsl{padding-left:20px;margin:4px 0}.dsl li{margin:4px 0}.steps{padding-left:20px}.steps li{margin:5px 0}
+.chg{border-top:1px solid var(--line);padding:6px 0}.chg summary{cursor:pointer}
+.logd{font-size:.85rem;margin:14px 0 2px;color:var(--mu)}.logi{border-top:1px solid var(--line);padding:6px 0;font-size:.9rem}.logi small{display:block}
+.avz{cursor:zoom-in}
+#avEd{--white:var(--card);position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));overflow:auto}
+#avEd h3{margin:4px 0 0;font:700 1.15rem/1.2 Oswald,system-ui,sans-serif;letter-spacing:.03em}
+#avEd .avcv{width:min(86vw,46vh,340px);aspect-ratio:1;border-radius:50%;border:4px solid var(--wy);touch-action:none;background:#fff;display:block;flex:none}
+#avEd .avtabs,#avEd .avpan,#avEd .avsel,#avEd .avact{width:min(100%,420px);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+#avEd .b{font:600 .95rem/1.2 inherit;font-family:inherit;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 14px;cursor:pointer}
+#avEd .b.sm{padding:7px 10px;font-size:.84rem}#avEd .b.pri{background:var(--wy);border-color:var(--ink);color:#141414}#avEd .b.dng{border-color:var(--pen);color:var(--pen)}
+#avEd .avtabs .b.on{background:var(--wy);border-color:var(--ink);color:#141414}
+#avEd .avem{font-size:1.6rem;line-height:1;padding:6px 8px;background:var(--card);border:1.5px solid var(--line);border-radius:10px;cursor:pointer}
+#avEd .avsw{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);cursor:pointer;padding:0}#avEd .avsw.on{outline:3px solid var(--wy);outline-offset:1px}
+#avEd input[type=range]{flex:1;min-width:120px;width:auto;margin:0}#avEd input:not([type]){width:auto;margin:0}
+#avEd .avhint{font-size:.78rem;color:var(--mu);text-align:center;width:min(100%,420px)}
+#avBig{position:fixed;inset:0;z-index:70;background:rgba(10,10,10,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+#avBig img{width:min(86vw,60vh,420px);aspect-ratio:1;object-fit:cover;border-radius:50%;border:4px solid var(--wy);background:#fff}
+#avBig b{color:#fff;font:700 1.1rem/1.2 Oswald,system-ui,sans-serif;letter-spacing:.03em}#avBig small{color:#ddd}
 </style>
 </head>
 <body>
@@ -196,9 +224,10 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 
 <main>
   <h1>🐝 Wexhainer Stunden Tracker 🕒</h1>
-  <div class="vrow"><div class="ver" id="ver"></div><button type="button" class="tbtn" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button></div>
+  <div class="vrow"><div class="ver" id="ver"></div><span class="vbtns"><button type="button" class="tbtn" id="helpBtn" aria-label="Hilfe und Versionsverlauf">❓ Hilfe</button><button type="button" class="tbtn" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button></span></div>
   <div class="whorow"><button type="button" class="whoami" id="whoami" hidden aria-label="Mein Konto"></button><button type="button" class="bell" id="bellBtn" hidden aria-label="Meldungen">🔔<em id="bellN"></em></button></div>
   <div class="card bellp" id="bellPanel" hidden></div>
+  <div id="bcBox"></div>
   <div class="card" id="viewPanel" hidden>
     <div class="acctTop"><h2 style="flex:1;margin:0">👓 Ansicht</h2><button type="button" class="ic" id="viewX" aria-label="Schließen">✕</button></div>
     <small class="mut">Gilt nur für dieses Handy – und gemeinsam mit der Getränke-Strichliste.</small>
@@ -208,8 +237,9 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
   </div>
   <div class="card acct" id="acct" hidden>
     <div class="acctTop"><button type="button" class="avbtn" id="avBtn" aria-label="Profilbild ändern"><span id="acctAv"></span><i>Bild</i></button><div><b id="acctName"></b><small class="mut" id="acctRole"></small><small class="mut" id="acctMail"></small></div><button type="button" class="ic" id="acctX" aria-label="Schließen">✕</button></div>
-    <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie">📷 Foto aufnehmen</button><button type="button" class="btn sec" id="avPick">🖼️ Bild wählen</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn">👓 Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec dng" id="acctOut">Abmelden</button></div>
+    <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie">📷 Foto aufnehmen</button><button type="button" class="btn sec" id="avPick">🖼️ Bild wählen</button><button type="button" class="btn sec" id="avEdit" hidden>✏️ Bild bearbeiten</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn">👓 Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec" id="dsBtn">🔒 Datenschutz</button><button type="button" class="btn sec dng" id="acctOut">Abmelden</button></div>
     <small class="mut">Profilbild und Passwort gelten auch in der Getränke-Strichliste.</small>
+    <div class="pushbox" id="pushChk" hidden></div>
     <input id="avIn" type="file" accept="image/*" hidden><input id="avCam" type="file" accept="image/*" capture="user" hidden>
     <div id="pwSec" hidden>
       <h3 class="eh3">Passwort ändern</h3>
@@ -320,10 +350,12 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       <input id="imp" type="file" accept=".json,application/json" hidden>
     </div>
     <div class="card"><button class="btn sec dng" id="ba" style="margin:0">Alle meine Einträge löschen</button></div>
+    <div class="card" id="bcCard" hidden></div>
   </section>
 
   <section id="vAdm" hidden>
-    <div class="tabs" id="admTabs"><button data-t="ok" class="on" id="tabOk">Genehmigen</button><button data-t="pf">Pflichtstunden</button><button data-t="mg">Mitglieder</button><button data-t="cfg">Einstellungen</button><button data-t="msg" id="tabMsg">Nachrichten</button></div>
+    <div class="tabs" id="admTabs"><button data-t="ok" class="on" id="tabOk">Genehmigen</button><button data-t="pf">Pflichtstunden</button><button data-t="mg">Mitglieder</button><button data-t="cfg">Einstellungen</button><button data-t="msg" id="tabMsg">Nachrichten</button><button data-t="log" id="tabLog" hidden>Protokoll</button></div>
+    <div id="admLog" hidden></div>
     <div id="admMsg" hidden><div class="card"><h2>Nachrichten an dich</h2><div id="inbox"></div></div></div>
     <div id="admOk">
       <div class="card">
@@ -353,6 +385,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
       <small class="mut">Hier werden nur die Rechte für den Stundentracker vergeben. Konten freischalten, umbenennen und sperren geschieht in der Getränke-Strichliste. Getränke-Admins haben hier keine Rechte, Stunden-Admins keine in der Strichliste.</small>
       <label for="uf">Anzeigen</label>
       <select id="uf"><option value="">Alle</option><option value="nostd">Ohne Freigabe für den Stundentracker</option><option value="std">Mit Freigabe</option></select>
+      <label for="mq">Person suchen</label><input id="mq" type="search" placeholder="Name oder E-Mail" autocomplete="off">
     </div>
     <div id="ml"></div>
     </div>
@@ -376,6 +409,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
         <button class="btn" id="cfgSave">Speichern</button>
         <small class="mut" style="display:block;margin-top:8px">Änderungen gelten für alle Jahre ohne individuelles Soll. Bereits erstellte Rechnungen bleiben unverändert.</small>
       </div>
+      <div class="card" id="weeklyCard" hidden></div>
       <div class="card" id="featCard" hidden>
         <h2>Einsätze (Schichtplanung)</h2>
         <label class="chk"><input type="checkbox" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
@@ -439,6 +473,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
   <div id="fbMine" hidden><div id="msgMine"></div><button type="button" class="btn sec" id="fbNewBtn">Neue Nachricht</button></div>
 </div></div>
 
+<div class="modal fbov" id="ovl" hidden><div class="card"><div class="acctTop"><h2 id="ovlT" style="flex:1;margin:0"></h2><button type="button" class="ic" id="ovlX" aria-label="Schließen">✕</button></div><div id="ovlB" class="ovlb"></div></div></div>
 <div class="modal" id="modal" hidden><div><p id="mt" style="margin-top:0;white-space:pre-line"></p><input id="mi" hidden style="margin-bottom:10px"><textarea id="mta" hidden style="margin-bottom:10px;min-height:170px"></textarea><div id="mb"></div></div></div>
 <div id="toast" hidden></div>
 <div id="updBar" hidden><span>⬆️ Neue Version – lädt neu, sobald du fertig bist.</span><button type="button" id="updNow">Jetzt neu laden</button></div>
@@ -461,7 +496,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.20.3';
+const APP_VERSION = '1.21.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -601,6 +636,8 @@ async function initFirebase() {
   }, err => console.warn('applinks', err));
   // Kontakt (gemeinsam mit der Strichliste, vor der Anmeldung lesbar): Name und Telefon des Ansprechpartners
   unsub.contact = F.onSnapshot(F.doc(db, 'config', 'contact'), snap => { S.contact = snap.exists() ? snap.data() : null; render(); }, err => console.warn('contact', err));
+  // Datenschutz-Angaben (gemeinsam mit der Strichliste): Verein, Zusatztext
+  unsub.priv = F.onSnapshot(F.doc(db, 'config', 'privacy'), snap => { S.privacy = snap.exists() ? snap.data() : null; }, err => console.warn('privacy', err));
   F.onAuthStateChanged(auth, async u => {
     stopL('me'); stopL('users'); DATA_L.forEach(stopL); stopEins(); rowsKey = '';
     Object.assign(S, { einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsSel: null });
@@ -664,6 +701,7 @@ function syncRows() {
     if (v === myForce) { forceSeen = v; return; }   // selbst angestoßen: diese App nicht neu laden
     if (v > forceSeen) { forceSeen = v; toast('Neue Version wird geladen …'); const go = () => wantReload(); if (swReg) swReg.update().catch(() => {}).finally(() => setTimeout(go, 1500)); else go(); }
   }, quiet('App-Update'));
+  startXL();
   S.contacts = null;
   unsub.contacts = F.onSnapshot(F.doc(db, 'stdcfg', 'contacts'), snap => { S.contacts = (snap.exists() && snap.data().list) || []; syncContacts(); render(); }, quiet('Kontakte'));
 }
@@ -733,7 +771,7 @@ function render() {
   ckSync(ok);
   $('ver').textContent = 'Version ' + APP_VERSION;
   renderWho(); renderBell();
-  renderAppLinks();
+  renderAppLinks(); renderX(ok);
   const nOk = ok && canEditAll() ? S.rows.filter(e => stOf(e) === 'offen' && canDecide(e)).length : 0;
   const badge = (b, t) => { b.textContent = t; if (nOk) b.append(el('span', 'badge', nOk > 99 ? '99+' : String(nOk))); };
   badge($('nadm'), 'Verwaltung'); badge($('tabOk'), 'Genehmigen');
@@ -869,6 +907,7 @@ $('msgSend').onclick = () => {
   if (to === 'super') fire(F.addDoc(F.collection(db, 'msgs'), Object.assign({ email: String(S.user.email || '').toLowerCase() }, base)), 'Nachricht senden');
   else { const c = (S.contacts || []).find(x => x.uid === to); fire(F.addDoc(F.collection(db, 'stdmsgs'), Object.assign({ to, toName: (c ? c.name : '').slice(0, 40) }, base)), 'Nachricht senden'); }
   $('msgText').value = ''; fbClose(); toast(kind === 'bug' ? 'Danke für die Meldung!' : kind === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
+  setTimeout(() => offerNotify('eine Antwort da ist'), 1200);
 };
 const inboxList = () => S.supInbox.map(m => Object.assign({ col: 'msgs', mine: true, toName: myName() }, m))
   .concat(S.stdInbox.filter(m => S.isSuper || m.to === S.user.uid).map(m => Object.assign({ col: 'stdmsgs', mine: m.to === S.user.uid }, m))).sort((a, b) => b.t - a.t);
@@ -924,6 +963,7 @@ async function delRow(id) {
   const msg = x.uid !== S.user.uid ? 'Eintrag von ' + x.name + ' (' + nf(x.stunden) + ' h am ' + dfmt(x.datum) + ') wirklich löschen?' : 'Diesen Eintrag löschen?';
   if (await ask(msg, ['Löschen', 'Abbrechen']) !== 0) return;
   fire(F.deleteDoc(F.doc(db, 'stunden', id)), 'Eintrag löschen'); toast('Eintrag gelöscht.');
+  logAct('stunden', 'löscht ' + (x.uid !== S.user.uid ? 'den Eintrag von ' + x.name : 'einen eigenen Eintrag') + ': ' + nf(x.stunden) + ' h am ' + dfmt(x.datum) + ' (' + String(x.taetigkeit || '').slice(0, 60) + ')');
 }
 $('bc').onclick = resetForm;
 $('bs').onclick = () => {
@@ -943,8 +983,11 @@ $('bs').onclick = () => {
     } else if (stOf(e) !== 'offen') { upd = Object.assign({}, o, decMark()); msg = 'Änderung gespeichert (von dir bestätigt).'; }
     else msg = 'Änderung gespeichert.';
     fire(F.updateDoc(F.doc(db, 'stunden', S.editId), upd), 'Eintrag ändern');
+    logAct('stunden', 'ändert ' + (e.uid !== S.user.uid ? 'den Eintrag von ' + e.name : 'einen eigenen Eintrag') + ' vom ' + dfmt(e.datum) + ': ' + nf(e.stunden) + ' → ' + nf(o.stunden != null ? o.stunden : e.stunden) + ' h' + (o.datum && o.datum !== e.datum ? ', Datum ' + dfmt(o.datum) : ''));
   } else {
     fire(F.addDoc(F.collection(db, 'stunden'), Object.assign({ uid: S.user.uid, name: myName().slice(0, 40), t: Date.now(), status: 'offen' }, o)), 'Eintrag senden');
+    logAct('stunden', 'trägt ' + nf(o.stunden) + ' h am ' + dfmt(o.datum) + ' ein (' + String(o.taetigkeit || '').slice(0, 60) + ')');
+    setTimeout(() => offerNotify('dein Eintrag genehmigt wurde'), 1500);
     msg = 'Eintrag gesendet – wartet auf Genehmigung.';
   }
   resetForm();
@@ -1250,15 +1293,19 @@ $('ba').onclick = async () => {
 /* ---------- Verwaltung (Super-Admin) ---------- */
 function renderAdm() {
   document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === admTab));
-  $('admOk').hidden = admTab !== 'ok'; $('admPf').hidden = admTab !== 'pf'; $('admMg').hidden = admTab !== 'mg'; $('admCfg').hidden = admTab !== 'cfg'; $('admMsg').hidden = admTab !== 'msg';
+  if (admTab === 'log' && !S.isSuper) admTab = 'ok';
+  $('admOk').hidden = admTab !== 'ok'; $('admPf').hidden = admTab !== 'pf'; $('admMg').hidden = admTab !== 'mg'; $('admCfg').hidden = admTab !== 'cfg'; $('admMsg').hidden = admTab !== 'msg'; $('admLog').hidden = admTab !== 'log';
   if (admTab === 'msg') { renderInbox(); return; }
-  if (admTab === 'cfg') { renderAlEdit(); renderFeat(); }
+  if (admTab === 'log') { renderLog(); return; }
+  if (admTab === 'cfg') { renderAlEdit(); renderFeat(); renderWeekly(); }
   if (admTab === 'ok') renderOk(); else if (admTab === 'pf') renderPf(); else if (admTab === 'mg') renderMembers(); else { fillCfgForm(); renderDel(); }
 }
 function renderMembers() {
   const f = $('uf').value, box = $('ml'); box.replaceChildren();
   const stat = {}; S.rows.filter(isOk).forEach(e => { const s = stat[e.uid] || (stat[e.uid] = { n: 0, h: 0 }); s.n++; s.h += e.stunden; });
+  const q = $('mq').value.trim().toLowerCase();
   const list = S.users.filter(u => !u.deleted).filter(u => f === 'nostd' ? u.std !== true : f === 'std' ? u.std === true : true)
+    .filter(u => !q || ((u.name || '') + ' ' + (u.email || '')).toLowerCase().includes(q))
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'de'));
   if (S.isSuper) {
     const on = S.users.filter(u => !u.deleted && (isOnline(S.seen[u.id]) || isOnline(S.slseen[u.id])));
@@ -1267,7 +1314,8 @@ function renderMembers() {
     if (!on.length) cw.append(el('small', 'mut', 'Niemand.'));
     c.append(cw, el('small', 'mut', 'Online = App geöffnet und in den letzten 5 Minuten aktiv. Nur für dich als Super-Admin sichtbar.')); box.append(c);
   }
-  if (!list.length) { box.append(el('p', 'mut', 'Keine Konten in dieser Auswahl.')); return; }
+  if (q) box.append(el('p', 'mut', list.length + (list.length === 1 ? ' Treffer' : ' Treffer') + ' für „' + $('mq').value.trim() + '“'));
+  if (!list.length) { box.append(el('p', 'mut', q ? 'Niemand gefunden.' : 'Keine Konten in dieser Auswahl.')); return; }
   list.forEach(u => {
     const c = el('div', 'item'), l = el('div', 'il'), s = stat[u.id] || { n: 0, h: 0 };
     const nm = el('div', 'avrow'); nm.append(avatarEl(u.id, u.name, 30), el('b', null, u.name || '(ohne Name)'));
@@ -1286,7 +1334,7 @@ function renderMembers() {
     c.append(l, b); box.append(c);
   });
 }
-$('uf').onchange = renderMembers;
+$('uf').onchange = renderMembers; $('mq').oninput = renderMembers;
 async function memberMenu(u) {
   // Nur Stundentracker-Rechte. Konten freischalten, umbenennen und sperren geschieht in der Getränke-Strichliste.
   // Super-Admin: Freigabe, Vorstand, Stunden-Admin. Stunden-Admin: Freigabe und Vorstand, nicht für Admins und nicht für sich selbst.
@@ -1298,14 +1346,14 @@ async function memberMenu(u) {
   if (!o.length) { await ask((u.name || '') + ': Hier kannst du nichts ändern.' + (adm ? ' Admins verwaltet nur der Super-Admin.' : ''), ['OK']); return; }
   o.push('Schließen');
   const a = o[await ask((u.name || '') + (u.email ? ' (' + u.email + ')' : ''), o)], ref = F.doc(db, 'users', u.id);
-  if (a === 'Stundentracker freigeben') { fire(F.updateDoc(ref, { std: true }), 'Freigeben'); toast('Stundentracker freigegeben.'); }
-  else if (a === 'Stundentracker-Zugang entziehen') { fire(F.updateDoc(ref, { std: false }), 'Zugang entziehen'); toast('Zugang entzogen.'); }
+  if (a === 'Stundentracker freigeben') { fire(F.updateDoc(ref, { std: true }), 'Freigeben'); logAct('rechte', 'gibt ' + u.name + ' für WexStunden frei'); toast('Stundentracker freigegeben.'); }
+  else if (a === 'Stundentracker-Zugang entziehen') { fire(F.updateDoc(ref, { std: false }), 'Zugang entziehen'); logAct('rechte', 'entzieht ' + u.name + ' den Zugang zu WexStunden'); toast('Zugang entzogen.'); }
   else if (a === 'Zum Stunden-Admin machen') {
-    if (await ask(u.name + ' zum Stunden-Admin machen? Er sieht, ändert und löscht dann alle Stunden und kann Mitglieder freigeben. In der Getränke-Strichliste ändert sich nichts.', ['Zum Admin machen', 'Abbrechen']) === 0) { fire(F.updateDoc(ref, { sr: 'admin', std: true }), 'Rolle'); toast('Jetzt Stunden-Admin.'); }
+    if (await ask(u.name + ' zum Stunden-Admin machen? Er sieht, ändert und löscht dann alle Stunden und kann Mitglieder freigeben. In der Getränke-Strichliste ändert sich nichts.', ['Zum Admin machen', 'Abbrechen']) === 0) { fire(F.updateDoc(ref, { sr: 'admin', std: true }), 'Rolle'); logAct('rechte', 'macht ' + u.name + ' zum Stunden-Admin'); toast('Jetzt Stunden-Admin.'); }
   }
-  else if (a === 'Stunden-Admin entziehen') { fire(F.updateDoc(ref, { sr: '' }), 'Rolle'); toast('Admin-Rolle entzogen.'); }
-  else if (a === 'Zum Vorstand machen') { fire(F.updateDoc(ref, { sr: 'vorstand' }), 'Rolle'); toast('Jetzt Vorstand (sieht alle Einträge).'); }
-  else if (a === 'Vorstand entziehen') { fire(F.updateDoc(ref, { sr: '' }), 'Rolle'); toast('Vorstandsrolle entzogen.'); }
+  else if (a === 'Stunden-Admin entziehen') { fire(F.updateDoc(ref, { sr: '' }), 'Rolle'); toast('Admin-Rolle entzogen.'); logAct('rechte', 'entzieht ' + u.name + ' die Rolle Stunden-Admin'); }
+  else if (a === 'Zum Vorstand machen') { fire(F.updateDoc(ref, { sr: 'vorstand' }), 'Rolle'); logAct('rechte', 'macht ' + u.name + ' zum Vorstand'); toast('Jetzt Vorstand (sieht alle Einträge).'); }
+  else if (a === 'Vorstand entziehen') { fire(F.updateDoc(ref, { sr: '' }), 'Rolle'); toast('Vorstandsrolle entzogen.'); logAct('rechte', 'entzieht ' + u.name + ' die Rolle Vorstand'); }
 }
 // Wird der Name in der Getränke-Strichliste geändert, übernehmen die eigenen Einträge ihn beim nächsten Öffnen
 const nameSynced = new Set();
@@ -1357,7 +1405,10 @@ function ensureAvatar(uid) {
 }
 function avatarEl(uid, name, size) {
   ensureAvatar(uid);
-  const v = uid && AV[uid], s = el('span', 'av'); s.style.setProperty('--s', (size || 32) + 'px'); s.setAttribute('aria-hidden', 'true');
+  const v = uid && AV[uid], s = el('span', 'av'); s.style.setProperty('--s', (size || 32) + 'px');
+  // Profilbilder anderer lassen sich per Tipp vergrößern
+  if (v && v.img && S.user && uid !== S.user.uid) { s.classList.add('avz'); s.dataset.avz = uid; s.dataset.avn = name || ''; s.setAttribute('role', 'button'); s.setAttribute('aria-label', 'Profilbild von ' + (name || '') + ' vergrößern'); }
+  else s.setAttribute('aria-hidden', 'true');
   if (v && v.img) { const i = document.createElement('img'); i.src = v.img; i.alt = ''; s.append(i); } else s.textContent = initials(name);
   return s;
 }
@@ -1374,19 +1425,11 @@ async function makeAvatar(file) {
     return data;
   } finally { URL.revokeObjectURL(url); }
 }
-async function avFile(ev) {
-  avBusyUntil = 0;
-  const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f || !S.user) return;
-  try {
-    const img = await makeAvatar(f), v = { img, t: Date.now() };
-    setAvatarCache(S.user.uid, v); render();
-    fire(F.setDoc(F.doc(db, 'avatars', S.user.uid), v), 'Profilbild speichern'); toast('Profilbild gespeichert – auch in der Strichliste.');
-  } catch (err) { toast(err.message || 'Bild konnte nicht verarbeitet werden'); }
-}
 function renderAcct() {
   const uid = S.user.uid;
   $('acctAv').replaceChildren(avatarEl(uid, myName(), 64)); $('acctName').textContent = myName(); $('acctRole').textContent = roleLabel(); $('acctMail').textContent = S.user.email || '';
-  $('avDel').hidden = !(AV[uid] && AV[uid].img);
+  $('avDel').hidden = !(AV[uid] && AV[uid].img); $('avEdit').hidden = $('avDel').hidden;
+  renderPushBox();
 }
 /* ---------- „Zuletzt aktiv“ / „gerade online“: jedes Mitglied schreibt nur sein eigenes Dokument stdseen/{uid} (Uhrzeit vom Server) ---------- */
 let seenLast = 0, seenLogin = false;
@@ -1431,6 +1474,9 @@ function bellItems() {
     if (n.length) add('ok:' + n.map(e => e.id).sort().join(',').slice(-400), '⏳', n.length + (n.length === 1 ? ' Eintrag wartet' : ' Einträge warten') + ' auf Genehmigung', 'adm:ok');
     inboxList().filter(m => !m.read && m.mine).forEach(m => add('in:' + m.id, '✉️', 'Nachricht von ' + m.name + ': ' + String(m.text || '').slice(0, 60), 'adm:msg'));
   }
+  // Nachricht an alle (ungelesen) und für den Super-Admin Löschanträge
+  bcActive().filter(b => !bcRead[b.id] && b.by !== uid).forEach(b => add('bc:' + b.id, '📣', (b.title || 'Nachricht') + ' von ' + (b.byName || '?'), 'bc'));
+  if (S.isSuper) S.users.filter(u => u.delreq && !u.deleted).forEach(u => add('del:' + u.id + ':' + u.delreq, '🗑', 'Löschantrag: ' + (u.name || '?') + ' – erledigen in WexSuperAdmin', 'adm:mg'));
   const gone = bellGone();
   return out.filter(i => !gone.has(i.key));
 }
@@ -1440,29 +1486,9 @@ function bellGo(go) {
   if (p[0] === 'eins') { S.einsSel = p[1]; eSubWant = p[2] || null; eSubFor = null; setView('eins'); }
   else if (p[0] === 'adm') { admTab = p[1]; setView('adm'); }
   else if (p[0] === 'fb') { fbOpen('mine'); return; }
+  else if (p[0] === 'bc' || !['new', 'list', 'eins', 'data', 'adm'].includes(p[0])) setView('new');
   else setView(p[0]);
   window.scrollTo(0, 0);
-}
-function renderBell() {
-  const b = $('bellBtn'), show = !!S.user && access() === 'ok';
-  b.hidden = !show; if (!show) { $('bellPanel').hidden = true; return; }
-  const items = bellItems();
-  $('bellN').textContent = items.length || '';
-  b.classList.toggle('ring', items.length > 0);
-  b.setAttribute('aria-label', items.length ? items.length + ' Meldungen' : 'Keine Meldungen');
-  if (!$('bellPanel').hidden) renderBellPanel(items);
-}
-function renderBellPanel(items) {
-  const p = $('bellPanel'); p.replaceChildren();
-  const h = el('div', 'acctTop'); h.append(el('h2', null, '🔔 Meldungen (' + items.length + ')')); const x = el('button', 'ic', '✕'); x.setAttribute('aria-label', 'Schließen'); x.onclick = () => { p.hidden = true; }; h.append(x); p.append(h);
-  if (!items.length) p.append(el('p', 'mut', 'Alles erledigt – keine offenen Meldungen.'));
-  items.forEach(i => {
-    const r = el('div', 'bellw'), go = el('button', 'bellrow'); go.append(el('span', null, i.icon), el('span', null, i.t), el('small', 'mut', '›')); go.onclick = () => bellGo(i.go);
-    const d = el('button', 'ic', '✕'); d.setAttribute('aria-label', 'Meldung entfernen'); d.onclick = () => { const g = bellGone(); g.add(i.key); bellSave(g); render(); };
-    r.append(go, d); p.append(r);
-  });
-  if (items.length > 1) { const a = el('button', 'btn sec', 'Alle entfernen'); a.onclick = () => { const g = bellGone(); items.forEach(i => g.add(i.key)); bellSave(g); render(); }; p.append(a); }
-  p.append(el('small', 'mut', 'Entfernt wird nur die Meldung in der Glocke – die Aufgabe selbst bleibt bestehen. Neues erscheint wieder.'));
 }
 $('bellBtn').onclick = () => { const p = $('bellPanel'); p.hidden = !p.hidden; if (!p.hidden) { $('acct').hidden = true; renderBellPanel(bellItems()); } };
 setInterval(() => { if (S.user) renderBell(); }, 60000);
@@ -1526,6 +1552,7 @@ function renderMyStd() {
 function approve(e) {
   if (!canDecide(e)) { toast('Eigene Einträge genehmigt ein anderer Admin.'); return; }
   fire(F.updateDoc(F.doc(db, 'stunden', e.id), Object.assign({ status: 'ok', grund: F.deleteField() }, decMark())), 'Genehmigen');
+  logAct('genehmigung', 'genehmigt ' + nf(e.stunden) + ' h von ' + e.name + ' (' + dfmt(e.datum) + ')');
   toast('Genehmigt: ' + nf(e.stunden) + ' h von ' + e.name + '.');
 }
 async function reject(e) {
@@ -1533,6 +1560,7 @@ async function reject(e) {
   const g = await askIn('Eintrag von ' + e.name + ' (' + nf(e.stunden) + ' h am ' + dfmt(e.datum) + ') ablehnen.\nGrund (optional, sieht das Mitglied):', 'Grund', e.grund || '');
   if (g === null) return;
   fire(F.updateDoc(F.doc(db, 'stunden', e.id), Object.assign({ status: 'abgelehnt', grund: g.slice(0, 300) }, decMark())), 'Ablehnen');
+  logAct('genehmigung', 'lehnt ' + nf(e.stunden) + ' h von ' + e.name + ' (' + dfmt(e.datum) + ') ab' + (g ? ': ' + g.slice(0, 100) : ''));
   toast('Abgelehnt.');
 }
 function renderOk() {
@@ -1570,6 +1598,7 @@ $('okAll').onclick = async () => {
     list.slice(i, i + 400).forEach(e => b.update(F.doc(db, 'stunden', e.id), Object.assign({ status: 'ok', grund: F.deleteField() }, mark)));
     fire(b.commit(), 'Genehmigen');
   }
+  logAct('genehmigung', 'genehmigt ' + list.length + ' Einträge auf einmal (' + nf(list.reduce((a, e) => a + e.stunden, 0)) + ' h)');
   toast(list.length + ' Einträge genehmigt.');
 };
 
@@ -1667,6 +1696,7 @@ async function invOne(d, y) {
   if (!invCheck()) return;
   if (await ask('Rechnung über ' + eur(d.betrag) + ' (' + nf(d.fehl) + ' h × ' + eur(cfg().rate) + ') an ' + d.u.name + ' erstellen?\nDas Mitglied sieht sie beim nächsten Öffnen der App.' + yearOpen(y), ['Rechnung erstellen', 'Abbrechen']) !== 0) return;
   fire(F.setDoc(F.doc(db, 'stdinv', d.u.id + '_' + y), invDoc(d, y, nextNr(y))), 'Rechnung'); toast('Rechnung erstellt.');
+  logAct('pflicht', 'erstellt eine Rechnung für ' + d.u.name + ' (' + y + ', ' + eur(d.betrag) + ')');
 }
 $('pfInvAll').onclick = async () => {
   const y = $('pfYear').value, list = pfData(y).filter(d => d.fehl > 0 && !d.inv);
@@ -1677,6 +1707,7 @@ $('pfInvAll').onclick = async () => {
   const b = F.writeBatch(db), used = [];
   list.forEach(d => { const doc = invDoc(d, y, nextNr(y, used)); used.push(doc); b.set(F.doc(db, 'stdinv', d.u.id + '_' + y), doc); });
   fire(b.commit(), 'Rechnungen'); toast(list.length + ' Rechnungen erstellt.');
+  logAct('pflicht', 'erstellt ' + list.length + ' Rechnungen für ' + y + ' (zusammen ' + eur(sum) + ')');
 };
 async function pfMenu(d, y) {
   const o = [];
@@ -1691,17 +1722,18 @@ async function pfMenu(d, y) {
   if (a === 'Erinnern') remindOne(d, y);
   else if (a === 'Rechnung erstellen') invOne(d, y);
   else if (a === 'Rechnung als PDF') invPdf(d.inv);
-  else if (a === 'Als bezahlt markieren') { fire(F.updateDoc(invRef, { paid: true, paidAt: todayISO() }), 'Bezahlt'); toast('Als bezahlt markiert.'); }
-  else if (a === 'Als unbezahlt markieren') { fire(F.updateDoc(invRef, { paid: false, paidAt: '' }), 'Bezahlt'); toast('Wieder offen.'); }
+  else if (a === 'Als bezahlt markieren') { fire(F.updateDoc(invRef, { paid: true, paidAt: todayISO() }), 'Bezahlt'); toast('Als bezahlt markiert.'); logAct('pflicht', 'markiert die Rechnung von ' + d.u.name + ' (' + y + ') als bezahlt'); }
+  else if (a === 'Als unbezahlt markieren') { fire(F.updateDoc(invRef, { paid: false, paidAt: '' }), 'Bezahlt'); toast('Wieder offen.'); logAct('pflicht', 'markiert die Rechnung von ' + d.u.name + ' (' + y + ') wieder als offen'); }
   else if (a === 'Rechnung stornieren') {
-    if (await ask('Rechnung ' + d.inv.nr + ' über ' + eur(d.inv.betrag) + ' an ' + d.u.name + ' stornieren? Sie verschwindet auch beim Mitglied.', ['Stornieren', 'Abbrechen']) === 0) { fire(F.deleteDoc(invRef), 'Stornieren'); toast('Rechnung storniert.'); }
+    if (await ask('Rechnung ' + d.inv.nr + ' über ' + eur(d.inv.betrag) + ' an ' + d.u.name + ' stornieren? Sie verschwindet auch beim Mitglied.', ['Stornieren', 'Abbrechen']) === 0) { fire(F.deleteDoc(invRef), 'Stornieren'); logAct('pflicht', 'storniert die Rechnung ' + d.inv.nr + ' von ' + d.u.name); toast('Rechnung storniert.'); }
   } else if (a && a.startsWith('Soll für')) {
     const v = await askIn('Soll für ' + d.u.name + ' in ' + y + ' (Stunden, z. B. 3 bei Eintritt zur Jahresmitte, 0 = befreit)', 'Stunden', String(d.soll).replace('.', ','));
     if (v == null) return;
     const n = parseFloat(v.replace(',', '.'));
     if (!(n >= 0) || n > 1000) { toast('Bitte eine Zahl von 0 bis 1000 eingeben.'); return; }
     fire(F.setDoc(sollRef, { uid: d.u.id, year: +y, soll: round2(n), t: Date.now(), by: S.user.uid }), 'Soll'); toast('Soll gespeichert.');
-  } else if (a === 'Individuelles Soll entfernen') { fire(F.deleteDoc(sollRef), 'Soll'); toast('Es gilt wieder das allgemeine Soll.'); }
+    logAct('pflicht', 'setzt das Soll von ' + d.u.name + ' für ' + y + ' auf ' + nf(round2(n)) + ' h');
+  } else if (a === 'Individuelles Soll entfernen') { fire(F.deleteDoc(sollRef), 'Soll'); toast('Es gilt wieder das allgemeine Soll.'); logAct('pflicht', 'entfernt das individuelle Soll von ' + d.u.name + ' für ' + y); }
 }
 
 /* --- Einstellungen --- */
@@ -1723,6 +1755,7 @@ $('cfgSave').onclick = () => {
   const txt = (id, n) => $(id).value.trim().slice(0, n);
   const data = { soll: round2(soll), rate: round2(rate), days, name: txt('cfgName', 80), addr: txt('cfgAddr', 300), iban, bic: txt('cfgBic', 20).toUpperCase(), bank: txt('cfgBank', 80), note: txt('cfgNote', 600), t: Date.now(), by: S.user.uid };
   fire(F.setDoc(F.doc(db, 'stdcfg', 'main'), data), 'Einstellungen');
+  logAct('einstellung', 'speichert die Einstellungen (Soll ' + nf(data.soll) + ' h, ' + nf(data.rate) + ' € je Stunde, Frist ' + days + ' Tage)');
   cfgDirty = false; toast('Einstellungen gespeichert.');
 };
 
@@ -1794,6 +1827,7 @@ $('delBtn').onclick = async () => {
   try {
     for (let i = 0; i < refs.length; i += 400) { const b = F.writeBatch(db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
     toast(total + ' Datensätze gelöscht.');
+    logAct('einstellung', 'löscht ' + total + ' Datensätze (' + Object.keys(sel).filter(k => sel[k].length).map(k => k + ': ' + sel[k].length).join(', ') + (y ? ', Jahr ' + y : '') + ')');
   } catch (e) {
     console.error(e);
     toast(e && e.code === 'permission-denied' ? 'Keine Berechtigung – ein Teil wurde evtl. nicht gelöscht. Sind die aktuellen Firestore-Regeln veröffentlicht?' : 'Löschen abgebrochen: ' + (e.code || e.message) + '. Ein Teil wurde evtl. schon gelöscht.');
@@ -1926,7 +1960,7 @@ $('ctSave').onclick = () => {
 $('featEins').onchange = async () => {
   const on = $('featEins').checked;
   if (!on && await ask('Einsatzverwaltung ausschalten? Der Reiter „Einsätze“ verschwindet für alle. Einsätze, Meldungen und Pläne bleiben gespeichert und sind nach dem Einschalten wieder da.', ['Ausschalten', 'Abbrechen']) !== 0) { $('featEins').checked = true; return; }
-  fire(F.setDoc(F.doc(db, 'config', 'stdfeat'), { eins: on, t: Date.now(), by: myName().slice(0, 40) }, { merge: true }), 'Einsätze schalten');
+  fire(F.setDoc(F.doc(db, 'config', 'stdfeat'), { eins: on, t: Date.now(), by: myName().slice(0, 40) }, { merge: true }), 'Einsätze schalten'); logAct('einstellung', 'schaltet die Einsatzverwaltung ' + (on ? 'ein' : 'aus'));
   toast(on ? 'Einsatzverwaltung eingeschaltet.' : 'Einsatzverwaltung ausgeschaltet.');
 };
 const AL_READONLY = true;   // Bearbeiten nur noch in der Strichliste (ab v2.19.2)
@@ -2315,6 +2349,7 @@ function einsSend(e) {
   b.update(F.doc(db, 'einsatzBoard', e.id), { ['m.' + uid]: entry });
   fire(b.commit(), 'Anmeldung senden');
   toast(mm ? 'Änderung gesendet.' : 'Danke! Deine Anmeldung ist eingegangen.');
+  if (!mm) setTimeout(() => offerNotify('der Schichtplan veröffentlicht ist'), 1200);
 }
 async function einsDecline(e) {
   const d = EF[e.id] || {}, uid = S.user.uid, mm = myMeld(e.id), now = Date.now();
@@ -2595,6 +2630,7 @@ async function einsPublish(e) {
   Object.keys(ab).forEach(uid => Object.keys(ab[uid] || {}).forEach(sid => { if (!(plan[sid] || []).includes(uid)) { bu['ab.' + uid + '.' + sid] = F.deleteField(); n++; if (S.allMelds.some(m => m.id === e.id + '_' + uid)) b.update(F.doc(db, 'einsatzMeld', e.id + '_' + uid), { ['ab.' + sid]: F.deleteField(), tu: now }); } }));
   if (Object.keys(bu).length) b.update(F.doc(db, 'einsatzBoard', e.id), bu);
   if (n) fire(b.commit(), 'Benachrichtigen');
+  logAct('einsatz', (e.planPub ? 'veröffentlicht Änderungen am Plan für „' : 'veröffentlicht den Plan für „') + e.title + '“' + (notify ? ' und benachrichtigt ' + msgs.length + ' Mitglieder' : ''));
   if (notify) toast('Veröffentlicht – ' + msgs.length + ' Benachrichtigungen gesendet.');
   void old;
 }
@@ -2884,6 +2920,7 @@ function einsAbr(e) {
     if (Object.keys(att).length + list.length >= total) upd.done = true;
     b.update(F.doc(db, 'einsaetze', e.id), upd);
     delete AD[e.id]; fire(b.commit(), 'Gutschrift'); renderEins(); toast(list.length + ' Gutschriften erstellt.');
+    logAct('einsatz', 'schreibt für „' + e.title + '“ ' + list.length + ' Gutschriften gut');
   };
   f.append(add, go);
   if (e.done) f.append(el('p', 'okTxt', '✓ Einsatz abgeschlossen.'));
@@ -2916,6 +2953,7 @@ function einsMore(e) {
     const rr = S.rem.filter(r => r.eid === e.id);
     if (rr.length) { const b2 = F.writeBatch(db); rr.forEach(r => b2.delete(F.doc(db, 'stdrem', r.id))); fire(b2.commit(), 'Nachrichten löschen'); }
     fire(b.commit(), 'Löschen'); S.einsSel = null; toast('Einsatz gelöscht.');
+    logAct('einsatz', 'löscht den Einsatz „' + e.title + '“ (' + dfmt(e.date) + ')');
   };
   f.append(wa, ed, cl, nm, del);
   return f;
@@ -3101,6 +3139,7 @@ function einsSave(d) {
   const v = { title: title.slice(0, 80), date: d.date, place: String(d.place || '').trim().slice(0, 80), desc: String(d.desc || '').trim().slice(0, 800), dl: d.dl, shifts: sh, showNames: !!d.showNames, prefNeed: d.prefNeed !== false, fcfs: !!d.fcfs, tu: now };
   if (d.id) {
     fire(F.updateDoc(F.doc(db, 'einsaetze', d.id), v), 'Einsatz speichern'); toast('Gespeichert.');
+    logAct('einsatz', 'ändert den Einsatz „' + v.title + '“ (' + dfmt(v.date) + ')');
     if (d.showNames !== !!(S.eins.find(x => x.id === d.id) || {}).showNames) einsSetNames(Object.assign({}, S.eins.find(x => x.id === d.id), { id: d.id }), !!d.showNames);
     S.einsSel = d.id;
   } else {
@@ -3108,6 +3147,7 @@ function einsSave(d) {
     b.set(ref, Object.assign(v, { closed: false, planPub: false, done: false, by: S.user.uid, byName: myName().slice(0, 40), t: now }));
     b.set(F.doc(db, 'einsatzBoard', ref.id), { m: {} });
     fire(b.commit(), 'Einsatz anlegen'); S.einsSel = ref.id; eSub = 'edit';
+    logAct('einsatz', 'legt den Einsatz „' + v.title + '“ (' + dfmt(v.date) + ') an');
     toast('Angelegt. Unter „Mehr“ findest du den Text für WhatsApp.');
   }
   eEdit = null; renderEins();
@@ -3115,6 +3155,640 @@ function einsSave(d) {
 
 /* ---------- Start ---------- */
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => setView(b.dataset.v); });
+/* =====================================================================
+   ab 1.21.0: Push-Nachrichten, erweiterte Glocke (Später erinnern, Nicht stören, Verlauf), Zahl am App-Symbol,
+   Profilbild-Editor und Vergrößern, Datenschutz, Nachricht an alle, Hilfe, Versionsverlauf, Protokoll
+   ===================================================================== */
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+var LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} } };
+// Allgemeines Fenster (Hilfe, Datenschutz, Anleitungen)
+function ovl(title, html) { $('ovlT').textContent = title; $('ovlB').innerHTML = html; $('ovl').hidden = false; $('ovl').firstElementChild.scrollTop = 0; }
+const ovlClose = () => { $('ovl').hidden = true; $('ovlB').innerHTML = ''; };
+$('ovlX').onclick = ovlClose;
+$('ovl').addEventListener('click', e => { if (e.target.id === 'ovl') ovlClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ovl').hidden) ovlClose(); });
+
+/* ---------- Protokoll (Sammlung stdlog): wer hat wann was geändert – nur der Super-Admin liest ---------- */
+const LOG_TYPES = { stunden: '🕒 Stunden', genehmigung: '✅ Genehmigung', rechte: '👥 Rechte', pflicht: '🧾 Pflichtstunden', einsatz: '📋 Einsätze', einstellung: '⚙️ Einstellungen', nachricht: '📣 Nachrichten', konto: '👤 Konto' };
+function logAct(type, text) {
+  if (!S.user || !db || access() !== 'ok' || !LOG_TYPES[type]) return;
+  F.addDoc(F.collection(db, 'stdlog'), { t: Date.now(), uid: S.user.uid, who: myName().slice(0, 40), type, text: String(text || '').slice(0, 300) }).catch(e => console.warn('Protokoll', e));
+}
+var logData = null, logBusy = false, logF = '', logQ = '';
+async function logLoad() {
+  if (logBusy || !S.isSuper) return; logBusy = true; renderLog();
+  try {
+    const snap = await F.getDocs(F.query(F.collection(db, 'stdlog'), F.orderBy('t', 'desc'), F.limit(500)));
+    logData = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => b.t - a.t);
+  } catch (e) { console.warn('Protokoll', e); logData = logData || []; toast(e && e.code === 'permission-denied' ? 'Protokoll: Keine Berechtigung – sind die aktuellen Firestore-Regeln veröffentlicht?' : 'Protokoll konnte nicht geladen werden.'); }
+  logBusy = false; renderLog();
+}
+function renderLog() {
+  const box = $('admLog'); if (!box || box.hidden) return;
+  if (logData === null && !logBusy) { logLoad(); return; }
+  const list = (logData || []).filter(x => (!logF || x.type === logF) && (!logQ || ((x.who || '') + ' ' + (x.text || '')).toLowerCase().includes(logQ)));
+  const opts = '<option value="">Alle Bereiche</option>' + Object.keys(LOG_TYPES).map(k => '<option value="' + k + '"' + (k === logF ? ' selected' : '') + '>' + LOG_TYPES[k] + '</option>').join('');
+  let h = '<div class="card"><h2>Protokoll aller Änderungen</h2><small class="mut">Wer hat wann was geändert – nur für dich als Super-Admin sichtbar. Die letzten 500 Einträge.</small>' +
+    '<div class="row"><div><label for="logF">Bereich</label><select id="logF">' + opts + '</select></div><div><label for="logQ">Suchen</label><input id="logQ" type="search" placeholder="Name oder Stichwort" value="' + esc(logQ) + '"></div></div>' +
+    '<button type="button" class="btn sec" id="logRe">' + (logBusy ? 'Lädt …' : '↻ Neu laden') + '</button></div>';
+  if (!logBusy && !list.length) h += '<p class="mut">' + ((logData || []).length ? 'Keine Treffer.' : 'Noch keine Einträge. Protokolliert wird ab Version 1.21.0.') + '</p>';
+  let day = '';
+  list.slice(0, 300).forEach(x => {
+    const d = new Date(x.t), dk = d.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
+    if (dk !== day) { day = dk; h += '<h3 class="logd">' + esc(dk) + '</h3>'; }
+    h += '<div class="logi"><small class="mut">' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' · ' + esc(LOG_TYPES[x.type] || x.type) + '</small><div><b>' + esc(x.who || '?') + '</b> ' + esc(x.text || '') + '</div></div>';
+  });
+  if (list.length > 300) h += '<p class="mut">… ' + (list.length - 300) + ' weitere – bitte filtern.</p>';
+  const foc = document.activeElement && document.activeElement.id === 'logQ', pos = foc ? document.activeElement.selectionStart : 0;
+  box.innerHTML = h;
+  $('logF').onchange = e => { logF = e.target.value; renderLog(); };
+  $('logQ').oninput = e => { logQ = e.target.value.trim().toLowerCase(); renderLog(); };
+  $('logRe').onclick = () => { logData = null; logLoad(); };
+  if (foc) { const q = $('logQ'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} }
+}
+
+/* ---------- Push-Nachrichten (Firebase Cloud Messaging) ----------
+   Jedes Handy trägt seine Kennung in stdPushTokens/{Nutzer-ID} ein (getrennt von der Strichliste, eigener Service Worker).
+   Gesendet wird vom Server-Teil (functions/stundentracker.js im Strichliste-Repo). */
+var PUSH_VAPID = 'BFqUNbJQCfukqVMHkv-oUEIZM9eJTLNxw6nBfjCZlA1PvU0gT9z2OOXucGPe2qr4JiPPPUA9Qtcz8UplqJaqefg';
+var PT_KEY = 'wexstunden_pushtok', pushStarted = '', pushChk = null;
+const pushKey = tok => String(tok).slice(-16).replace(/[^A-Za-z0-9_-]/g, '_');
+const pushSupported = () => 'Notification' in window && !!navigator.serviceWorker && 'PushManager' in window;
+function pushOn() { return !!(S.user && pushSupported() && Notification.permission === 'granted' && (LS.get(PT_KEY) || '').startsWith(S.user.uid + ':')); }
+async function pushRegister(force) {
+  try {
+    if (!PUSH_VAPID || !S.user || access() !== 'ok' || !pushSupported() || Notification.permission !== 'granted') return false;
+    const mm = await import(FB + 'firebase-messaging.js');
+    if (!(await mm.isSupported())) return false;
+    const reg = await navigator.serviceWorker.ready;
+    const tok = await mm.getToken(mm.getMessaging(F.getApp()), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg });
+    if (!tok) return false;
+    const mark = S.user.uid + ':' + tok;
+    if (!force && LS.get(PT_KEY) === mark) return true;
+    const ref = F.doc(db, 'stdPushTokens', S.user.uid), snap = await F.getDoc(ref);
+    const old = snap.exists() && Array.isArray(snap.data().tokens) ? snap.data().tokens : [];
+    await F.setDoc(ref, { tokens: [tok].concat(old.filter(x => x !== tok)).slice(0, 8), t: Date.now() });
+    LS.set(PT_KEY, mark);
+    if (dndOn()) pushDndSync();
+    return true;
+  } catch (e) { console.warn('push', e); return false; }
+}
+// einmal nach dem Absenden fragen, ob das Handy Bescheid geben soll
+async function offerNotify(what) {
+  if (!pushSupported() || Notification.permission !== 'default' || LS.get('wexstunden_notifask')) return;
+  LS.set('wexstunden_notifask', '1');
+  if (await ask('🔔 Soll dein Handy Bescheid geben, wenn ' + what + '? Das klappt auch, wenn die App geschlossen ist.', ['Ja, gern', 'Nein danke']) !== 0) return;
+  try { const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Du bekommst Bescheid 🔔' : 'Nicht erlaubt – du siehst es beim nächsten Öffnen in der Glocke.'); if (r === 'granted') { await pushRegister(true); pushChk = null; renderPushBox(); } } catch (e) {}
+}
+function clearNotes() {
+  try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => { if (reg && reg.getNotifications) reg.getNotifications().then(L => L.forEach(n => n.close())); }); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) clearNotes(); });
+// Antippen einer Benachrichtigung: der Service Worker sagt, wohin es gehen soll
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const go = e.data && e.data.go; if (go && S.user && access() === 'ok') bellGo(go); });
+var goParam = (() => { try { return new URLSearchParams(location.search).get('go') || ''; } catch (e) { return ''; } })();
+// Status-Block „🔔 Benachrichtigungen“ in „Mein Konto“
+async function pushCheck() {
+  const r = pushChk = { busy: true, rows: [], ok: null, perm: null, t: Date.now() }, rows = r.rows;
+  try {
+    if (!pushSupported()) { rows.push([false, /iPhone|iPad|iPod/.test(navigator.userAgent) && !(window.navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'Auf dem iPhone geht Push nur, wenn die App zum Home-Bildschirm hinzugefügt und von dort gestartet wurde.' : 'Dieser Browser unterstützt keine Push-Nachrichten.']); return; }
+    r.perm = Notification.permission;
+    if (r.perm === 'denied') { rows.push([false, 'Benachrichtigungen sind für diese Seite blockiert – siehe „Anleitung“.']); return; }
+    if (r.perm !== 'granted') { rows.push([false, 'Benachrichtigungen sind noch nicht erlaubt – tippe auf „Aktivieren“.']); return; }
+    rows.push([true, 'Benachrichtigungen sind erlaubt.']);
+    let tok = null;
+    try {
+      const lim = (p, ms) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new Error('Zeitüberschreitung')), ms))]);
+      const mm = await lim(import(FB + 'firebase-messaging.js'), 8000);
+      if (!(await mm.isSupported())) { rows.push([false, 'Dieser Browser unterstützt keine Push-Nachrichten.']); return; }
+      const reg = await lim(navigator.serviceWorker.ready, 8000);
+      tok = await lim(mm.getToken(mm.getMessaging(F.getApp()), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg }), 10000);
+    } catch (e) { rows.push([null, 'Die Kennung dieses Handys konnte nicht geholt werden (' + String(e && e.code || e && e.message || e).slice(0, 80) + '). Mit Netz noch einmal prüfen.']); return; }
+    if (!tok) { rows.push([false, 'Dieses Handy hat noch keine Push-Kennung – tippe auf „Aktivieren“.']); return; }
+    let reg2 = null;
+    try { const snap = await F.getDoc(F.doc(db, 'stdPushTokens', S.user.uid)); reg2 = snap.exists() && Array.isArray(snap.data().tokens) && snap.data().tokens.includes(tok); } catch (e) { reg2 = null; }
+    if (reg2 === true) { rows.push([true, 'Dieses Handy ist für Push angemeldet.']); r.ok = true; }
+    else if (reg2 === false) rows.push([false, 'Dieses Handy ist noch nicht angemeldet – tippe auf „Aktivieren“.']);
+    else rows.push([null, 'Die Anmeldung konnte nicht geprüft werden (kein Netz oder Regeln noch nicht veröffentlicht).']);
+  } catch (e) { rows.push([null, 'Prüfung nicht möglich.']); }
+  finally { r.busy = false; r.t = Date.now(); if (pushChk === r) pushBoxFill(); }
+}
+const pushMin = () => LS.get('wexstunden_pushmin') === '1';
+function pushBoxFill() {
+  const box = $('pushChk'); if (!box) return;
+  const c = pushChk, min = pushMin();
+  const st = !c || c.busy ? '' : c.ok === true ? ' <span class="tag ok">aktiv</span>' : ' <span class="tag warn">nicht aktiv</span>';
+  let h = '<button type="button" class="pushhd" data-pa="min" aria-expanded="' + (!min) + '"><b>🔔 Benachrichtigungen</b>' + st + '<span aria-hidden="true">' + (min ? '▸' : '▾') + '</span></button>';
+  if (!min) {
+    if (!c || c.busy) h += '<small class="mut">Wird geprüft …</small>';
+    else {
+      h += c.rows.map(x => '<div class="pushrow">' + (x[0] === true ? '✅' : x[0] === false ? '❌' : '➖') + ' ' + esc(x[1]) + '</div>').join('');
+      if (c.ok === true) h += '<small class="mut">Du bekommst Meldungen auch, wenn die App geschlossen ist (z. B. Genehmigungen, Erinnerungen, Schichtpläne, Antworten).</small>';
+      const fix = c.ok !== true && c.perm !== 'denied' && pushSupported();
+      h += '<div class="pushbtns">' + (fix ? '<button type="button" class="btn" data-pa="fix">Aktivieren</button>' : '') + (c.perm === 'granted' ? '<button type="button" class="btn sec" data-pa="test">Testmeldung</button>' : '') + '<button type="button" class="btn sec" data-pa="re">Neu prüfen</button><button type="button" class="btn sec" data-pa="help">Anleitung</button></div>';
+    }
+  }
+  box.innerHTML = h;
+}
+function renderPushBox() {
+  const box = $('pushChk'); if (!box) return;
+  box.hidden = !(S.user && access() === 'ok'); if (box.hidden) return;
+  pushBoxFill();
+  if (!pushMin() && (!pushChk || (!pushChk.busy && Date.now() - pushChk.t > 30000))) pushCheck();
+}
+$('pushChk').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pa]'); if (!b) return;
+  const a = b.dataset.pa;
+  if (a === 'min') { LS.set('wexstunden_pushmin', pushMin() ? '0' : '1'); renderPushBox(); return; }
+  if (a === 'help') { ovl('Push-Benachrichtigungen', pushHelpHTML()); return; }
+  if (a === 're') { pushChk = null; renderPushBox(); return; }
+  if (a === 'test') {
+    try { const reg = await navigator.serviceWorker.ready; await reg.showNotification('Testmeldung', { body: 'So sehen Meldungen aus. Diese hier kommt vom Handy selbst – ob Push vom Server ankommt, zeigt das Häkchen „angemeldet“.', tag: 'test', icon: 'icon-192.png?v=5' }); toast('Testmeldung gesendet – schau in die Mitteilungen.'); }
+    catch (err) { toast('Testmeldung nicht möglich.'); }
+    return;
+  }
+  if (a === 'fix') {
+    try {
+      if (Notification.permission === 'denied') { ovl('Push-Benachrichtigungen', pushHelpHTML()); return; }
+      if (Notification.permission === 'default') { const r = await Notification.requestPermission(); if (r !== 'granted') { toast('Nicht erlaubt.'); pushChk = null; renderPushBox(); return; } }
+      b.disabled = true; b.textContent = 'Wird aktiviert …';
+      const ok = await pushRegister(true);
+      toast(ok ? 'Push ist aktiviert 🔔' : 'Anmeldung hat nicht geklappt – mit Netz noch einmal versuchen.');
+    } catch (err) { toast('Hat nicht geklappt.'); }
+    pushChk = null; renderPushBox();
+  }
+});
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function pushHelpHTML() {
+  const host = esc(location.host);
+  const ios = '<h3>iPhone</h3><ol class="steps"><li>Voraussetzung: iOS 16.4 oder neuer.</li><li>Die Seite in <b>Safari</b> öffnen → <b>Teilen</b> (Quadrat mit Pfeil) → <b>„Zum Home-Bildschirm“</b>. Nur so geht Push auf dem iPhone.</li><li>Die App <b>vom Home-Bildschirm</b> starten, oben auf deinen <b>Namen</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Erlauben“</b> wählen.</li><li>Falls blockiert: iPhone-<b>Einstellungen</b> → <b>Mitteilungen</b> → die App suchen → <b>Mitteilungen erlauben</b>.</li></ol>';
+  const and = '<h3>Android</h3><ol class="steps"><li>Oben auf deinen <b>Namen</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Zulassen“</b> wählen.</li><li>Falls blockiert: in <b>Chrome</b> oben rechts <b>⋮</b> → <b>Einstellungen</b> → <b>Website-Einstellungen</b> → <b>Benachrichtigungen</b> → bei <b>' + host + '</b> auf <b>Zulassen</b>.</li><li>Bei installierter App: App-Symbol lange drücken → <b>App-Info</b> → <b>Benachrichtigungen</b> einschalten.</li><li>Kommt trotzdem nichts: prüfen, ob für Chrome bzw. die App Benachrichtigungen an sind und kein Energiesparmodus die App stoppt.</li></ol>';
+  return '<p>Mit Push meldet sich dein Handy, auch wenn die App <b>geschlossen</b> ist – z. B. wenn ein Eintrag genehmigt wurde, eine Erinnerung kommt oder ein Schichtplan veröffentlicht ist.</p>' + (isIOS() ? ios + and : and + ios) +
+    '<p class="mut" style="font-size:.8rem">Die Menüpunkte heißen je nach Handy leicht anders. Danach unter deinem Namen auf „Neu prüfen“ tippen – bei „angemeldet“ ✅ ist alles bereit. Die Anmeldung gilt nur für WexStunden; die Getränke-Strichliste hat ihre eigene.</p>';
+}
+
+/* ---------- Nicht stören (pro Handy) und Später erinnern ---------- */
+var DND_KEY = 'wexstunden_dnd', dndUntil = +(LS.get(DND_KEY) || 0) || 0, wasDnd = false;
+const dndOn = () => dndUntil > Date.now();
+function dndSet(until) { dndUntil = until > Date.now() ? until : 0; LS.set(DND_KEY, dndUntil ? String(dndUntil) : null); }
+// Der Server liest prefs/{uid}.stdPushDnd[Kürzel dieses Handys] (Ende der Pause in ms) und schickt bis dahin nichts
+async function pushDndSync() {
+  try {
+    if (!S.user) return;
+    const mark = LS.get(PT_KEY) || ''; if (!mark.startsWith(S.user.uid + ':')) return;
+    await F.setDoc(F.doc(db, 'prefs', S.user.uid), { stdPushDnd: { [pushKey(mark.slice(S.user.uid.length + 1))]: dndOn() ? dndUntil : 0 } }, { merge: true });
+  } catch (e) { console.warn('stdPushDnd', e); }
+}
+var SNZ_KEY = 'wexstunden_bellsnz', bellSnooze = { until: 0, keys: [] }, bellWasSnoozed = false;
+try { bellSnooze = Object.assign(bellSnooze, JSON.parse(LS.get(SNZ_KEY) || '{}')); } catch (e) {}
+const bellNext8 = () => { const d = new Date(); d.setDate(d.getDate() + (d.getHours() >= 8 ? 1 : 0)); d.setHours(8, 0, 0, 0); return d.getTime(); };
+const bellSnoozed = () => bellSnooze.until > Date.now();
+const bellVisible = items => bellSnoozed() ? items.filter(i => !bellSnooze.keys.includes(i.key)) : items;
+// Verlauf entfernter Meldungen (pro Konto, auf diesem Handy, höchstens 100)
+const bellHistKey = () => 'wexstunden_bellhist_' + (S.user ? S.user.uid : '');
+function bellHist() { try { const h = JSON.parse(LS.get(bellHistKey()) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+function bellHistAdd(items) { const h = bellHist(), now = Date.now(); items.forEach(i => h.unshift({ key: i.key, icon: i.icon, t: i.t, go: i.go, at: now })); LS.set(bellHistKey(), JSON.stringify(h.slice(0, 100))); }
+function bellRemove(items) { const g = bellGone(); items.forEach(i => g.add(i.key)); bellSave(g); bellHistAdd(items); render(); }
+var bellShowHist = false;
+const tmShort = t => new Date(t).toLocaleString('de-DE', Object.assign({ hour: '2-digit', minute: '2-digit' }, t - Date.now() > 12 * 3600000 ? { weekday: 'short' } : {}));
+function renderBell() {
+  const b = $('bellBtn'), show = !!S.user && access() === 'ok';
+  b.hidden = !show; if (!show) { $('bellPanel').hidden = true; updateBadge(0); return; }
+  const dnd = dndOn();
+  if (wasDnd && !dnd) { dndSet(0); toast('Nicht stören ist vorbei.'); }
+  wasDnd = dnd;
+  const items = bellItems(), vis = bellVisible(items), snz = bellSnoozed();
+  b.firstChild.nodeValue = dnd ? '🔕' : '🔔';
+  $('bellN').textContent = vis.length || '';
+  b.classList.toggle('ring', vis.length > 0 && !dnd); b.classList.toggle('snz', !vis.length && snz); b.classList.toggle('dnd', dnd);
+  b.setAttribute('aria-label', (dnd ? 'Nicht stören an. ' : '') + (vis.length ? vis.length + ' Meldungen' : items.length ? 'Meldungen – Erinnerung pausiert' : 'Keine Meldungen'));
+  if (bellWasSnoozed && !snz && items.length) toast('Erinnerung: noch ' + items.length + (items.length === 1 ? ' Meldung offen' : ' Meldungen offen'));
+  bellWasSnoozed = snz;
+  updateBadge(vis.length);
+  if (!$('bellPanel').hidden) renderBellPanel(items);
+}
+function renderBellPanel(items) {
+  const p = $('bellPanel'), snz = bellSnoozed(), dnd = dndOn();
+  let h = '<div class="acctTop"><h2>' + (dnd ? '🔕' : '🔔') + ' Meldungen (' + items.length + ')</h2><button type="button" class="ic" data-bx="close" aria-label="Schließen">✕</button></div>';
+  if (snz) h += '<p class="bnote">Erinnerung pausiert bis ' + esc(tmShort(bellSnooze.until)) + ' Uhr. Neues zeigt die Glocke trotzdem.</p>';
+  if (!items.length) h += '<p class="mut">Alles erledigt – keine offenen Meldungen.</p>';
+  items.forEach((i, n) => { h += '<div class="bellw"><button type="button" class="bellrow" data-bgo="' + n + '"><span>' + esc(i.icon) + '</span><span>' + esc(i.t) + '</span><small class="mut">›</small></button><button type="button" class="ic" data-bdel="' + n + '" aria-label="Meldung entfernen">✕</button></div>'; });
+  if (items.length > 1) h += '<button type="button" class="btn sec" data-bdel="all">Alle entfernen</button>';
+  if (items.length) h += '<h3 class="bh3">⏰ Später erinnern</h3><div class="bbtns">' + [[1, 'in 1 Std.'], [3, 'in 3 Std.'], [8, 'in 8 Std.'], [0, 'morgen früh']].map(([x, l]) => '<button type="button" class="chipb" data-snooze="' + x + '">' + l + '</button>').join('') + (snz ? '<button type="button" class="chipb on" data-snooze="-1">Jetzt wieder an</button>' : '') + '</div><small class="mut">Spätestens am nächsten Morgen um 8 Uhr erinnert die Glocke wieder, solange etwas offen ist.</small>';
+  h += '<h3 class="bh3">🌙 Nicht stören</h3>' + (dnd ? '<p class="bnote">An bis ' + esc(tmShort(dndUntil)) + ' Uhr: keine Push-Nachrichten auf diesem Handy und die Glocke wackelt nicht. Was in der Pause kommt, schickt der Server danach gesammelt.</p>' : '<small class="mut">Pausiert Push-Nachrichten auf diesem Handy. Die Glocke zählt weiter.</small>') +
+    '<div class="bbtns">' + [[30, '30 Min.'], [60, '1 Std.'], [180, '3 Std.'], [480, '8 Std.'], ['morning', 'bis morgen früh']].map(([m, l]) => '<button type="button" class="chipb" data-dnd="' + m + '">' + l + '</button>').join('') + (dnd ? '<button type="button" class="chipb on" data-dnd="0">Jetzt beenden</button>' : '') + '</div>';
+  const H = bellHist();
+  if (H.length) {
+    h += '<button type="button" class="linkbtn" data-bx="hist">' + (bellShowHist ? '▾' : '▸') + ' Verlauf entfernter Meldungen (' + H.length + ')</button>';
+    if (bellShowHist) h += H.slice(0, 30).map((x, n) => '<div class="bellw hist"><span>' + esc(x.icon) + '</span><span class="bht">' + esc(x.t) + '<small class="mut"> · entfernt ' + esc(new Date(x.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</small></span><button type="button" class="chipb" data-bback="' + n + '">Zurückholen</button></div>').join('') + '<button type="button" class="linkbtn" data-bx="histclr">Verlauf leeren</button>';
+  }
+  h += '<small class="mut" style="display:block;margin-top:8px">Entfernt wird nur die Meldung in der Glocke – die Aufgabe selbst bleibt bestehen.</small>';
+  p.innerHTML = h; p._items = items;
+}
+$('bellPanel').addEventListener('click', e => {
+  const p = $('bellPanel'), items = p._items || [], t = e.target;
+  const go = t.closest('[data-bgo]'); if (go) { const i = items[+go.dataset.bgo]; if (i) bellGo(i.go); return; }
+  const del = t.closest('[data-bdel]'); if (del) { bellRemove(del.dataset.bdel === 'all' ? items : [items[+del.dataset.bdel]].filter(Boolean)); return; }
+  const bk = t.closest('[data-bback]'); if (bk) { const H = bellHist(), x = H[+bk.dataset.bback]; if (x) { const g = bellGone(); g.delete(x.key); bellSave(g); H.splice(+bk.dataset.bback, 1); LS.set(bellHistKey(), JSON.stringify(H)); render(); } return; }
+  const sz = t.closest('[data-snooze]');
+  if (sz) {
+    const h = +sz.dataset.snooze;
+    bellSnooze = h < 0 ? { until: 0, keys: [] } : { until: Math.min(h ? Date.now() + h * 3600000 : bellNext8(), bellNext8()), keys: bellItems().map(i => i.key) };
+    LS.set(SNZ_KEY, JSON.stringify(bellSnooze)); bellWasSnoozed = bellSnoozed();
+    p.hidden = true; renderBell(); toast(h < 0 ? 'Erinnerung wieder an.' : 'Erinnere dich ' + (h ? 'in ' + h + ' Std.' : 'morgen früh') + (h && Date.now() + h * 3600000 > bellNext8() ? ' (spätestens morgen 8 Uhr)' : '') + '.');
+    return;
+  }
+  const dz = t.closest('[data-dnd]');
+  if (dz) {
+    const v = dz.dataset.dnd, until = v === 'morning' ? bellNext8() : +v > 0 ? Date.now() + (+v) * 60000 : 0;
+    dndSet(until); wasDnd = dndOn(); if (until) clearNotes(); pushDndSync();
+    renderBell(); toast(until ? 'Nicht stören bis ' + new Date(until).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' + (pushOn() ? '' : ' – Push ist auf diesem Handy noch nicht aktiviert') : 'Nicht stören beendet.');
+    return;
+  }
+  const x = t.closest('[data-bx]'); if (!x) return;
+  if (x.dataset.bx === 'close') p.hidden = true;
+  else if (x.dataset.bx === 'hist') { bellShowHist = !bellShowHist; renderBellPanel(items); }
+  else if (x.dataset.bx === 'histclr') { LS.set(bellHistKey(), null); bellShowHist = false; renderBellPanel(items); }
+});
+/* ---------- Zahl am App-Symbol (Badging API): wie die Glocke, ohne pausierte Meldungen ---------- */
+var lastBadge = -1;
+function updateBadge(n) {
+  if (!('setAppBadge' in navigator) || n === lastBadge) return; lastBadge = n;
+  try { (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (e) {}
+}
+
+/* ---------- Profilbild: Editor (Ausschnitt, Sticker, Text, Rahmen, Filter) – wie in der Strichliste ---------- */
+const AVE_EMOJI = ['🍺', '🍻', '🥳', '🎉', '😎', '🤡', '🎭', '🎩', '👑', '🎅', '🐝', '🔥', '⭐', '❤️', '🍀', '🦄', '🥨', '🎸', '⚽', '🏆', '🥅', '🏟️', '📣', '🚩'];
+const AVE_FRAMES = [['', 'Kein'], ['#f5c400', 'Gelb'], ['y2', 'Schwarz-Gelb'], ['#d62828', 'Rot'], ['#2a9d4a', 'Grün'], ['bunt', 'Bunt'], ['wr', 'Weiß-Rot gestreift'], ['wr2', 'Rot mit Weiß']];
+const AVE_FILTERS = [['', 'Original'], ['sw', 'Schwarzweiß'], ['sepia', 'Sepia'], ['warm', 'Warm'], ['kon', 'Kontrast']];
+const AVE_COLORS = ['#ffffff', '#f5c400', '#111111', '#d62828', '#2a9d4a', '#2b6cd4'];
+function aveFilter(cx, kind) {
+  if (!kind) return;
+  const im = cx.getImageData(0, 0, 320, 320), d = im.data, cl = v => v < 0 ? 0 : v > 255 ? 255 : v;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (kind === 'sw') { const y = .299 * r + .587 * g + .114 * b; d[i] = d[i + 1] = d[i + 2] = y; }
+    else if (kind === 'sepia') { d[i] = cl(.393 * r + .769 * g + .189 * b); d[i + 1] = cl(.349 * r + .686 * g + .168 * b); d[i + 2] = cl(.272 * r + .534 * g + .131 * b); }
+    else if (kind === 'warm') { d[i] = cl(r * 1.08 + 10); d[i + 2] = cl(b * .88); }
+    else if (kind === 'kon') { d[i] = cl((r - 128) * 1.25 + 128); d[i + 1] = cl((g - 128) * 1.25 + 128); d[i + 2] = cl((b - 128) * 1.25 + 128); }
+  }
+  cx.putImageData(im, 0, 0);
+}
+function aveDraw(cv, E, sel) {
+  const cx = cv.getContext('2d'), img = E.img, w = img.naturalWidth, h = img.naturalHeight, sw = E.rot % 2 ? h : w, sh = E.rot % 2 ? w : h;
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 320, 320);
+  const k = 320 / Math.min(sw, sh) * E.zoom;
+  cx.save(); cx.translate(160 + E.ox, 160 + E.oy); cx.rotate(E.rot * Math.PI / 2); cx.scale(k, k); cx.drawImage(img, -w / 2, -h / 2); cx.restore();
+  aveFilter(cx, E.filter);
+  const fr = E.frame;
+  if (fr) {
+    const ring = (r, wd, col) => { cx.beginPath(); cx.arc(160, 160, r, 0, Math.PI * 2); cx.lineWidth = wd; cx.strokeStyle = col; cx.stroke(); };
+    if (fr === 'y2') { ring(152, 16, '#111'); ring(138, 12, '#f5c400'); }
+    else if (fr === 'bunt') { const c = ['#d62828', '#f5c400', '#2a9d4a', '#2b6cd4']; for (let i = 0; i < 24; i++) { cx.beginPath(); cx.arc(160, 160, 150, i * Math.PI / 12, (i + 1) * Math.PI / 12 + .01); cx.lineWidth = 20; cx.strokeStyle = c[i % 4]; cx.stroke(); } }
+    else if (fr === 'wr') { for (let i = 0; i < 32; i++) { cx.beginPath(); cx.arc(160, 160, 150, i * Math.PI / 16, (i + 1) * Math.PI / 16 + .01); cx.lineWidth = 20; cx.strokeStyle = i % 2 ? '#ffffff' : '#e32219'; cx.stroke(); } ring(160, 2, '#e32219'); }
+    else if (fr === 'wr2') { ring(152, 16, '#e32219'); ring(138, 12, '#ffffff'); }
+    else ring(151, 18, fr);
+  }
+  E.items.forEach((it, i) => {
+    cx.save(); cx.translate(it.x, it.y); cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    if (it.kind === 'e') { cx.font = it.s + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; cx.fillText(it.v, 0, 0); }
+    else { cx.font = '800 ' + it.s + 'px "Oswald","Arial Narrow",Arial,sans-serif'; cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, it.s / 7); cx.strokeStyle = it.c === '#111111' ? '#fff' : '#111'; cx.strokeText(it.v, 0, 0); cx.fillStyle = it.c; cx.fillText(it.v, 0, 0); }
+    if (sel && i === E.sel) { const r = aveSize(cx, it); cx.setLineDash([6, 5]); cx.lineWidth = 2; cx.strokeStyle = '#2b6cd4'; cx.strokeRect(-r.w / 2, -r.h / 2, r.w, r.h); }
+    cx.restore();
+  });
+}
+function aveSize(cx, it) {
+  if (it.kind === 'e') return { w: it.s * 1.15, h: it.s * 1.15 };
+  cx.font = '800 ' + it.s + 'px "Oswald","Arial Narrow",Arial,sans-serif';
+  return { w: cx.measureText(it.v).width + 8, h: it.s * 1.2 };
+}
+function aveClamp(E) {
+  const w = E.img.naturalWidth, h = E.img.naturalHeight, sw = E.rot % 2 ? h : w, sh = E.rot % 2 ? w : h, k = 320 / Math.min(sw, sh) * E.zoom;
+  const mx = Math.max(0, (sw * k - 320) / 2), my = Math.max(0, (sh * k - 320) / 2);
+  E.ox = Math.max(-mx, Math.min(mx, E.ox)); E.oy = Math.max(-my, Math.min(my, E.oy));
+}
+function aveEncode(cv) {
+  const enc = (type, q) => { const d = cv.toDataURL(type, q); return d.startsWith('data:' + type) ? d : null; };
+  let q = .8, data = enc('image/webp', q) || cv.toDataURL('image/jpeg', .82);
+  const type = data.startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
+  while (data.length > 55000 && q > .4) { q -= .12; data = cv.toDataURL(type, q); }
+  return data;
+}
+// Öffnet den Editor mit der gewählten Datei; liefert das fertige Bild (Data-URL) oder null bei „Abbrechen“
+function avEditor(file, restore) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(restore ? restore.blob : file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Bild konnte nicht gelesen werden')); };
+    img.onload = () => {
+      const E = Object.assign({ img, zoom: 1, ox: 0, oy: 0, rot: 0, filter: '', frame: '', items: [], sel: -1 }, restore ? JSON.parse(JSON.stringify(restore.st)) : {}, { img, sel: -1 });
+      let tab = 'cut', color = AVE_COLORS[0], txt = '';
+      const box = document.createElement('div'); box.id = 'avEd'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Profilbild bearbeiten');
+      document.body.appendChild(box); document.body.style.overflow = 'hidden';
+      const done = v => { box.remove(); document.body.style.overflow = ''; URL.revokeObjectURL(url); resolve(v); };
+      box.innerHTML = '<h3>Profilbild bearbeiten</h3><canvas class="avcv" width="320" height="320"></canvas><div class="avsel" id="aveSel" hidden></div><div class="avtabs" id="aveTabs"></div><div class="avpan" id="avePan"></div><div class="avhint">Bild und Sticker mit dem Finger verschieben, mit zwei Fingern zoomen.</div><div class="avact"><button class="b" id="aveNo">Abbrechen</button><button class="b pri" id="aveOk">Übernehmen</button></div>';
+      const cv = box.querySelector('canvas'), $e = id => box.querySelector('#' + id), redraw = () => aveDraw(cv, E, true);
+      const tabs = [['cut', 'Ausschnitt'], ['st', 'Sticker'], ['tx', 'Text'], ['fx', 'Rahmen & Filter']];
+      const renderSel = () => {
+        const el = $e('aveSel'), it = E.items[E.sel]; el.hidden = !it;
+        if (it) { el.innerHTML = '<span style="font-size:.85rem">Größe</span><input type="range" id="aveSize" min="20" max="220" value="' + Math.round(it.s) + '"><button class="b sm dng" id="aveDelIt">Entfernen</button>'; $e('aveSize').oninput = ev => { it.s = +ev.target.value; redraw(); }; $e('aveDelIt').onclick = () => { E.items.splice(E.sel, 1); E.sel = -1; renderSel(); redraw(); }; }
+      };
+      const renderPan = () => {
+        $e('aveTabs').innerHTML = tabs.map(t => '<button class="b sm' + (t[0] === tab ? ' on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
+        const pan = $e('avePan');
+        if (tab === 'cut') pan.innerHTML = '<span style="font-size:.85rem">Zoom</span><input type="range" id="aveZoom" min="1" max="4" step="0.01" value="' + E.zoom + '"><button class="b sm" id="aveRot">↻ Drehen</button><button class="b sm" id="aveRes">Zurücksetzen</button>';
+        else if (tab === 'st') pan.innerHTML = AVE_EMOJI.map(e => '<button class="avem" data-e="' + e + '" aria-label="Sticker ' + e + '">' + e + '</button>').join('');
+        else if (tab === 'tx') pan.innerHTML = '<input id="aveTxt" maxlength="16" placeholder="Text (max. 16 Zeichen)" value="' + esc(txt) + '" style="flex:1;min-width:150px">' + AVE_COLORS.map(c => '<button class="avsw' + (c === color ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" aria-label="Farbe"></button>').join('') + '<button class="b sm pri" id="aveAddT">Text hinzufügen</button>';
+        else pan.innerHTML = '<div style="width:100%;font-size:.8rem;color:var(--mu)">Rahmen</div>' + AVE_FRAMES.map(f => '<button class="b sm' + (E.frame === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + '</button>').join('') + '<div style="width:100%;font-size:.8rem;color:var(--mu);margin-top:4px">Filter</div>' + AVE_FILTERS.map(f => '<button class="b sm' + (E.filter === f[0] ? ' on' : '') + '" data-x="' + f[0] + '">' + f[1] + '</button>').join('');
+        pan.querySelectorAll('.b.on').forEach(b => { b.style.background = 'var(--wy)'; b.style.color = 'var(--ink)'; });
+        if (tab === 'cut') { $e('aveZoom').oninput = ev => { E.zoom = +ev.target.value; aveClamp(E); redraw(); }; $e('aveRot').onclick = () => { E.rot = (E.rot + 1) % 4; aveClamp(E); redraw(); }; $e('aveRes').onclick = () => { E.zoom = 1; E.ox = E.oy = 0; E.rot = 0; renderPan(); redraw(); }; }
+        if (tab === 'tx') { $e('aveTxt').oninput = ev => { txt = ev.target.value; }; $e('aveAddT').onclick = () => { const v = ($e('aveTxt').value || '').trim().slice(0, 16); if (!v) return; txt = ''; E.items.push({ kind: 't', v, c: color, s: 54, x: 160, y: 160 }); E.sel = E.items.length - 1; renderPan(); renderSel(); redraw(); }; }
+      };
+      $e('aveTabs').onclick = ev => { const b = ev.target.closest('[data-t]'); if (b) { tab = b.dataset.t; renderPan(); } };
+      $e('avePan').onclick = ev => {
+        const e = ev.target.closest('[data-e]'), c = ev.target.closest('[data-c]'), f = ev.target.closest('[data-f]'), x = ev.target.closest('[data-x]');
+        if (e) { E.items.push({ kind: 'e', v: e.dataset.e, s: 80, x: 160, y: 160 }); E.sel = E.items.length - 1; renderSel(); redraw(); }
+        else if (c) { color = c.dataset.c; const it = E.items[E.sel]; if (it && it.kind === 't') { it.c = color; redraw(); } renderPan(); }
+        else if (f) { E.frame = f.dataset.f; renderPan(); redraw(); }
+        else if (x) { E.filter = x.dataset.x; renderPan(); redraw(); }
+      };
+      // Verschieben (ein Finger: Sticker/Text, sonst Bild), Zoomen (zwei Finger)
+      const ptrs = new Map(); let drag = null, pinch0 = 0, zoom0 = 1;
+      const pos = ev => { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) * 320 / r.width, y: (ev.clientY - r.top) * 320 / r.height }; };
+      const hit = p => { const cx = cv.getContext('2d'); for (let i = E.items.length - 1; i >= 0; i--) { const it = E.items[i], r = aveSize(cx, it); if (Math.abs(p.x - it.x) <= r.w / 2 + 6 && Math.abs(p.y - it.y) <= r.h / 2 + 6) return i; } return -1; };
+      cv.addEventListener('pointerdown', ev => {
+        cv.setPointerCapture(ev.pointerId); const p = pos(ev); ptrs.set(ev.pointerId, p);
+        if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoom0 = E.zoom; drag = null; return; }
+        const i = hit(p); E.sel = i; renderSel();
+        drag = i >= 0 ? { it: E.items[i], dx: E.items[i].x - p.x, dy: E.items[i].y - p.y } : { img: true, lx: p.x, ly: p.y };
+        redraw();
+      });
+      cv.addEventListener('pointermove', ev => {
+        if (!ptrs.has(ev.pointerId)) return; const p = pos(ev); ptrs.set(ev.pointerId, p);
+        if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; E.zoom = Math.max(1, Math.min(4, zoom0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch0)); aveClamp(E); const z = box.querySelector('#aveZoom'); if (z) z.value = E.zoom; redraw(); return; }
+        if (!drag) return;
+        if (drag.it) { drag.it.x = Math.max(0, Math.min(320, p.x + drag.dx)); drag.it.y = Math.max(0, Math.min(320, p.y + drag.dy)); }
+        else { E.ox += p.x - drag.lx; E.oy += p.y - drag.ly; drag.lx = p.x; drag.ly = p.y; aveClamp(E); }
+        redraw();
+      });
+      const up = ev => { ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch0 = 0; if (!ptrs.size) drag = null; };
+      cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+      $e('aveNo').onclick = () => done(null);
+      $e('aveOk').onclick = async () => {
+        E.sel = -1; aveDraw(cv, E, false); const out = aveEncode(cv);
+        // Original (höchstens 900 px) und Einstellungen merkt sich das Gerät, damit Sticker, Rahmen usw. später wieder änderbar sind
+        let src = restore ? restore.blob : null;
+        if (!src) { try { const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight)), c2 = document.createElement('canvas'); c2.width = Math.round(img.naturalWidth * k); c2.height = Math.round(img.naturalHeight * k); c2.getContext('2d').drawImage(img, 0, 0, c2.width, c2.height); src = await new Promise(r => c2.toBlob(r, 'image/jpeg', .85)); } catch (err) { src = null; } }
+        const st = { zoom: E.zoom, ox: E.ox, oy: E.oy, rot: E.rot, filter: E.filter, frame: E.frame, items: E.items };
+        done({ img: out, src, st });
+      };
+      renderPan(); renderSel(); redraw();
+    };
+    img.src = url;
+  });
+}
+const avSrcDb = () => new Promise((res, rej) => { const q = indexedDB.open('strichliste_avsrc', 1); q.onupgradeneeded = () => q.result.createObjectStore('a'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+async function avSrc(op, uid, rec) {
+  try {
+    const db = await avSrcDb();
+    return await new Promise((res, rej) => { const tx = db.transaction('a', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('a'), r = op === 'get' ? st.get(uid) : op === 'put' ? st.put(rec, uid) : st.delete(uid); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  } catch (err) { return null; }
+}
+async function avFile(ev, cur, restore) {
+  avBusyUntil = 0;
+  const f = cur || (ev && ev.target.files && ev.target.files[0]); if (ev && ev.target) ev.target.value = ''; if (!f || !S.user) return;
+  try {
+    const ed = await avEditor(f, restore); if (!ed) return;
+    const v = { img: ed.img, t: Date.now() };
+    if (ed.src) avSrc('put', S.user.uid, { blob: ed.src, st: ed.st, t: v.t }); else avSrc('del', S.user.uid);
+    setAvatarCache(S.user.uid, v); render();
+    fire(F.setDoc(F.doc(db, 'avatars', S.user.uid), v), 'Profilbild speichern'); toast('Profilbild gespeichert – auch in der Strichliste.');
+  } catch (err) { toast(err.message || 'Bild konnte nicht verarbeitet werden'); }
+}
+$('avEdit').onclick = async () => {
+  const v = S.user && AV[S.user.uid]; if (!v || !v.img) return;
+  const rec = await avSrc('get', S.user.uid);
+  if (rec && rec.blob && rec.t === v.t) { avFile(null, rec.blob, rec); return; }   // Original und Einstellungen sind auf diesem Gerät noch da
+  toast('Das Original ist auf diesem Gerät nicht mehr da – Sticker, Rahmen und Filter sind im Bild fest.');
+  try { avFile(null, await (await fetch(v.img)).blob()); } catch (err) { toast('Bild konnte nicht geöffnet werden.'); }
+};
+// Profilbilder anderer vergrößern (Antippen)
+(function () {
+  const box = document.createElement('div');
+  box.id = 'avBig'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Profilbild');
+  document.body.appendChild(box);
+  const close = () => { box.hidden = true; box.innerHTML = ''; };
+  box.addEventListener('click', close);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('.avz'); if (!t) return;
+    const v = AV[t.dataset.avz]; if (!v || !v.img) return;
+    e.preventDefault(); e.stopPropagation();
+    box.innerHTML = '<img src="' + esc(v.img) + '" alt=""><b>' + esc(t.dataset.avn || '') + '</b><small>Tippen zum Schließen</small>'; box.hidden = false;
+  }, true);
+})();
+
+/* ---------- Datenschutz: Hinweis, Bestätigung, eigene Daten herunterladen, Löschung beantragen ---------- */
+function privacyHTML() {
+  const me = S.meDoc || {}, org = (S.privacy && S.privacy.org) || 'dem Verein', li = a => '<ul class="dsl">' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+  let h = '<p>Verantwortlich: ' + esc(org) + '. WexStunden und die Getränke-Strichliste nutzen dieselben Konten.</p>' +
+    '<h3>Was wird gespeichert?</h3>' + li([
+      '<b>Konto:</b> Name, E-Mail-Adresse, Zeitpunkt der Registrierung und deiner Zustimmung. Dein Passwort liegt nur verschlüsselt bei Google Firebase.',
+      '<b>Arbeitsstunden:</b> Datum, Tätigkeit, Stunden, Notiz und ob sie genehmigt wurden (von wem, wann).',
+      '<b>Einsätze:</b> deine Meldungen (Wunsch-/Ausweichschichten, Höchstzahl, Kommentar), Einteilung, Nachmeldungen und abgegebene Schichten.',
+      '<b>Pflichtstunden:</b> Soll, Erinnerungen und ggf. Rechnungen über fehlende Stunden.',
+      '<b>Nachrichten</b> über „Kontakt & Feedback“ und Lesebestätigungen für „Nachricht an alle“.',
+      '<b>Freiwillig:</b> Profilbild; Push-Kennung deines Handys, wenn du Benachrichtigungen aktivierst.',
+      '<b>Nutzung:</b> wann du die App zuletzt geöffnet hast (sieht nur der Super-Admin) und ein Protokoll von Änderungen (wer, was, wann) zur Nachvollziehbarkeit.',
+      '<b>Auf deinem Handy:</b> Anmeldung und Zwischenspeicher, damit die App offline funktioniert. Keine Werbe- oder Analyse-Cookies.']) +
+    '<h3>Wer sieht was?</h3>' + li([
+      '<b>Du:</b> alles über dich – unten auch zum Herunterladen.',
+      '<b>Vorstand, Stunden-Admins, Super-Admin:</b> die Stunden aller Mitglieder; Planer zusätzlich die Meldungen zu Einsätzen.',
+      '<b>Andere Mitglieder:</b> keine Stunden. Je nach Einsatz höchstens Name und Profilbild bei der Schichteinteilung.']) +
+    '<h3>Wo liegen die Daten?</h3>' + li(['<b>Google Firebase</b> (Datenbank, Anmeldung, Push).', '<b>GitHub Pages</b> stellt die App bereit; dabei wird wie bei jeder Webseite deine IP-Adresse verarbeitet.', 'Die Anbieter sitzen teils in den USA, daher können Daten dorthin übertragen werden.']) +
+    '<h3>Deine Rechte</h3><p>Du kannst Auskunft, Berichtigung und Löschung deiner Daten verlangen und freiwilligen Angaben widersprechen. Wende dich dazu an ' + esc(superName() === 'Super-Admin' ? 'den Super-Admin' : superName()) + ' oder nutze die Knöpfe unten.</p>' +
+    (S.privacy && S.privacy.extra ? '<p>' + esc(S.privacy.extra).replace(/\n/g, '<br>') + '</p>' : '');
+  if (S.user && access() === 'ok') {
+    h += '<h3>Meine Daten</h3><button type="button" class="btn sec" data-ds="dl">⬇️ Meine Daten herunterladen (JSON)</button>';
+    h += '<h3>Konto löschen</h3>' + (me.delreq ? '<p class="bnote">Du hast am ' + new Date(me.delreq).toLocaleDateString('de-DE') + ' die Löschung beantragt. ' + esc(superName() === 'Super-Admin' ? 'Der Super-Admin' : superName()) + ' kümmert sich darum.</p>'
+      : '<p>Damit beantragst du die Löschung deines Kontos – es gilt für WexStunden und die Getränke-Strichliste.</p><button type="button" class="btn sec dng" data-ds="del">Löschung meines Kontos beantragen</button>');
+    if (me.dsgvo) h += '<p class="mut" style="font-size:.8rem">Zugestimmt am ' + new Date(me.dsgvo).toLocaleDateString('de-DE') + '.</p>';
+  }
+  return h;
+}
+$('dsBtn').onclick = () => { $('acct').hidden = true; ovl('🔒 Datenschutz', privacyHTML()); };
+$('ovlB').addEventListener('click', async e => {
+  const b = e.target.closest('[data-ds],[data-hp]'); if (!b) return;
+  if (b.dataset.hp === 'install' && installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; }); return; }
+  if (b.dataset.hp === 'push') { ovlClose(); $('acct').hidden = false; $('bellPanel').hidden = true; renderAcct(); LS.set('wexstunden_pushmin', '0'); renderPushBox(); $('pushChk').scrollIntoView({ block: 'center' }); return; }
+  if (b.dataset.hp === 'fb') { ovlClose(); fbOpen('new'); return; }
+  if (b.dataset.ds === 'dl') { myDataDownload(); return; }
+  if (b.dataset.ds === 'del') {
+    if (await ask('Löschung deines Kontos beantragen? Das gilt für WexStunden und die Getränke-Strichliste. ' + (superName() === 'Super-Admin' ? 'Der Super-Admin' : superName()) + ' meldet sich bzw. löscht das Konto.', ['Beantragen', 'Abbrechen']) !== 0) return;
+    const t = Date.now();
+    fire(F.updateDoc(F.doc(db, 'users', S.user.uid), { delreq: t }), 'Löschung beantragen');
+    S.meDoc = Object.assign({}, S.meDoc, { delreq: t }); logAct('konto', 'beantragt die Löschung des eigenen Kontos');
+    toast('Löschung beantragt.'); ovl('🔒 Datenschutz', privacyHTML());
+  }
+});
+function myDataDownload() {
+  const uid = S.user.uid, mine = a => (a || []).filter(x => x.uid === uid);
+  const out = { app: 'WexStunden', version: APP_VERSION, exportiert: new Date().toISOString(), konto: Object.assign({ uid, email: S.user.email || '' }, S.meDoc || {}),
+    stunden: mine(S.rows), einsatzMeldungen: mine(S.myMelds), pflichtstundenSoll: mine(S.soll), erinnerungen: mine(S.rem), rechnungen: mine(S.inv),
+    nachrichten: (S.myMsgs || []).concat(S.myStdMsgs || []), profilbild: AV[uid] && AV[uid].img ? AV[uid].img : null };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
+  a.download = 'WexStunden-meine-Daten-' + todayISO() + '.json'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  if (!S.rowsAll && canAll()) toast('Hinweis: Ältere Jahre sind evtl. noch nicht geladen – unter „Liste“ alle Jahre laden und erneut herunterladen.');
+}
+
+/* ---------- Nachricht an alle (Super-Admin und Vorstand): Sammlung stdbc, Lesebestätigungen stdbcread ---------- */
+var bcRead = {};   // eigene Lesebestätigungen
+const bcActive = () => (S.bc || []).filter(b => (b.until || 0) > Date.now()).sort((a, b) => b.t - a.t);
+const canBc = () => S.isSuper || isBoard();
+function startXL() {
+  S.bc = []; S.bcReads = []; bcRead = {};
+  const quiet = n => err => console.warn(n, err), docs = snap => snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  unsub.bc = F.onSnapshot(F.collection(db, 'stdbc'), snap => { S.bc = docs(snap); render(); }, quiet('Nachricht an alle'));
+  unsub.bcread = F.onSnapshot(canBc() ? F.collection(db, 'stdbcread') : F.query(F.collection(db, 'stdbcread'), F.where('uid', '==', S.user.uid)), snap => {
+    S.bcReads = docs(snap); bcRead = {}; S.bcReads.filter(r => r.uid === S.user.uid).forEach(r => { bcRead[r.bc] = r.t || 1; }); render();
+  }, quiet('Lesebestätigungen'));
+}
+DATA_L.push('bc', 'bcread');
+function bcMarkRead(b) {
+  if (bcRead[b.id]) return; bcRead[b.id] = Date.now();
+  fire(F.setDoc(F.doc(db, 'stdbcread', b.id + '_' + S.user.uid), { bc: b.id, uid: S.user.uid, name: myName().slice(0, 40), t: Date.now() }), 'Gelesen');
+  render();
+}
+function renderBcBox() {
+  const box = $('bcBox'); box.replaceChildren();
+  if (!S.user || access() !== 'ok') return;
+  bcActive().filter(b => !bcRead[b.id] && b.by !== S.user.uid).slice(0, 3).forEach(b => {
+    const c = el('div', 'card bcmsg'); c.append(el('b', null, '📣 ' + (b.title || 'Nachricht')), el('small', 'mut', ' von ' + (b.byName || '?') + ' (' + (b.byRole || 'Super-Admin') + ') · ' + new Date(b.t).toLocaleDateString('de-DE')));
+    const p = el('p', null, b.text || ''); p.style.whiteSpace = 'pre-line'; c.append(p);
+    const ok = el('button', 'btn sec', '✓ Gelesen'); ok.onclick = () => bcMarkRead(b); c.append(ok); box.append(c);
+  });
+}
+var bcShowOld = false;
+function renderBcCard() {
+  const c = $('bcCard'); c.hidden = !(S.view === 'data' && canBc()); if (c.hidden) return;
+  if (c.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { bcListFill(); return; }
+  c.innerHTML = '<h2>📣 Nachricht an alle</h2><small class="mut">Erscheint bei allen freigegebenen Mitgliedern oben in der App und in der Glocke' + (PUSH_VAPID ? ', mit aktiviertem Push auch als Benachrichtigung' : '') + '. Du siehst, wer sie gelesen hat.</small>' +
+    '<label for="bcTitle">Überschrift (optional)</label><input id="bcTitle" maxlength="60" placeholder="z. B. Arbeitseinsatz am Samstag">' +
+    '<label for="bcText">Nachricht</label><textarea id="bcText" maxlength="800" rows="4"></textarea>' +
+    '<label for="bcDays">Sichtbar für</label><select id="bcDays"><option value="3">3 Tage</option><option value="7" selected>1 Woche</option><option value="14">2 Wochen</option><option value="30">30 Tage</option></select>' +
+    '<button type="button" class="btn" id="bcSend">Senden</button><div id="bcList"></div>';
+  $('bcSend').onclick = bcSend; bcListFill();
+}
+function bcListFill() {
+  const box = $('bcList'); if (!box) return;
+  const all = (S.bc || []).slice().sort((a, b) => b.t - a.t), act = all.filter(b => (b.until || 0) > Date.now()), old = all.filter(b => (b.until || 0) <= Date.now());
+  const reads = id => (S.bcReads || []).filter(r => r.bc === id);
+  const mine = b => S.isSuper || b.by === S.user.uid;
+  const row = b => {
+    const r = reads(b.id), d = el('div', 'msgi');
+    d.append(el('b', null, (b.title || 'Nachricht') + ' '), el('small', 'mut', (b.byName || '?') + ' · ' + new Date(b.t).toLocaleDateString('de-DE') + ' · ' + ((b.until || 0) > Date.now() ? 'sichtbar bis ' + new Date(b.until).toLocaleDateString('de-DE') : 'beendet')));
+    const p = el('p', null, b.text || ''); p.style.whiteSpace = 'pre-line'; d.append(p);
+    const rd = el('details'); rd.append(el('summary', null, '👁 gelesen von ' + r.length)); rd.append(el('small', 'mut', r.length ? r.sort((x, y) => (x.name || '').localeCompare(y.name || '', 'de')).map(x => x.name + ' (' + new Date(x.t).toLocaleDateString('de-DE') + ')').join(', ') : 'noch niemand')); d.append(rd);
+    if (mine(b)) {
+      const bt = el('div', 'bbtns');
+      if ((b.until || 0) > Date.now()) { const e1 = el('button', 'chipb', 'Jetzt beenden'); e1.onclick = async () => { if (await ask('Nachricht jetzt ausblenden?', ['Beenden', 'Abbrechen']) !== 0) return; fire(F.updateDoc(F.doc(db, 'stdbc', b.id), { until: Date.now() }), 'Nachricht beenden'); logAct('nachricht', 'beendet die Nachricht an alle „' + (b.title || String(b.text).slice(0, 40)) + '“'); }; bt.append(e1); }
+      const e2 = el('button', 'chipb', 'Löschen'); e2.onclick = async () => { if (await ask('Nachricht samt Lesebestätigungen löschen?', ['Löschen', 'Abbrechen']) !== 0) return; fire(F.deleteDoc(F.doc(db, 'stdbc', b.id)), 'Nachricht löschen'); if (S.isSuper) reads(b.id).forEach(x => fire(F.deleteDoc(F.doc(db, 'stdbcread', x.id)), 'Lesebestätigung löschen')); logAct('nachricht', 'löscht die Nachricht an alle „' + (b.title || String(b.text).slice(0, 40)) + '“'); };
+      bt.append(e2); d.append(bt);
+    }
+    return d;
+  };
+  box.replaceChildren();
+  if (act.length) { box.append(el('h3', 'bh3', 'Aktuell sichtbar')); act.forEach(b => box.append(row(b))); }
+  if (old.length) { const t = el('button', 'linkbtn', (bcShowOld ? '▾ ' : '▸ ') + 'Frühere Nachrichten (' + old.length + ')'); t.onclick = () => { bcShowOld = !bcShowOld; bcListFill(); }; box.append(t); if (bcShowOld) old.slice(0, 30).forEach(b => box.append(row(b))); }
+}
+async function bcSend() {
+  const title = $('bcTitle').value.trim().slice(0, 60), text = $('bcText').value.trim().slice(0, 800), days = +$('bcDays').value || 7;
+  if (!text) { toast('Bitte eine Nachricht eingeben.'); return; }
+  if (await ask('An alle freigegebenen Mitglieder senden?\n\n' + (title ? title + '\n' : '') + text, ['Senden', 'Abbrechen']) !== 0) return;
+  const now = Date.now();
+  fire(F.addDoc(F.collection(db, 'stdbc'), { title, text, until: now + days * 864e5, t: now, by: S.user.uid, byName: myName().slice(0, 40), byRole: S.isSuper ? 'Super-Admin' : 'Vorstand' }), 'Nachricht an alle');
+  logAct('nachricht', 'sendet eine Nachricht an alle: „' + (title || text.slice(0, 60)) + '“');
+  $('bcTitle').value = ''; $('bcText').value = ''; toast('Gesendet.');
+}
+
+/* ---------- Wochenübersicht per Push an den Super-Admin (config/stdweekly, gesendet vom Server um 18 Uhr) ---------- */
+var weekly = null;
+function renderWeekly() {
+  const c = $('weeklyCard'); c.hidden = !S.isSuper; if (c.hidden) return;
+  if (weekly === null) { weekly = {}; F.getDoc(F.doc(db, 'config', 'stdweekly')).then(s => { weekly = s.exists() ? s.data() : {}; renderWeekly(); }).catch(() => {}); }
+  const days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], d = weekly.day == null ? 0 : +weekly.day;
+  c.innerHTML = '<h2>📊 Wochenübersicht per Push</h2><small class="mut">Einmal pro Woche um 18 Uhr eine Push-Nachricht an dich: neue Stunden der letzten 7 Tage, wartende Genehmigungen, offene Nachrichten und Einsätze der nächsten 14 Tage mit freien Plätzen. Dafür muss Push auf deinem Handy aktiviert sein.</small>' +
+    '<label class="chk"><input type="checkbox" id="wkOn"' + (weekly.on === true ? ' checked' : '') + '><span>Wochenübersicht senden</span></label>' +
+    '<label for="wkDay">Wochentag</label><select id="wkDay">' + days.map((n, i) => '<option value="' + i + '"' + (i === d ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>';
+  const save = () => { weekly = { on: $('wkOn').checked, day: +$('wkDay').value, t: Date.now() }; fire(F.setDoc(F.doc(db, 'config', 'stdweekly'), weekly), 'Wochenübersicht'); logAct('einstellung', 'Wochenübersicht ' + (weekly.on ? 'an (' + days[weekly.day] + ')' : 'aus')); toast(weekly.on ? 'Wochenübersicht jeden ' + days[weekly.day] + ' um 18 Uhr.' : 'Wochenübersicht aus.'); };
+  $('wkOn').onchange = save; $('wkDay').onchange = save;
+}
+
+/* ---------- Hilfe „?“ und Versionsverlauf ---------- */
+const CHANGELOG = [
+  ['1.21.0', ['Push-Nachrichten auch bei geschlossener App (unter deinem Namen → „Benachrichtigungen“)', 'Glocke: „Später erinnern“, „Nicht stören“ und Verlauf entfernter Meldungen', 'Zahl der offenen Meldungen am App-Symbol', 'Profilbild-Editor mit Ausschnitt, Stickern, Text, Rahmen und Filtern; Profilbilder anderer per Tipp vergrößern', 'Datenschutz: Hinweis, eigene Daten herunterladen, Löschung beantragen', 'Nachricht an alle für Super-Admin und Vorstand mit Lesebestätigung', 'Hilfe „?“ mit Installationsanleitung und Versionsverlauf', 'Mitglieder: Suchfeld', 'Super-Admin: Protokoll aller Änderungen und Wochenübersicht per Push']],
+  ['1.20.3', ['Belegungsanzeige je Schicht, Lückenübersicht für Planer, Kurzangabe auf der Einsatzkarte']],
+  ['1.20.2', ['Links zu anderen Apps: Anzeige wie in der Strichliste, bearbeitet werden sie nur dort']],
+  ['1.20.1', ['„Kontakt & Feedback“ unten auf der Seite wie in der Strichliste']],
+  ['1.20.0', ['Ansprechpartner (Kontakt) wie in der Strichliste']],
+  ['1.19.0', ['Neue Versionen laden automatisch, aber nie mitten in einer Eingabe; Super-Admin kann ein Update erzwingen']],
+  ['1.18.0', ['Super-Admin sieht, wer gerade online ist bzw. wann zuletzt aktiv']],
+  ['1.16.0', ['Nachrichten an den Super-Admin und an Stunden-Admins']],
+  ['1.15.0', ['Super-Admin kann die Einsatzverwaltung ein- und ausschalten']],
+  ['1.14.0', ['Tauschbörse für Schichten, Kalendereintrag, Ansicht nach Personen, Plan als Text']],
+  ['1.13.0', ['Planung in Schritten, „Wer zuerst kommt“ mit Frist']],
+  ['1.11.0', ['Gäste bei Einsätzen, mit Mitglied verknüpft']],
+  ['1.10.1', ['Schichten nach Kategorien, aufklappbar']],
+  ['1.9.0', ['Aufgaben bei Einsätzen (z. B. Kuchen backen)']],
+  ['1.8.0', ['Einsätze und Schichtplanung']],
+  ['1.7.0', ['Links zu anderen Apps auf Anmelde- und Startseite']]
+];
+var installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+const isStandalone = () => window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+function helpHTML(part) {
+  const ok = !!S.user && access() === 'ok', li = a => '<ul class="dsl">' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+  let h = '';
+  if (part !== 'ver') {
+    h += '<h3>So geht’s</h3>' + li(['<b>Eintragen:</b> Datum, Tätigkeit und Stunden eingeben – oder die Stempeluhr starten. Der Eintrag wartet dann auf Genehmigung.', '<b>Liste:</b> deine Einträge mit Status (wartet, genehmigt, abgelehnt). Wartende kannst du noch ändern oder löschen.', '<b>Pflichtstunden:</b> oben auf der Startseite siehst du, wie viele Stunden dir noch fehlen.', '<b>Einsätze:</b> für Schichten melden (Wunsch oder „geht auch“), später den Plan ansehen, nachmelden oder eine Schicht in die Tauschbörse geben.', '<b>Glocke 🔔:</b> alles, was auf dich wartet. Antippen springt hin.', '<b>Dein Name oben:</b> Profilbild, Passwort, Ansicht, Benachrichtigungen, Datenschutz, Abmelden.']);
+    if (ok && canEditAll()) h += '<h3>Für Admins</h3>' + li(['<b>Verwaltung → Genehmigen:</b> wartende Einträge prüfen.', '<b>Pflichtstunden:</b> Erinnerungen und Rechnungen.', '<b>Mitglieder:</b> Freigabe und Rollen für WexStunden; Suchfeld oben.'].concat(S.isSuper ? ['<b>Protokoll:</b> wer hat wann was geändert.', '<b>Einstellungen:</b> Wochenübersicht per Push, Einsätze an/aus, Update erzwingen.'] : []));
+    if (ok && canEins()) h += '<h3>Einsätze planen</h3>' + li(['Einsatz anlegen, Schichten festlegen, Anmeldeschluss setzen.', 'Nach Anmeldeschluss: „Vorschlag erstellen“, anpassen und veröffentlichen – Eingeteilte werden benachrichtigt.', 'Lückenübersicht zeigt freie Plätze; Abrechnung schreibt die Stunden gut.']);
+    if (ok && canBc()) h += '<h3>Nachricht an alle</h3><p>Unter „Daten“ → „📣 Nachricht an alle“. Du siehst, wer sie gelesen hat.</p>';
+    h += '<h3>📲 App installieren</h3>' + (isStandalone() ? '<p class="bnote">✅ Die App ist schon installiert.</p>' : (installEvt ? '<button type="button" class="btn" data-hp="install">Jetzt installieren</button>' : '') +
+      '<p><b>iPhone:</b> in <b>Safari</b> öffnen → <b>Teilen</b> (Quadrat mit Pfeil) → <b>„Zum Home-Bildschirm“</b> → „Hinzufügen“.</p><p><b>Android:</b> in <b>Chrome</b> oben rechts <b>⋮</b> → <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.</p>') +
+      '<h3>🔔 Benachrichtigungen</h3><p>Push meldet sich auch bei geschlossener App.</p>' + (ok ? '<button type="button" class="btn sec" data-hp="push">Benachrichtigungen einrichten</button>' : '<p class="mut">Nach der Anmeldung unter deinem Namen.</p>') +
+      (ok ? '<h3>💬 Fragen?</h3><button type="button" class="btn sec" data-hp="fb">Kontakt & Feedback</button>' : '');
+  }
+  h += '<h3' + (part === 'ver' ? ' id="hpVer"' : '') + '>🆕 Versionsverlauf</h3><p class="mut" style="font-size:.8rem">Du nutzt Version ' + APP_VERSION + '.</p>' +
+    CHANGELOG.map((v, i) => '<details class="chg"' + (i < 2 ? ' open' : '') + '><summary><b>' + v[0] + '</b>' + (v[0] === APP_VERSION ? ' <span class="tag ok">aktuell</span>' : '') + '</summary>' + li(v[1].map(esc)) + '</details>').join('');
+  return h;
+}
+$('helpBtn').onclick = () => ovl('❓ Hilfe', helpHTML());
+$('ver').onclick = () => ovl('🆕 Versionsverlauf', helpHTML('ver'));
+// Nach einem Update einmal zeigen, was neu ist
+function whatsNew() {
+  const k = 'wexstunden_seenver', seen = LS.get(k);
+  if (seen === APP_VERSION) return; LS.set(k, APP_VERSION);
+  if (!seen) return;   // erster Start: nichts zeigen
+  const e = CHANGELOG.find(v => v[0] === APP_VERSION); if (!e) return;
+  setTimeout(() => toast('🆕 Neu in ' + APP_VERSION + ': ' + e[1].length + ' Verbesserungen – tippe auf die Versionsnummer oben.'), 1500);
+}
+
+/* ---------- Bei jedem Zeichnen ---------- */
+var xStarted = '';
+function renderX(ok) {
+  $('helpBtn').hidden = false;
+  if (!ok) return;
+  if (xStarted !== S.user.uid) {
+    xStarted = S.user.uid; whatsNew();
+    if (pushSupported() && Notification.permission === 'granted') setTimeout(() => pushRegister().then(r => { if (r && dndOn()) pushDndSync(); }), 2500);
+    if (goParam) { const g = goParam; goParam = ''; try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => bellGo(g), 800); }
+  }
+  renderBcBox();
+  if (S.view === 'data') renderBcCard(); else $('bcCard').hidden = true;
+  $('tabLog').hidden = !S.isSuper;
+  $('avEdit').hidden = !(AV[S.user.uid] && AV[S.user.uid].img);
+}
+
 $('jahr').onchange = renderList; $('mf').onchange = renderList;
 setAuthMode('login'); resetForm(); render();
 initFirebase().catch(err => { console.error(err); $('vLoad').textContent = 'Firebase konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; });
@@ -3122,7 +3796,7 @@ initFirebase().catch(err => { console.error(err); $('vLoad').textContent = 'Fire
 let swReg = null, updPending = false, reloading = false, avBusyUntil = 0, myForce = 0;
 function safeToReload() {
   if (document.hidden || Date.now() < avBusyUntil) return false;                  // z. B. Kamera / Fotoauswahl offen
-  if (!$('modal').hidden || !$('fbOv').hidden) return false;                      // Dialog offen
+  if (!$('modal').hidden || !$('fbOv').hidden || !$('ovl').hidden || document.getElementById('avEd')) return false;   // Dialog oder Bild-Editor offen
   const ae = document.activeElement;
   if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !/^(checkbox|radio|button|file)$/.test(ae.type || '')) return false;   // jemand tippt
   if (S.editId || $('std').value || $('tat').value.trim() || $('notiz').value.trim()) return false;   // Eintrag halb ausgefüllt
@@ -3141,6 +3815,7 @@ $('updForce').onclick = async () => {
   if (!S.isSuper || await ask('Alle gerade offenen WexStunden-Apps jetzt neu laden lassen? Wer gerade etwas eingibt, wird erst danach neu geladen.', ['Update erzwingen', 'Abbrechen']) !== 0) return;
   myForce = Date.now();
   fire(F.setDoc(F.doc(db, 'config', 'stdapp'), { force: myForce, by: myName().slice(0, 40), v: APP_VERSION }, { merge: true }), 'Update erzwingen');
+  logAct('einstellung', 'erzwingt ein Update aller offenen Apps');
   toast('Update angestoßen – die anderen offenen Apps laden in den nächsten Sekunden neu.');
 };
 if ('serviceWorker' in navigator) {
