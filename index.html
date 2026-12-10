@@ -551,7 +551,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.1';
+const APP_VERSION = '1.23.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3271,7 +3271,7 @@ function renderLog() {
    Jedes Handy trägt seine Kennung in stdPushTokens/{Nutzer-ID} ein (getrennt von der Strichliste, eigener Service Worker).
    Gesendet wird vom Server-Teil (functions/stundentracker.js im Strichliste-Repo). */
 var PUSH_VAPID = 'BFqUNbJQCfukqVMHkv-oUEIZM9eJTLNxw6nBfjCZlA1PvU0gT9z2OOXucGPe2qr4JiPPPUA9Qtcz8UplqJaqefg';
-var PT_KEY = 'wexstunden_pushtok', pushStarted = '', pushChk = null;
+var PT_KEY = 'wexstunden_pushtok', pushStarted = '', pushChk = null, pushHealed = false; // Selbstheilung höchstens einmal je App-Start
 const pushKey = tok => String(tok).slice(-16).replace(/[^A-Za-z0-9_-]/g, '_');
 const pushSupported = () => 'Notification' in window && !!navigator.serviceWorker && 'PushManager' in window;
 function pushOn() { return !!(S.user && pushSupported() && Notification.permission === 'granted' && (LS.get(PT_KEY) || '').startsWith(S.user.uid + ':')); }
@@ -3284,8 +3284,8 @@ async function pushRegister(force) {
     const tok = await mm.getToken(mm.getMessaging(F.getApp()), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg });
     if (!tok) return false;
     const mark = S.user.uid + ':' + tok;
-    if (!force && LS.get(PT_KEY) === mark) return true;
     const ref = F.doc(db, 'stdPushTokens', S.user.uid), snap = await F.getDoc(ref);
+    if (!force && LS.get(PT_KEY) === mark && snap.exists() && (snap.data().tokens || []).includes(tok)) return true;
     const old = snap.exists() && Array.isArray(snap.data().tokens) ? snap.data().tokens : [];
     await F.setDoc(ref, { tokens: [tok].concat(old.filter(x => x !== tok)).slice(0, 8), t: Date.now() });
     LS.set(PT_KEY, mark);
@@ -3309,7 +3309,7 @@ if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message',
 var goParam = (() => { try { return new URLSearchParams(location.search).get('go') || ''; } catch (e) { return ''; } })();
 // Status-Block „🔔 Benachrichtigungen“ in „Mein Konto“
 async function pushCheck() {
-  const r = pushChk = { busy: true, rows: [], ok: null, perm: null, t: Date.now() }, rows = r.rows;
+  const r = pushChk = { busy: true, rows: [], ok: false, perm: null, t: Date.now() }, rows = r.rows;
   try {
     if (!pushSupported()) { rows.push([false, /iPhone|iPad|iPod/.test(navigator.userAgent) && !(window.navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? 'Auf dem iPhone geht Push nur, wenn die App zum Home-Bildschirm hinzugefügt und von dort gestartet wurde.' : 'Dieser Browser unterstützt keine Push-Nachrichten.']); return; }
     r.perm = Notification.permission;
@@ -3323,21 +3323,24 @@ async function pushCheck() {
       if (!(await mm.isSupported())) { rows.push([false, 'Dieser Browser unterstützt keine Push-Nachrichten.']); return; }
       const reg = await lim(navigator.serviceWorker.ready, 8000);
       tok = await lim(mm.getToken(mm.getMessaging(F.getApp()), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg }), 10000);
-    } catch (e) { rows.push([null, 'Die Kennung dieses Handys konnte nicht geholt werden (' + String(e && e.code || e && e.message || e).slice(0, 80) + '). Mit Netz noch einmal prüfen.']); return; }
+    } catch (e) { rows.push([null, 'Die Kennung dieses Handys konnte nicht geholt werden (' + String(e && e.code || e && e.message || e).slice(0, 80) + '). Mit Netz noch einmal prüfen.']); r.ok = null; return; }
     if (!tok) { rows.push([false, 'Dieses Handy hat noch keine Push-Kennung – tippe auf „Aktivieren“.']); return; }
     let reg2 = null;
-    try { const snap = await F.getDoc(F.doc(db, 'stdPushTokens', S.user.uid)); reg2 = snap.exists() && Array.isArray(snap.data().tokens) && snap.data().tokens.includes(tok); } catch (e) { reg2 = null; }
+    const inList = async () => { try { const snap = await F.getDoc(F.doc(db, 'stdPushTokens', S.user.uid)); return snap.exists() && Array.isArray(snap.data().tokens) && snap.data().tokens.includes(tok); } catch (e) { return null; } };
+    reg2 = await inList();
+    // Kennung fehlt auf dem Server (z. B. nach einer Bereinigung): dieses Handy meldet sich still selbst wieder an
+    if (reg2 === false && !pushHealed) { pushHealed = true; if (await pushRegister(true)) reg2 = await inList(); }
     if (reg2 === true) { rows.push([true, 'Dieses Handy ist für Push angemeldet.']); r.ok = true; }
     else if (reg2 === false) rows.push([false, 'Dieses Handy ist noch nicht angemeldet – tippe auf „Aktivieren“.']);
-    else rows.push([null, 'Die Anmeldung konnte nicht geprüft werden (kein Netz oder Regeln noch nicht veröffentlicht).']);
-  } catch (e) { rows.push([null, 'Prüfung nicht möglich.']); }
+    else { rows.push([null, 'Die Anmeldung konnte nicht geprüft werden (kein Netz oder Regeln noch nicht veröffentlicht).']); r.ok = null; }
+  } catch (e) { rows.push([null, 'Prüfung nicht möglich.']); r.ok = null; }
   finally { r.busy = false; r.t = Date.now(); if (pushChk === r) pushBoxFill(); }
 }
 const pushMin = () => LS.get('wexstunden_pushmin') === '1';
 function pushBoxFill() {
   const box = $('pushChk'); if (!box) return;
   const c = pushChk, min = pushMin();
-  const st = !c || c.busy ? '' : c.ok === true ? ' <span class="tag ok">aktiv</span>' : ' <span class="tag warn">nicht aktiv</span>';
+  const st = !c || c.busy ? '' : c.ok === true ? ' <span class="tag ok">aktiv</span>' : c.ok === false ? ' <span class="tag warn">nicht aktiv</span>' : '';
   let h = '<button type="button" class="pushhd" data-pa="min" aria-expanded="' + (!min) + '"><b>🔔 Benachrichtigungen</b>' + st + '<span aria-hidden="true">' + (min ? '▸' : '▾') + '</span></button>';
   if (!min) {
     if (!c || c.busy) h += '<small class="mut">Wird geprüft …</small>';
@@ -3787,6 +3790,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.2', ['Benachrichtigungen: Fehlt die Kennung des Handys auf dem Server, meldet sich das Handy beim Start und bei „Neu prüfen“ selbst wieder an. Kann der Status nicht geprüft werden (kein Netz), steht dort nicht mehr fälschlich „nicht aktiv“']],
   ['1.23.1', ['Nach einem Update keine Meldung mehr – nur „neu“ an der Versionsnummer unten, bis man den Versionsverlauf geöffnet hat']],
   ['1.23.0', ['Backup wie in der Strichliste: Datei speichern, auf dem Server sichern, einspielen mit Auswahl', 'Automatisches Server-Backup jede Nacht und nach jeder Einsatz-Abrechnung (Firebase Storage)', 'Erinnerung an den Super-Admin, wenn das letzte Backup zu lange her ist – in der App und per Push']],
   ['1.22.2', ['Die Versionsnummer unten sehen immer alle; einstellbar ist nur, ob Mitglieder den Versionsverlauf öffnen können']],
