@@ -551,7 +551,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.2';
+const APP_VERSION = '1.23.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -624,7 +624,7 @@ const GATE = {
   blocked: ['Konto gesperrt', 'Dein Konto ist gesperrt. Bitte melde dich beim Vorstand.'],
   stdblocked: ['Gesperrt', 'Dein Konto ist für den Stundentracker gesperrt. Bitte melde dich beim Vorstand.'],
   pending: ['Warten auf Freischaltung', 'Dein Konto ist angelegt und wartet auf die Freischaltung. Bitte melde dich beim Vorstand.'],
-  nostd: ['Noch nicht freigegeben', 'Dein Konto ist für den Stundentracker noch nicht freigegeben. Bitte melde dich beim Super-Admin.']
+  nostd: ['Noch nicht freigegeben', 'Dein Konto ist für den Stundentracker noch nicht freigegeben. Bitte melde dich beim technischen Admin.']
 };
 
 function fire(p, what) {
@@ -675,7 +675,7 @@ function askText(msg, val) {
 const PRIVACY = 'Datenschutzhinweis (Platzhalter – bitte vom Verein prüfen und anpassen)\n\n'
   + 'Gespeichert werden: Name, E-Mail-Adresse, Zeitpunkt der Zustimmung sowie deine Arbeitsstunden (Datum, Tätigkeit, Stunden, Notiz).\n\n'
   + 'Wer sieht was: Du siehst deine eigenen Einträge. Der Vorstand, die Stunden-Admins und der Super-Admin sehen die Einträge aller Mitglieder. Admins können dir Erinnerungen und Rechnungen über nicht geleistete Pflichtstunden schicken; diese siehst nur du und die Admins bzw. der Vorstand.\n\n'
-  + 'Wo: Die Daten liegen bei Google Firebase (Authentication und Firestore). Zum Löschen deiner Daten wende dich an den Super-Admin.';
+  + 'Wo: Die Daten liegen bei Google Firebase (Authentication und Firestore). Zum Löschen deiner Daten wende dich an den technischen Admin.';
 
 /* ---------- Firebase ---------- */
 async function initFirebase() {
@@ -843,7 +843,7 @@ function render() {
   $('err').hidden = !S.dbError; $('err').textContent = S.dbError;
   $('sum').hidden = !ok;
   if (GATE[a]) {
-    $('gTitle').textContent = GATE[a][0]; $('gText').textContent = GATE[a][1].replace(/beim Vorstand|beim Super-Admin/, () => S.contact && S.contact.name ? 'bei ' + S.contact.name : 'beim Vorstand');
+    $('gTitle').textContent = GATE[a][0]; $('gText').textContent = GATE[a][1].replace(/beim Vorstand|beim technischen Admin|beim Super-Admin/, () => S.contact && S.contact.name ? 'bei ' + S.contact.name : 'beim Vorstand');
     $('gContact').replaceChildren(contactEl());
     $('gProfile').hidden = a !== 'noprofile';
   }
@@ -904,14 +904,14 @@ function contactEl() {
   if (tel) { const a = el('a', 'btn sec', '📞 Anrufen: ' + tel); a.href = 'tel:' + tel.replace(/[^\d+]/g, ''); f.append(a); }
   return f;
 }
-const superName = () => { const c = (S.contacts || []).find(x => x.role === 'super'); return c && c.name ? c.name + ' (Super-Admin)' : 'Super-Admin'; };
+const superName = () => { const c = (S.contacts || []).find(x => x.role === 'super'); return c && c.name ? c.name + ' (technischer Admin)' : 'technischer Admin'; };
 const MSG_LABEL = { msg: '💬 Nachricht', bug: '🐞 Fehler', idea: '💡 Idee' };
 const msgSeen = () => { try { return +localStorage.getItem('wexstunden_msgseen_' + S.user.uid) || 0; } catch (e) { return 0; } };
 const unreadReplies = () => S.myMsgs.concat(S.myStdMsgs).filter(m => m.replyAt && m.replyAt > msgSeen()).length;
 const tsMsg = ms => new Date(ms).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 function renderMsgs() {
   const c = S.contact || {};
-  $('msgIntro').textContent = (c.name ? 'Ansprechpartner: ' + c.name + '. ' : '') + 'Schreib dem Super-Admin oder einem Stunden-Admin – die Antwort kommt hier in der App.';
+  $('msgIntro').textContent = (c.name ? 'Ansprechpartner: ' + c.name + '. ' : '') + 'Schreib dem technischen Admin oder einem Stunden-Admin – die Antwort kommt hier in der App.';
   $('msgContact').replaceChildren(contactEl());
   const sel = $('msgTo'), cur = sel.value;
   if (document.activeElement !== sel) {
@@ -3668,11 +3668,11 @@ function privacyHTML() {
       '<b>Vorstand, Stunden-Admins, Super-Admin:</b> die Stunden aller Mitglieder; Planer zusätzlich die Meldungen zu Einsätzen.',
       '<b>Andere Mitglieder:</b> keine Stunden. Je nach Einsatz höchstens Name und Profilbild bei der Schichteinteilung.']) +
     '<h3>Wo liegen die Daten?</h3>' + li(['<b>Google Firebase</b> (Datenbank, Anmeldung, Push).', '<b>GitHub Pages</b> stellt die App bereit; dabei wird wie bei jeder Webseite deine IP-Adresse verarbeitet.', 'Die Anbieter sitzen teils in den USA, daher können Daten dorthin übertragen werden.']) +
-    '<h3>Deine Rechte</h3><p>Du kannst Auskunft, Berichtigung und Löschung deiner Daten verlangen und freiwilligen Angaben widersprechen. Wende dich dazu an ' + esc(superName() === 'Super-Admin' ? 'den Super-Admin' : superName()) + ' oder nutze die Knöpfe unten.</p>' +
+    '<h3>Deine Rechte</h3><p>Du kannst Auskunft, Berichtigung und Löschung deiner Daten verlangen und freiwilligen Angaben widersprechen. Wende dich dazu an ' + esc(superName() === 'technischer Admin' ? 'den technischen Admin' : superName()) + ' oder nutze die Knöpfe unten.</p>' +
     (S.privacy && S.privacy.extra ? '<p>' + esc(S.privacy.extra).replace(/\n/g, '<br>') + '</p>' : '');
   if (S.user && access() === 'ok') {
     h += '<h3>Meine Daten</h3><button type="button" class="btn sec" data-ds="dl">⬇️ Meine Daten herunterladen (JSON)</button>';
-    h += '<h3>Konto löschen</h3>' + (me.delreq ? '<p class="bnote">Du hast am ' + new Date(me.delreq).toLocaleDateString('de-DE') + ' die Löschung beantragt. ' + esc(superName() === 'Super-Admin' ? 'Der Super-Admin' : superName()) + ' kümmert sich darum.</p>'
+    h += '<h3>Konto löschen</h3>' + (me.delreq ? '<p class="bnote">Du hast am ' + new Date(me.delreq).toLocaleDateString('de-DE') + ' die Löschung beantragt. ' + esc(superName() === 'technischer Admin' ? 'Der technische Admin' : superName()) + ' kümmert sich darum.</p>'
       : '<p>Damit beantragst du die Löschung deines Kontos – es gilt für WexStunden und die Getränke-Strichliste.</p><button type="button" class="btn sec dng" data-ds="del">Löschung meines Kontos beantragen</button>');
     if (me.dsgvo) h += '<p class="mut" style="font-size:.8rem">Zugestimmt am ' + new Date(me.dsgvo).toLocaleDateString('de-DE') + '.</p>';
   }
@@ -3688,7 +3688,7 @@ $('ovlB').addEventListener('click', async e => {
   if (b.dataset.hp === 'push') { ovlClose(); $('acct').hidden = false; $('bellPanel').hidden = true; renderAcct(); LS.set('wexstunden_pushmin', '0'); renderPushBox(); $('pushChk').scrollIntoView({ block: 'center' }); return; }
   if (b.dataset.ds === 'dl') { myDataDownload(); return; }
   if (b.dataset.ds === 'del') {
-    if (await ask('Löschung deines Kontos beantragen? Das gilt für WexStunden und die Getränke-Strichliste. ' + (superName() === 'Super-Admin' ? 'Der Super-Admin' : superName()) + ' meldet sich bzw. löscht das Konto.', ['Beantragen', 'Abbrechen']) !== 0) return;
+    if (await ask('Löschung deines Kontos beantragen? Das gilt für WexStunden und die Getränke-Strichliste. ' + (superName() === 'technischer Admin' ? 'Der technische Admin' : superName()) + ' meldet sich bzw. löscht das Konto.', ['Beantragen', 'Abbrechen']) !== 0) return;
     const t = Date.now();
     fire(F.updateDoc(F.doc(db, 'users', S.user.uid), { delreq: t }), 'Löschung beantragen');
     S.meDoc = Object.assign({}, S.meDoc, { delreq: t }); logAct('konto', 'beantragt die Löschung des eigenen Kontos');
@@ -3790,6 +3790,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.3', ['Kontakt & Feedback und Hinweise: statt „Super-Admin“ steht jetzt „technischer Admin“']],
   ['1.23.2', ['Benachrichtigungen: Fehlt die Kennung des Handys auf dem Server, meldet sich das Handy beim Start und bei „Neu prüfen“ selbst wieder an. Kann der Status nicht geprüft werden (kein Netz), steht dort nicht mehr fälschlich „nicht aktiv“']],
   ['1.23.1', ['Nach einem Update keine Meldung mehr – nur „neu“ an der Versionsnummer unten, bis man den Versionsverlauf geöffnet hat']],
   ['1.23.0', ['Backup wie in der Strichliste: Datei speichern, auf dem Server sichern, einspielen mit Auswahl', 'Automatisches Server-Backup jede Nacht und nach jeder Einsatz-Abrechnung (Firebase Storage)', 'Erinnerung an den Super-Admin, wenn das letzte Backup zu lange her ist – in der App und per Push']],
