@@ -215,6 +215,8 @@ body{padding:0 14px calc(30px + env(safe-area-inset-bottom,0px));font-family:"Av
 .hlp ul{padding-left:20px;margin:4px 0}.hlp li{margin:3px 0}.hlp p{margin:6px 0}
 .hlp .hrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.hlp .hrow .btn{width:auto;flex:1 1 auto;margin:0;min-height:40px;font-size:.88rem}
 .hlp .demo{border-left:4px solid var(--pet);background:var(--wy2);padding:8px 12px;border-radius:0 8px 8px 0;margin:10px 0}
+.hrow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.hrow .btn{width:auto;flex:1 1 auto;margin:0;min-height:42px;font-size:.9rem}
+.bkdanger{border:2px solid var(--pen);border-radius:12px;padding:10px 12px;margin-top:14px}.bkdanger>b{color:var(--pen)}
 /* 1.21.0 */
 .vbtns{display:flex;gap:6px}.ver{cursor:pointer;text-decoration:underline dotted}
 .bell.dnd{opacity:.85}.bell.snz{border-style:dashed}
@@ -484,6 +486,16 @@ body{padding:0 14px calc(30px + env(safe-area-inset-bottom,0px));font-family:"Av
         <button class="btn" id="alSave" disabled>Speichern</button>
         <button class="btn sec" id="alReset" hidden>Änderungen verwerfen</button>
       </div>
+      <div class="card" id="bkCard" hidden>
+        <h2>💾 Backup</h2>
+        <p class="bnote" id="bkDue" hidden><b>Zeit für ein Backup.</b></p>
+        <small id="bkLast"></small>
+        <small class="mut" style="display:block;margin-top:6px">Enthält Arbeitsstunden, Einstellungen, Soll, Erinnerungen, Rechnungen, Einsätze mit Meldungen, Nachrichten, Protokoll und Personen. Der Server sichert außerdem jede Nacht und nach jeder Einsatz-Abrechnung automatisch in den Firebase Storage (die letzten 30 je Art bleiben; ansehen und herunterladen in WexSuperAdmin unter „Backups“). Die Datei enthält persönliche Daten – sicher aufbewahren.</small>
+        <div class="hrow"><button type="button" class="btn sec" id="bkSave">Backup speichern</button><button type="button" class="btn sec" id="bkSrv">Backup auf Server sichern</button></div>
+        <label for="bkEvery">Erinnern, wenn das letzte Backup länger her ist als … Tage (0 = nie)</label><input id="bkEvery" inputmode="numeric" style="max-width:110px">
+        <div class="bkdanger"><b>⚠️ Vorsicht – kann nicht rückgängig gemacht werden</b><button type="button" class="btn sec" id="bkImp">Backup einspielen</button></div>
+        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+      </div>
       <div class="card danger" id="delCard" hidden>
         <h2>Daten löschen</h2>
         <small class="mut">Nur für den Super-Admin. Vorher wird dein Passwort abgefragt und automatisch ein Backup (JSON) heruntergeladen. Einsätze werden nach ihrem Datum dem Jahr zugeordnet. Konten und alle Daten der Getränke-Strichliste bleiben unberührt.</small>
@@ -539,7 +551,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.22.2';
+const APP_VERSION = '1.23.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -744,7 +756,7 @@ function syncRows() {
     if (v === myForce) { forceSeen = v; return; }   // selbst angestoßen: diese App nicht neu laden
     if (v > forceSeen) { forceSeen = v; toast('Neue Version wird geladen …'); const go = () => wantReload(); if (swReg) swReg.update().catch(() => {}).finally(() => setTimeout(go, 1500)); else go(); }
   }, quiet('App-Update'));
-  startXL();
+  startXL(); if (S.isSuper) bkListen();
   S.contacts = null;
   unsub.contacts = F.onSnapshot(F.doc(db, 'stdcfg', 'contacts'), snap => { S.contacts = (snap.exists() && snap.data().list) || []; syncContacts(); render(); }, quiet('Kontakte'));
 }
@@ -1339,7 +1351,7 @@ function renderAdm() {
   $('admOk').hidden = admTab !== 'ok'; $('admPf').hidden = admTab !== 'pf'; $('admMg').hidden = admTab !== 'mg'; $('admCfg').hidden = admTab !== 'cfg'; $('admMsg').hidden = admTab !== 'msg'; $('admLog').hidden = admTab !== 'log';
   if (admTab === 'msg') { renderInbox(); return; }
   if (admTab === 'log') { renderLog(); return; }
-  if (admTab === 'cfg') { renderAlEdit(); renderFeat(); renderWeekly(); }
+  if (admTab === 'cfg') { renderAlEdit(); renderFeat(); renderWeekly(); renderBk(); }
   if (admTab === 'ok') renderOk(); else if (admTab === 'pf') renderPf(); else if (admTab === 'mg') renderMembers(); else { fillCfgForm(); renderDel(); }
 }
 function renderMembers() {
@@ -1518,6 +1530,7 @@ function bellItems() {
   }
   // Nachricht an alle (ungelesen) und für den Super-Admin Löschanträge
   bcActive().filter(b => !bcRead[b.id] && b.by !== uid).forEach(b => add('bc:' + b.id, '📣', (b.title || 'Nachricht') + ' von ' + (b.byName || '?'), 'bc'));
+  if (S.isSuper && bkCfgDoc !== null && bkDue()) add('bk:' + todayISO(), '💾', 'Zeit für ein Backup – letztes: ' + bkAgo(), 'adm:cfg');
   if (S.isSuper) S.users.filter(u => u.delreq && !u.deleted).forEach(u => add('del:' + u.id + ':' + u.delreq, '🗑', 'Löschantrag: ' + (u.name || '?') + ' – erledigen in WexSuperAdmin', 'adm:mg'));
   const gone = bellGone();
   return out.filter(i => !gone.has(i.key));
@@ -3774,6 +3787,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.0', ['Backup wie in der Strichliste: Datei speichern, auf dem Server sichern, einspielen mit Auswahl', 'Automatisches Server-Backup jede Nacht und nach jeder Einsatz-Abrechnung (Firebase Storage)', 'Erinnerung an den Super-Admin, wenn das letzte Backup zu lange her ist – in der App und per Push']],
   ['1.22.2', ['Die Versionsnummer unten sehen immer alle; einstellbar ist nur, ob Mitglieder den Versionsverlauf öffnen können']],
   ['1.22.1', ['Push-Nachrichten zeigen oben in der Statusleiste das Stunden-Tracker-Logo statt eines weißen Quadrats']],
   ['1.22.0', ['Aussehen wie die Getränke-Strichliste: dunkle Kopfleiste mit Wespenstreifen, Hilfe „?“, Hell/Dunkel und online/offline oben', 'Hilfe aufgebaut wie in der Strichliste', 'Unten: Kontakt & Feedback, Version mit Versionsverlauf und Datenschutz', 'Super-Admin: einstellbar, ob Mitglieder den Versionsverlauf sehen']],
@@ -3846,6 +3860,129 @@ function whatsNew() {
   const e = CHANGELOG.find(v => v[0] === APP_VERSION); if (!e) return;
   setTimeout(() => toast('🆕 Neu in v' + APP_VERSION + ': ' + e[1].length + ' Verbesserungen – unten auf die Versionsnummer tippen.'), 1500);
 }
+
+/* ---------- Backup wie in der Strichliste (ab 1.23.0, nur Super-Admin) ----------
+   Backup speichern: alles aus WexStunden als Datei (Format v4 wie die Strichliste). Backup auf Server sichern: stdServerBackup
+   legt die Datei im Firebase Storage ab (backups/wexstunden-manuell-…). Der Server sichert außerdem jede Nacht und nach jeder
+   Einsatz-Abrechnung. Erinnerung, wenn das letzte Backup älter als „every“ Tage ist (config/stdbackup). */
+const BK_COLS = [['stunden', 'Arbeitsstunden'], ['stdcfg', 'Einstellungen und Kontakte'], ['stdsoll', 'Individuelles Soll'], ['stdrem', 'Erinnerungen'], ['stdinv', 'Rechnungen (Pflichtstunden)'],
+  ['einsaetze', 'Einsätze'], ['einsatzBoard', 'Einsatz-Übersichten'], ['einsatzMeld', 'Einsatz-Meldungen'], ['stdmsgs', 'Nachrichten an Stunden-Admins'], ['stdbc', 'Nachrichten an alle'],
+  ['stdbcread', 'Lesebestätigungen'], ['stdlog', 'Protokoll'], ['config', 'App-Schalter (Einsätze, Version, Wochenübersicht)'], ['users', 'Personen (gemeinsam mit der Strichliste)']];
+const BK_OFF = ['users', 'stdlog'];   // beim Einspielen standardmäßig aus
+const BK_HINT = { users: 'gilt auch für die Strichliste und WexSuperAdmin – überschreibt Rollen und Sperren mit dem alten Stand', stdlog: 'wird nur ergänzt, nie überschrieben' };
+var bkCfgDoc = null;
+const bkCfg = () => Object.assign({ every: 30, t: 0 }, bkCfgDoc || {});
+const bkDue = () => { const c = bkCfg(); return c.every > 0 && Date.now() - (c.t || 0) > c.every * 864e5; };
+function bkAgo() { const c = bkCfg(); if (!c.t) return 'noch nie'; const d = Math.floor((Date.now() - c.t) / 864e5); return new Date(c.t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (d === 0 ? ' (heute)' : d === 1 ? ' (gestern)' : ' (vor ' + d + ' Tagen)'); }
+function bkListen() {
+  if (!S.isSuper || unsub.stdbk) return;
+  unsub.stdbk = F.onSnapshot(F.doc(db, 'config', 'stdbackup'), snap => {
+    bkCfgDoc = snap.exists() ? snap.data() : null; render();
+    const k = 'wexstunden_bkremind_' + todayISO(); if (bkDue() && !LS.get(k)) { LS.set(k, '1'); toast('Letztes Backup: ' + bkAgo() + ' – bitte sichern (Verwaltung → Einstellungen)'); }
+  }, err => console.warn('stdbackup', err));
+}
+DATA_L.push('stdbk');
+const bkOut = v => v && typeof v === 'object' ? (typeof v.toMillis === 'function' ? { __ts: v.toMillis() } : Array.isArray(v) ? v.map(bkOut) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, bkOut(x)]))) : v;
+const bkIn = v => v && typeof v === 'object' ? (Array.isArray(v) ? v.map(bkIn) : Object.keys(v).length === 1 && typeof v.__ts === 'number' ? F.Timestamp.fromMillis(v.__ts) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, bkIn(x)]))) : v;
+async function makeBackup() {
+  const out = { v: 4, kind: 'wexstunden', app: APP_VERSION, exported: new Date().toISOString(), by: myName(), data: {}, skipped: [] };
+  for (const [c, label] of BK_COLS) {
+    try {
+      const snap = await F.getDocs(F.collection(db, c)); out.data[c] = {};
+      snap.docs.forEach(d => { if (c !== 'config' || d.id.startsWith('std')) out.data[c][d.id] = bkOut(d.data()); });
+    } catch (err) { if (err && err.code === 'permission-denied') out.skipped.push(label + ' (keine Berechtigung)'); else throw err; }
+  }
+  const n = Object.keys(out.data.stunden || {}).length;
+  const ok = download('wexstunden-backup-' + todayISO() + '-' + new Date().toTimeString().slice(0, 5).replace(':', '') + '.json', JSON.stringify(out), 'application/json');
+  if (!ok) return;
+  bkCfgDoc = Object.assign({}, bkCfg(), { t: Date.now(), by: S.user.uid, byName: myName().slice(0, 40), n, full: !out.skipped.length });
+  fire(F.setDoc(F.doc(db, 'config', 'stdbackup'), bkCfgDoc), 'Backup merken');
+  logAct('einstellung', 'speichert ein Backup (' + n + ' Stunden-Einträge' + (out.skipped.length ? '; ohne ' + out.skipped.join(', ') : '') + ')');
+  toast('Backup gespeichert: ' + n + ' Stunden-Einträge' + (out.skipped.length ? ' – ohne ' + out.skipped.join(', ') : ''));
+}
+async function srvBackup() {
+  try {
+    const tok = await auth.currentUser.getIdToken();
+    const r = await fetch('https://europe-west3-' + firebaseConfig.projectId + '.cloudfunctions.net/stdServerBackup', { method: 'POST', headers: { Authorization: 'Bearer ' + tok } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || ('Fehler ' + r.status));
+    logAct('einstellung', 'sichert ein Backup auf dem Server (' + j.file + ')');
+    toast('Auf dem Server gesichert ✓');
+  } catch (e) { console.warn('stdServerBackup', e); toast('Server-Backup fehlgeschlagen: ' + (e.message || e)); }
+}
+// ältere Vollbackups (Daten löschen / „Vollständiges Backup“ bis 1.22) ins neue Format umwandeln
+function bkNormalize(d) {
+  if (d && d.v === 4 && d.data && typeof d.data === 'object') return d;
+  if (d && d.typ === 'vollbackup') {
+    const data = {}; ['stunden', 'stdrem', 'stdinv', 'stdsoll', 'stdcfg', 'einsaetze', 'einsatzMeld', 'einsatzBoard'].forEach(c => { if (Array.isArray(d[c])) { data[c] = {}; d[c].forEach(x => { const o = Object.assign({}, x), id = o.id; delete o.id; if (id) data[c][id] = o; }); } });
+    return { v: 4, kind: 'wexstunden', app: 'vollbackup', exported: d.exportiert, by: '', data };
+  }
+  return null;
+}
+function bkPick(d) {
+  return new Promise(res => {
+    const C = BK_COLS.filter(([c]) => d.data[c] && Object.keys(d.data[c]).length);
+    const when = d.exported ? new Date(d.exported).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '?';
+    ovl('📥 Backup einspielen', '<div class="hlp"><p class="mut" style="font-size:.85rem">Backup vom ' + esc(when) + (d.by ? ' (' + esc(d.by) + ')' : '') + (d.app ? ' · ' + esc(d.app) : '') + '. Was soll eingespielt werden?</div>' +
+      '<div class="bbtns"><button type="button" class="chipb" data-bkall="1">Alles</button><button type="button" class="chipb" data-bkall="0">Nichts</button></div>' +
+      C.map(([c, l]) => '<label class="chk"><input type="checkbox" data-bkc="' + c + '"' + (BK_OFF.includes(c) ? '' : ' checked') + '><span><b>' + esc(l) + '</b> <small class="mut">(' + Object.keys(d.data[c]).length + ')</small>' + (BK_HINT[c] ? '<br><small class="mut">' + esc(BK_HINT[c]) + '</small>' : '') + '</span></label>').join('') +
+      '<h3 class="bh3">Wenn es einen Eintrag schon gibt</h3><label class="chk"><input type="radio" name="bkMode" value="over" checked><span>mit dem Stand aus dem Backup überschreiben</span></label><label class="chk"><input type="radio" name="bkMode" value="add"><span>behalten – nur fehlende Einträge ergänzen</span></label>' +
+      '<p class="mut" style="font-size:.8rem">Was nicht im Backup steht, bleibt immer erhalten.</p><button type="button" class="btn" data-bkgo>Einspielen</button><button type="button" class="btn sec" data-bkno>Abbrechen</button>');
+    const box = $('ovlB');
+    const done = v => { box.removeEventListener('click', on); obs.disconnect(); if (v) ovlClose(); res(v || null); };
+    const on = async e => {
+      const a = e.target.closest('[data-bkall]'); if (a) { box.querySelectorAll('[data-bkc]').forEach(x => { x.checked = a.dataset.bkall === '1'; }); return; }
+      if (e.target.closest('[data-bkno]')) { ovlClose(); return; }
+      if (!e.target.closest('[data-bkgo]')) return;
+      const cols = [...box.querySelectorAll('[data-bkc]:checked')].map(x => x.dataset.bkc);
+      if (!cols.length) { toast('Bitte mindestens einen Bereich wählen.'); return; }
+      const mode = (box.querySelector('[name=bkMode]:checked') || {}).value || 'over';
+      if (cols.includes('users') && mode === 'over' && await ask('Personen überschreiben? Rollen, Freigaben und Sperren werden auf den Stand des Backups gesetzt – auch für die Strichliste und WexSuperAdmin.', ['Ja, überschreiben', 'Abbrechen']) !== 0) return;
+      done({ cols, mode });
+    };
+    box.addEventListener('click', on);
+    const obs = new MutationObserver(() => { if ($('ovl').hidden) done(null); }); obs.observe($('ovl'), { attributes: true, attributeFilter: ['hidden'] });
+  });
+}
+async function restoreBackup(raw) {
+  const d = bkNormalize(raw);
+  if (!d || (d.kind && d.kind !== 'wexstunden')) { toast(raw && raw.v === 4 ? 'Das ist ein Backup der Strichliste – bitte dort einspielen.' : 'Die Datei ist kein Backup von WexStunden.'); return; }
+  const sel = await bkPick(d); if (!sel) return;
+  const { cols, mode } = sel, ops = [], have = {};
+  try {
+    for (const c of cols) if (c === 'stdlog' || mode === 'add') have[c] = new Set((await F.getDocs(F.collection(db, c))).docs.map(x => x.id));
+  } catch (e) { toast('Vorhandene Daten konnten nicht gelesen werden – es wurde nichts eingespielt.'); return; }
+  cols.forEach(c => { const m = d.data[c] || {}; Object.keys(m).forEach(id => { if ((c === 'config' && (id === 'stdbackup' || !id.startsWith('std'))) || (have[c] && have[c].has(id))) return; ops.push({ ref: F.doc(db, c, id), data: bkIn(m[id]) }); }); });
+  if (!ops.length) { toast('Nichts einzuspielen – alles schon vorhanden.'); return; }
+  try {
+    toast('Spiele ' + ops.length + ' Einträge ein …');
+    for (let i = 0; i < ops.length; i += 400) { const b = F.writeBatch(db); ops.slice(i, i + 400).forEach(o => b.set(o.ref, o.data)); await b.commit(); }
+    const lbl = BK_COLS.filter(([c]) => cols.includes(c)).map(([, l]) => l).join(', ');
+    toast('Fertig: ' + ops.length + ' Einträge eingespielt.'); logAct('einstellung', 'spielt das Backup vom ' + String(d.exported || '?').slice(0, 10) + ' ein: ' + lbl + (mode === 'add' ? ' (nur fehlende)' : '') + ' – ' + ops.length + ' Einträge');
+    S.rowsAll = false;
+  } catch (err) { console.error(err); toast('Einspielen fehlgeschlagen: ' + (err.code === 'permission-denied' ? 'Keine Berechtigung – sind die aktuellen Firestore-Regeln veröffentlicht? Ein Teil wurde evtl. schon eingespielt.' : (err.code || err.message))); }
+}
+function renderBk() {
+  const c = $('bkCard'); c.hidden = !S.isSuper; if (c.hidden) return;
+  bkListen();
+  const k = bkCfg(), ae = document.activeElement;
+  $('bkLast').innerHTML = '<b>Letztes Backup:</b> ' + esc(bkAgo()) + (k.byName ? ' · ' + esc(k.byName) : '') + (k.n != null ? ' · ' + k.n + ' Stunden-Einträge' : '');
+  $('bkDue').hidden = !bkDue();
+  if (!(ae && ae.id === 'bkEvery')) $('bkEvery').value = k.every || 0;
+}
+$('bkSave').onclick = () => busyBtn($('bkSave'), 'Backup wird erstellt …', async () => { if (!navigator.onLine) { toast('Backup braucht Internet.'); return; } try { await makeBackup(); } catch (e) { console.error(e); toast('Backup fehlgeschlagen – Internet nötig.'); } });
+$('bkSrv').onclick = () => busyBtn($('bkSrv'), 'Sichere auf dem Server …', srvBackup);
+$('bkEvery').onchange = () => {
+  const v = Math.max(0, Math.min(365, parseInt($('bkEvery').value) || 0));
+  bkCfgDoc = Object.assign({}, bkCfg(), { every: v }); fire(F.setDoc(F.doc(db, 'config', 'stdbackup'), bkCfgDoc), 'Backup-Erinnerung');
+  logAct('einstellung', 'Backup-Erinnerung: ' + (v ? 'nach ' + v + ' Tagen' : 'aus')); toast(v ? 'Erinnerung, wenn das letzte Backup älter als ' + v + ' Tage ist.' : 'Backup-Erinnerung aus.');
+};
+$('bkImp').onclick = () => $('bkFile').click();
+$('bkFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !S.isSuper) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (err) { toast('Die Datei ist kein gültiges Backup.'); return; }
+  restoreBackup(d);
+};
 
 /* ---------- Bei jedem Zeichnen ---------- */
 var xStarted = '';
