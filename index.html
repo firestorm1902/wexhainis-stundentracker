@@ -551,7 +551,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.23.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3787,6 +3787,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.1', ['Nach einem Update keine Meldung mehr – nur „neu“ an der Versionsnummer unten, bis man den Versionsverlauf geöffnet hat']],
   ['1.23.0', ['Backup wie in der Strichliste: Datei speichern, auf dem Server sichern, einspielen mit Auswahl', 'Automatisches Server-Backup jede Nacht und nach jeder Einsatz-Abrechnung (Firebase Storage)', 'Erinnerung an den Super-Admin, wenn das letzte Backup zu lange her ist – in der App und per Push']],
   ['1.22.2', ['Die Versionsnummer unten sehen immer alle; einstellbar ist nur, ob Mitglieder den Versionsverlauf öffnen können']],
   ['1.22.1', ['Push-Nachrichten zeigen oben in der Statusleiste das Stunden-Tracker-Logo statt eines weißen Quadrats']],
@@ -3842,24 +3843,24 @@ function changelogHTML() {
 const clSeen = () => LS.get('wexstunden_clseen');
 function renderFoot() {
   const off = 'serviceWorker' in navigator && navigator.serviceWorker.controller ? ' · offline verfügbar' : '';
-  const v = verVisible(), clNew = v && clSeen() !== APP_VERSION && !!clSeen();
+  const v = verVisible(), clNew = clIsNew();
   // Die Versionsnummer sehen alle; antippbar (Versionsverlauf) nur, wenn freigegeben
   $('ver').innerHTML = (v ? '<button type="button" class="linkbtn vl" id="verBtn" title="Versionsverlauf">Version v' + APP_VERSION + (clNew ? ' <b class="nbadge">neu</b>' : '') + '</button>' : 'Version v' + APP_VERSION) + esc(off) + ' · <button type="button" class="linkbtn vl" id="dsLink">Datenschutz</button>';
   $('dsLink').onclick = () => ovl('🔒 Datenschutz', privacyHTML());
-  if ($('verBtn')) $('verBtn').onclick = () => { LS.set('wexstunden_clseen', APP_VERSION); ovl('🆕 Versionsverlauf', changelogHTML()); renderFoot(); };
+  if ($('verBtn')) $('verBtn').onclick = openChangelog;
 }
 $('helpBtn').onclick = () => ovl('So funktioniert der Stunden-Tracker', helpHTML());
 // online / offline oben rechts
 function renderNet() { const n = $('net'), on = navigator.onLine !== false; n.textContent = on ? 'online' : 'offline'; n.classList.toggle('off', !on); }
 window.addEventListener('online', renderNet); window.addEventListener('offline', renderNet); renderNet();
 // Nach einem Update einmal zeigen, was neu ist (nur wenn der Versionsverlauf sichtbar ist)
+// Nach einem Update: keine Meldung, nur „neu“ an der Versionsnummer unten, bis der Versionsverlauf geöffnet wurde
 function whatsNew() {
   const k = 'wexstunden_seenver', seen = LS.get(k);
-  if (seen === APP_VERSION) return; LS.set(k, APP_VERSION);
-  if (!seen || !verVisible()) return;
-  const e = CHANGELOG.find(v => v[0] === APP_VERSION); if (!e) return;
-  setTimeout(() => toast('🆕 Neu in v' + APP_VERSION + ': ' + e[1].length + ' Verbesserungen – unten auf die Versionsnummer tippen.'), 1500);
+  if (seen !== APP_VERSION) { LS.set(k, APP_VERSION); if (seen) LS.set('wexstunden_clnew', APP_VERSION); }   // erster Start: nichts als neu markieren
 }
+const clIsNew = () => verVisible() && LS.get('wexstunden_clnew') === APP_VERSION && clSeen() !== APP_VERSION;
+function openChangelog() { LS.set('wexstunden_clseen', APP_VERSION); ovl('🆕 Versionsverlauf', changelogHTML()); renderFoot(); }
 
 /* ---------- Backup wie in der Strichliste (ab 1.23.0, nur Super-Admin) ----------
    Backup speichern: alles aus WexStunden als Datei (Format v4 wie die Strichliste). Backup auf Server sichern: stdServerBackup
