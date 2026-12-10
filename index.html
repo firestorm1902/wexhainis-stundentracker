@@ -454,9 +454,9 @@ body{padding:0 14px calc(30px + env(safe-area-inset-bottom,0px));font-family:"Av
         <h2>Einsätze (Schichtplanung)</h2>
         <label class="chk"><input type="checkbox" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
         <small class="mut" id="featTxt"></small>
-        <h2 style="margin-top:18px">Version unten</h2>
-        <label class="chk"><input type="checkbox" id="featVer"><span>Version und Versionsverlauf für Mitglieder anzeigen</span></label>
-        <small class="mut">Admins, Vorstand und du sehen sie immer.</small>
+        <h2 style="margin-top:18px">Versionsverlauf</h2>
+        <label class="chk"><input type="checkbox" id="featVer"><span>Versionsverlauf für Mitglieder anzeigen</span></label>
+        <small class="mut">Die Versionsnummer unten sehen alle. Ist der Haken aus, lässt sie sich bei Mitgliedern nicht antippen – kein Verlauf, keine Details. Admins, Vorstand und du sehen den Verlauf immer.</small>
       </div>
       <div class="card" id="ctCard" hidden>
         <h2>Kontakt</h2>
@@ -539,7 +539,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.22.1';
+const APP_VERSION = '1.22.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -2001,8 +2001,8 @@ $('ctSave').onclick = () => {
 };
 $('featVer').onchange = () => {
   const on = $('featVer').checked;
-  fire(F.setDoc(F.doc(db, 'config', 'stdfeat'), { ver: on, t: Date.now(), by: myName().slice(0, 40) }, { merge: true }), 'Version anzeigen'); logAct('einstellung', 'Version unten für Mitglieder ' + (on ? 'sichtbar' : 'ausgeblendet'));
-  toast(on ? 'Mitglieder sehen Version und Versionsverlauf.' : 'Version für Mitglieder ausgeblendet.');
+  fire(F.setDoc(F.doc(db, 'config', 'stdfeat'), { ver: on, t: Date.now(), by: myName().slice(0, 40) }, { merge: true }), 'Version anzeigen'); logAct('einstellung', 'Versionsverlauf für Mitglieder ' + (on ? 'sichtbar' : 'ausgeblendet'));
+  toast(on ? 'Mitglieder sehen den Versionsverlauf.' : 'Versionsverlauf für Mitglieder ausgeblendet – die Versionsnummer bleibt sichtbar.');
 };
 $('featEins').onchange = async () => {
   const on = $('featEins').checked;
@@ -3774,8 +3774,9 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.22.2', ['Die Versionsnummer unten sehen immer alle; einstellbar ist nur, ob Mitglieder den Versionsverlauf öffnen können']],
   ['1.22.1', ['Push-Nachrichten zeigen oben in der Statusleiste das Stunden-Tracker-Logo statt eines weißen Quadrats']],
-  ['1.22.0', ['Aussehen wie die Getränke-Strichliste: dunkle Kopfleiste mit Wespenstreifen, Hilfe „?“, Hell/Dunkel und online/offline oben', 'Hilfe aufgebaut wie in der Strichliste', 'Unten: Kontakt & Feedback, Version mit Versionsverlauf und Datenschutz', 'Super-Admin: einstellbar, ob Mitglieder Version und Versionsverlauf sehen']],
+  ['1.22.0', ['Aussehen wie die Getränke-Strichliste: dunkle Kopfleiste mit Wespenstreifen, Hilfe „?“, Hell/Dunkel und online/offline oben', 'Hilfe aufgebaut wie in der Strichliste', 'Unten: Kontakt & Feedback, Version mit Versionsverlauf und Datenschutz', 'Super-Admin: einstellbar, ob Mitglieder den Versionsverlauf sehen']],
   ['1.21.0', ['Push-Nachrichten auch bei geschlossener App (unter deinem Namen → „Benachrichtigungen“)', 'Glocke: „Später erinnern“, „Nicht stören“ und Verlauf entfernter Meldungen', 'Zahl der offenen Meldungen am App-Symbol', 'Profilbild-Editor mit Ausschnitt, Stickern, Text, Rahmen und Filtern; Profilbilder anderer per Tipp vergrößern', 'Datenschutz: Hinweis, eigene Daten herunterladen, Löschung beantragen', 'Nachricht an alle für Super-Admin und Vorstand mit Lesebestätigung', 'Hilfe „?“ mit Installationsanleitung und Versionsverlauf', 'Mitglieder: Suchfeld', 'Super-Admin: Protokoll aller Änderungen und Wochenübersicht per Push']],
   ['1.20.3', ['Belegungsanzeige je Schicht, Lückenübersicht für Planer, Kurzangabe auf der Einsatzkarte']],
   ['1.20.2', ['Links zu anderen Apps: Anzeige wie in der Strichliste, bearbeitet werden sie nur dort']],
@@ -3818,7 +3819,7 @@ function installHTML() {
     '<h3>iPhone</h3><ol class="steps"><li>Die Seite in <b>Safari</b> öffnen.</li><li>Unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen.</li><li><b>„Zum Home-Bildschirm“</b> wählen und „Hinzufügen“ tippen.</li></ol>' +
     '<h3>Android</h3><ol class="steps"><li>Die Seite in <b>Chrome</b> öffnen.</li><li>Oben rechts <b>⋮</b> tippen.</li><li><b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b> wählen.</li></ol></div>';
 }
-// Versionsverlauf: für den Super-Admin, Admins und Vorstand immer; für Mitglieder einstellbar (config/stdfeat.ver, Standard: sichtbar)
+// Versionsverlauf: für den Super-Admin, Admins und Vorstand immer; für Mitglieder einstellbar (config/stdfeat.ver, Standard: sichtbar). Die Versionsnummer sehen alle.
 const verVisible = () => !!S.user && access() === 'ok' && (S.isSuper || canAll() || !(S.feat && S.feat.ver === false));
 function changelogHTML() {
   return '<div class="hlp"><p class="mut" style="font-size:.85rem">Du nutzt Version ' + APP_VERSION + '.</p>' +
@@ -3828,8 +3829,8 @@ const clSeen = () => LS.get('wexstunden_clseen');
 function renderFoot() {
   const off = 'serviceWorker' in navigator && navigator.serviceWorker.controller ? ' · offline verfügbar' : '';
   const v = verVisible(), clNew = v && clSeen() !== APP_VERSION && !!clSeen();
-  const showVer = v || !S.user || access() !== 'ok';
-  $('ver').innerHTML = (showVer ? (v ? '<button type="button" class="linkbtn vl" id="verBtn" title="Versionsverlauf">Version v' + APP_VERSION + (clNew ? ' <b class="nbadge">neu</b>' : '') + '</button>' : 'Version v' + APP_VERSION) + esc(off) + ' · ' : '') + '<button type="button" class="linkbtn vl" id="dsLink">Datenschutz</button>';
+  // Die Versionsnummer sehen alle; antippbar (Versionsverlauf) nur, wenn freigegeben
+  $('ver').innerHTML = (v ? '<button type="button" class="linkbtn vl" id="verBtn" title="Versionsverlauf">Version v' + APP_VERSION + (clNew ? ' <b class="nbadge">neu</b>' : '') + '</button>' : 'Version v' + APP_VERSION) + esc(off) + ' · <button type="button" class="linkbtn vl" id="dsLink">Datenschutz</button>';
   $('dsLink').onclick = () => ovl('🔒 Datenschutz', privacyHTML());
   if ($('verBtn')) $('verBtn').onclick = () => { LS.set('wexstunden_clseen', APP_VERSION); ovl('🆕 Versionsverlauf', changelogHTML()); renderFoot(); };
 }
