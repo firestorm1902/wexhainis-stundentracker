@@ -551,7 +551,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.3';
+const APP_VERSION = '1.23.4';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3303,7 +3303,18 @@ async function offerNotify(what) {
 function clearNotes() {
   try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(reg => { if (reg && reg.getNotifications) reg.getNotifications().then(L => L.forEach(n => n.close())); }); } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) clearNotes(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearNotes(); pushEnsure(); } });
+// Push-Anmeldung sicherstellen: beim Start, wenn die App wieder nach vorn kommt und wenn wieder Netz da ist.
+// Nach einem Fehlschlag frühestens nach 2 Minuten erneut, nach Erfolg erst wieder nach 12 Stunden.
+var pushOkAt = 0, pushTryAt = 0, pushBusy = false;
+async function pushEnsure() {
+  if (pushBusy || !S.user || access() !== 'ok' || !pushSupported() || Notification.permission !== 'granted' || navigator.onLine === false) return;
+  const now = Date.now();
+  if (now - pushOkAt < 432e5 || now - pushTryAt < 120000) return;
+  pushBusy = true; pushTryAt = now;
+  try { if (await pushRegister()) { pushOkAt = Date.now(); if (dndOn()) pushDndSync(); } } finally { pushBusy = false; }
+}
+window.addEventListener('online', () => setTimeout(pushEnsure, 1500));
 // Antippen einer Benachrichtigung: der Service Worker sagt, wohin es gehen soll
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const go = e.data && e.data.go; if (go && S.user && access() === 'ok') bellGo(go); });
 var goParam = (() => { try { return new URLSearchParams(location.search).get('go') || ''; } catch (e) { return ''; } })();
@@ -3790,6 +3801,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.4', ['Benachrichtigungen: Klappt die Anmeldung beim Start nicht (z. B. kein Netz), versucht es die App automatisch wieder, sobald Netz da ist oder du sie wieder öffnest']],
   ['1.23.3', ['Kontakt & Feedback und Hinweise: statt „Super-Admin“ steht jetzt „technischer Admin“']],
   ['1.23.2', ['Benachrichtigungen: Fehlt die Kennung des Handys auf dem Server, meldet sich das Handy beim Start und bei „Neu prüfen“ selbst wieder an. Kann der Status nicht geprüft werden (kein Netz), steht dort nicht mehr fälschlich „nicht aktiv“']],
   ['1.23.1', ['Nach einem Update keine Meldung mehr – nur „neu“ an der Versionsnummer unten, bis man den Versionsverlauf geöffnet hat']],
@@ -3996,7 +4008,7 @@ function renderX(ok) {
   if (!ok) return;
   if (xStarted !== S.user.uid) {
     xStarted = S.user.uid; whatsNew();
-    if (pushSupported() && Notification.permission === 'granted') setTimeout(() => pushRegister().then(r => { if (r && dndOn()) pushDndSync(); }), 2500);
+    setTimeout(pushEnsure, 2500);
     if (goParam) { const g = goParam; goParam = ''; try { history.replaceState(null, '', location.pathname); } catch (e) {} setTimeout(() => bellGo(g), 800); }
   }
   renderBcBox();
