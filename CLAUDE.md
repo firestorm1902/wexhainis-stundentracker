@@ -8,3 +8,7 @@ Strichliste, Stundentracker und WexSuperAdmin nutzen dasselbe Firebase-Projekt (
 - **Vor jeder Regeländerung:** zuerst die aktuell in Firebase veröffentlichten Regeln übernehmen (Firebase-Konsole → Firestore → Regeln, Editorinhalt auslesen) und mit der Datei im Stundentracker-Repo abgleichen. Nie eine ältere lokale Kopie veröffentlichen.
 - **Nur die eigenen Abschnitte ändern** (z. B. Strichliste: Buchungen, Tage, Lager …; Stundentracker: `stunden`, `std*`). Gemeinsame Teile (`users`, Rollen, `isActive`, `slActive`, `stdActive`, Sperren) nur mit Rücksicht auf alle Apps ändern.
 - Danach die geänderte Datei im Stundentracker-Repo committen (und Spiegel aktualisieren), dann veröffentlichen.
+
+## Firebase-appId nicht mit der Strichliste teilen
+
+Der Stundentracker hat seit 1.23.5 eine eigene Web-App im Projekt (`appId 1:561283415943:web:203c9735fb257aa5421d22`). Nie auf die appId der Strichliste zurückstellen: Beide Apps laufen unter firestorm1902.github.io, Firebase speichert die Push-Kennung je appId im Browser, und mit gleicher appId meldet jede App die Push-Kennung der anderen bei Google ab.
