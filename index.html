@@ -545,13 +545,15 @@ const firebaseConfig = {
   projectId: "wexhainis-getraenkestrichliste",
   storageBucket: "wexhainis-getraenkestrichliste.firebasestorage.app",
   messagingSenderId: "561283415943",
-  appId: "1:561283415943:web:56e161ccaac34529421d22"
+  // eigene Web-App im selben Projekt (seit 1.23.5): Firebase speichert die Push-Kennung je appId im Browser – mit derselben appId wie die
+  // Strichliste (gleiche Adresse firestorm1902.github.io) hat jede App die Kennung der anderen bei Google abgemeldet
+  appId: "1:561283415943:web:203c9735fb257aa5421d22"
 };
 const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.4';
+const APP_VERSION = '1.23.5';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3801,6 +3803,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.5', ['Benachrichtigungen: kamen bei manchen nicht mehr an, wenn auch die Strichliste auf demselben Handy Push nutzt – beide Apps haben sich gegenseitig abgemeldet. Behoben; die App meldet sich beim nächsten Öffnen automatisch neu an']],
   ['1.23.4', ['Benachrichtigungen: Klappt die Anmeldung beim Start nicht (z. B. kein Netz), versucht es die App automatisch wieder, sobald Netz da ist oder du sie wieder öffnest']],
   ['1.23.3', ['Kontakt & Feedback und Hinweise: statt „Super-Admin“ steht jetzt „technischer Admin“']],
   ['1.23.2', ['Benachrichtigungen: Fehlt die Kennung des Handys auf dem Server, meldet sich das Handy beim Start und bei „Neu prüfen“ selbst wieder an. Kann der Status nicht geprüft werden (kein Netz), steht dort nicht mehr fälschlich „nicht aktiv“']],
