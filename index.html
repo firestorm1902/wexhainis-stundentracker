@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.5';
+const APP_VERSION = '1.23.6';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1217,7 +1217,20 @@ $('aForgot').onclick = async () => {
   try { await F.sendPasswordResetEmail(auth, mail); } catch (e) { if (e.code === 'auth/invalid-email') { toast('Die E-Mail-Adresse ist ungültig.'); return; } }
   toast('Falls es ein Konto gibt, kommt gleich eine E-Mail zum Zurücksetzen.');
 };
-async function logout() { hidePw(); S.view = 'new'; seenPing(false, true); seenLogin = false; await F.signOut(auth); }
+// Beim Abmelden: Kennung dieses Handys vom Server entfernen, sonst kommen Pushes weiter an
+async function pushUnregister() {
+  try {
+    if (!S.user) return;
+    const mark = LS.get(PT_KEY) || '', pre = S.user.uid + ':';
+    if (mark.startsWith(pre)) {
+      const tok = mark.slice(pre.length), ref = F.doc(db, 'stdPushTokens', S.user.uid), snap = await F.getDoc(ref);
+      if (snap.exists() && Array.isArray(snap.data().tokens)) await F.setDoc(ref, { tokens: snap.data().tokens.filter(x => x !== tok), t: Date.now() });
+    }
+    try { localStorage.removeItem(PT_KEY); } catch (e) {}
+    try { const mm = await import(FB + 'firebase-messaging.js'); if (await mm.isSupported()) await mm.deleteToken(mm.getMessaging(F.getApp())); } catch (e) {}
+  } catch (e) { console.warn('push abmelden', e); }
+}
+async function logout() { hidePw(); S.view = 'new'; seenPing(false, true); seenLogin = false; try { await Promise.race([pushUnregister(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} await F.signOut(auth); }
 $('lo').onclick = logout; $('gOut').onclick = logout;
 $('whoami').onclick = async () => {
   if (!S.user) return;
@@ -3803,6 +3816,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.6', ['Abmelden: Das Handy meldet sich dabei auch von den Push-Benachrichtigungen ab. Vorher kamen Pushes weiter an, obwohl man abgemeldet war. Nach dem erneuten Anmelden sind sie automatisch wieder da']],
   ['1.23.5', ['Benachrichtigungen: kamen bei manchen nicht mehr an, wenn auch die Strichliste auf demselben Handy Push nutzt – beide Apps haben sich gegenseitig abgemeldet. Behoben; die App meldet sich beim nächsten Öffnen automatisch neu an']],
   ['1.23.4', ['Benachrichtigungen: Klappt die Anmeldung beim Start nicht (z. B. kein Netz), versucht es die App automatisch wieder, sobald Netz da ist oder du sie wieder öffnest']],
   ['1.23.3', ['Kontakt & Feedback und Hinweise: statt „Super-Admin“ steht jetzt „technischer Admin“']],
