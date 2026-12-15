@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.10';
+const APP_VERSION = '1.23.11';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3325,9 +3325,10 @@ async function pushRegister(force) {
     if (!force && LS.get(PT_KEY) === mark && snap.exists() && (snap.data().tokens || []).includes(tok) && odevs[dk] && odevs[dk].n === pushDevLabel() && odevs[dk].d) return true;
     const old = snap.exists() && Array.isArray(snap.data().tokens) ? snap.data().tokens : [];
     let did = LS.get('wexstunden_devid') || ''; if (!did) { did = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('wexstunden_devid', did); }
+    let sc = []; try { const dc = await caches.open('wex-diag'), dr = await dc.match(reg.scope + '__diag'); if (dr) sc = (await dr.json()).map(x => +x.t).filter(Boolean).slice(-3); } catch (e) {}
     const ntoks = [tok].concat(old.filter(x => x !== tok && !(odevs[pushKey(x)] && odevs[pushKey(x)].d === did))).slice(0, 8), devs = {};
     ntoks.forEach(x => { const k = pushKey(x); if (odevs[k]) devs[k] = odevs[k]; });
-    devs[dk] = { n: pushDevLabel(), t: (odevs[dk] && +odevs[dk].t) || Date.now(), d: did };
+    devs[dk] = { n: pushDevLabel(), t: (odevs[dk] && +odevs[dk].t) || Date.now(), d: did }; if (sc.length) devs[dk].sc = sc;
     await F.setDoc(ref, { tokens: ntoks, t: Date.now(), devs });
     LS.set(PT_KEY, mark);
     if (dndOn()) pushDndSync();
@@ -3842,6 +3843,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.11', ['Push-Fehlersuche: Ersetzt das System das Push-Abo dieses Handys (z. B. nach einem Neustart), wird das vermerkt und in der Verwaltung angezeigt.']],
   ['1.23.10', ['Push: Scheitert die Anmeldung dieses Handys, steht der Grund unter „Benachrichtigungen“.']],
   ['1.23.9', ['Push-Geräte: Zu jedem Handy wird jetzt auch das Modell mit angegeben (soweit der Browser es verrät).']],
   ['1.23.8', ['Push: Ein Handy trägt sich nicht mehr mehrfach ein – alte Kennungen desselben Geräts werden beim Anmelden ersetzt.']],
