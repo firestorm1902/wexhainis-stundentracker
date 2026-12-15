@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.9';
+const APP_VERSION = '1.23.10';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3286,7 +3286,7 @@ function renderLog() {
    Jedes Handy trägt seine Kennung in stdPushTokens/{Nutzer-ID} ein (getrennt von der Strichliste, eigener Service Worker).
    Gesendet wird vom Server-Teil (functions/stundentracker.js im Strichliste-Repo). */
 var PUSH_VAPID = 'BFqUNbJQCfukqVMHkv-oUEIZM9eJTLNxw6nBfjCZlA1PvU0gT9z2OOXucGPe2qr4JiPPPUA9Qtcz8UplqJaqefg';
-var PT_KEY = 'wexstunden_pushtok', pushStarted = '', pushChk = null, pushHealed = false; // Selbstheilung höchstens einmal je App-Start
+var PT_KEY = 'wexstunden_pushtok', pushStarted = '', pushChk = null, pushHealed = false, pushLastErr = ''; // Selbstheilung höchstens einmal je App-Start
 const pushKey = tok => String(tok).slice(-16).replace(/[^A-Za-z0-9_-]/g, '_');
 const pushSupported = () => 'Notification' in window && !!navigator.serviceWorker && 'PushManager' in window;
 function pushOn() { return !!(S.user && pushSupported() && Notification.permission === 'granted' && (LS.get(PT_KEY) || '').startsWith(S.user.uid + ':')); }
@@ -3311,13 +3311,14 @@ function pushDevLabel() {
 }
 async function pushRegister(force) {
   try {
-    if (!PUSH_VAPID || !S.user || access() !== 'ok' || !pushSupported() || Notification.permission !== 'granted') return false;
+    pushLastErr = '';
+    if (!PUSH_VAPID || !S.user || access() !== 'ok' || !pushSupported() || Notification.permission !== 'granted') { pushLastErr = 'Voraussetzung fehlt (' + (!S.user ? 'nicht angemeldet' : access() !== 'ok' ? 'Zugang ' + access() : Notification.permission) + ')'; return false; }
     const mm = await import(FB + 'firebase-messaging.js');
-    if (!(await mm.isSupported())) return false;
+    if (!(await mm.isSupported())) { pushLastErr = 'Firebase-Push nicht unterstützt'; return false; }
     const reg = await navigator.serviceWorker.ready;
     await pushModelInit();
     const tok = await mm.getToken(mm.getMessaging(F.getApp()), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg });
-    if (!tok) return false;
+    if (!tok) { pushLastErr = 'keine Kennung von Google erhalten'; return false; }
     const mark = S.user.uid + ':' + tok;
     const ref = F.doc(db, 'stdPushTokens', S.user.uid), snap = await F.getDoc(ref);
     const dk = pushKey(tok), odevs = snap.exists() && snap.data().devs && typeof snap.data().devs === 'object' ? snap.data().devs : {};
@@ -3331,7 +3332,7 @@ async function pushRegister(force) {
     LS.set(PT_KEY, mark);
     if (dndOn()) pushDndSync();
     return true;
-  } catch (e) { console.warn('push', e); return false; }
+  } catch (e) { console.warn('push', e); pushLastErr = String(e && (e.code || e.message) || e).slice(0, 70); return false; }
 }
 // einmal nach dem Absenden fragen, ob das Handy Bescheid geben soll
 async function offerNotify(what) {
@@ -3382,7 +3383,7 @@ async function pushCheck() {
     // Kennung fehlt auf dem Server (z. B. nach einer Bereinigung): dieses Handy meldet sich still selbst wieder an
     if (reg2 === false && !pushHealed) { pushHealed = true; if (await pushRegister(true)) reg2 = await inList(); }
     if (reg2 === true) { rows.push([true, 'Dieses Handy ist für Push angemeldet.']); r.ok = true; }
-    else if (reg2 === false) rows.push([false, 'Dieses Handy ist noch nicht angemeldet – tippe auf „Aktivieren“.']);
+    else if (reg2 === false) rows.push([false, 'Dieses Handy ist noch nicht angemeldet – tippe auf „Aktivieren“.' + (pushLastErr ? ' (letzter Fehler: ' + pushLastErr + ')' : '')]);
     else { rows.push([null, 'Die Anmeldung konnte nicht geprüft werden (kein Netz oder Regeln noch nicht veröffentlicht).']); r.ok = null; }
   } catch (e) { rows.push([null, 'Prüfung nicht möglich.']); r.ok = null; }
   finally { r.busy = false; r.t = Date.now(); if (pushChk === r) pushBoxFill(); }
@@ -3841,6 +3842,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.10', ['Push: Scheitert die Anmeldung dieses Handys, steht der Grund unter „Benachrichtigungen“.']],
   ['1.23.9', ['Push-Geräte: Zu jedem Handy wird jetzt auch das Modell mit angegeben (soweit der Browser es verrät).']],
   ['1.23.8', ['Push: Ein Handy trägt sich nicht mehr mehrfach ein – alte Kennungen desselben Geräts werden beim Anmelden ersetzt.']],
   ['1.23.7', ['Push: Jedes Gerät hinterlegt Bezeichnung und Anmeldezeit, damit die Verwaltung die Geräte einer Person anzeigen und einzeln entfernen kann']],
