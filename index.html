@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.12';
+const APP_VERSION = '1.23.13';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1227,6 +1227,7 @@ async function pushUnregister() {
       if (snap.exists() && Array.isArray(snap.data().tokens)) { const dv = Object.assign({}, snap.data().devs || {}); delete dv[pushKey(tok)]; await F.setDoc(ref, { tokens: snap.data().tokens.filter(x => x !== tok), t: Date.now(), devs: dv }); }
     }
     try { localStorage.removeItem(PT_KEY); } catch (e) {}
+    await pushBgOff();
     try { const mm = await import(FB + 'firebase-messaging.js'); if (await mm.isSupported()) await mm.deleteToken(mm.getMessaging(F.getApp())); } catch (e) {}
   } catch (e) { console.warn('push abmelden', e); }
 }
@@ -3309,6 +3310,24 @@ function pushDevLabel() {
   let app = false; try { app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; } catch (e) {}
   return (os + (pushModel ? ' · ' + pushModel : '') + ' · ' + br + (app ? ' (App)' : ' (Browser)')).slice(0, 60);
 }
+// Hintergrund-Erneuerung: Zugangsdaten für den Service Worker (Cache), Geheimnis-Prüfsumme für den Server, Periodic Background Sync anmelden
+async function pushBgInit(reg, app, uid, did, lsKey) {
+  const o = {};
+  try {
+    let sec = ''; try { sec = localStorage.getItem(lsKey) || ''; if (!sec) { sec = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(lsKey, sec); } } catch (e) {}
+    if (!sec || !did) return o;
+    o.h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sec)))).map(b => b.toString(16).padStart(2, '0')).join('');
+    const c = await caches.open('wex-diag');
+    await c.put(reg.scope + '__renew', new Response(JSON.stringify({ app, u: uid, d: did, s: sec, k: firebaseConfig.apiKey, p: firebaseConfig.projectId, a: firebaseConfig.appId, v: PUSH_VAPID })));
+    try { const b = await c.match(reg.scope + '__bg'); if (b) o.bg = (await b.json()).slice(-3); } catch (e) {}
+    o.ps = 0; if (reg.periodicSync) { try { await reg.periodicSync.register('wex-renew', { minInterval: 6 * 3600 * 1000 }); o.ps = 1; } catch (e) {} }
+  } catch (e) {}
+  return o;
+}
+// beim Abmelden: Zugangsdaten und Hintergrund-Prüfung dieses Handys entfernen
+async function pushBgOff() {
+  try { const r = await navigator.serviceWorker.getRegistration(); if (!r) return; const c = await caches.open('wex-diag'); await c.delete(r.scope + '__renew'); if (r.periodicSync) await r.periodicSync.unregister('wex-renew'); } catch (e) {}
+}
 // Push-Fehlersuche: Fingerabdruck der Browser-Abo-Adresse (nicht die Adresse selbst)
 async function pushEpFp(reg) { try { const s = await reg.pushManager.getSubscription(); if (!s) return '-'; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s.endpoint)); return Array.from(new Uint8Array(h).slice(0, 4)).map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return '?'; } }
 async function pushRegister(force) {
@@ -3330,14 +3349,15 @@ async function pushRegister(force) {
     let evs = []; try { evs = JSON.parse(LS.get('wexstunden_pushev') || '[]'); } catch (e) {}
     const ev = (epPrev && epPrev !== ep0) || stale ? { t: Date.now(), a: epPrev, b: ep0, s: stale ? 1 : 0 } : null;
     if (ev) { evs = evs.concat([ev]).slice(-3); LS.set('wexstunden_pushev', JSON.stringify(evs)); }
-    const ep1 = await pushEpFp(reg); LS.set('wexstunden_pushep', ep1);
-    if (!force && !ev && LS.get(PT_KEY) === mark && snap.exists() && (snap.data().tokens || []).includes(tok) && odevs[dk] && odevs[dk].n === pushDevLabel() && odevs[dk].d && odevs[dk].e === ep1) return true;
-    const old = snap.exists() && Array.isArray(snap.data().tokens) ? snap.data().tokens : [];
     let did = LS.get('wexstunden_devid') || ''; if (!did) { did = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('wexstunden_devid', did); }
+    const ep1 = await pushEpFp(reg); LS.set('wexstunden_pushep', ep1);
+    const bgi = await pushBgInit(reg, 'std', S.user.uid, did, 'wexstunden_pushsec');
+    if (!force && !ev && LS.get(PT_KEY) === mark && snap.exists() && (snap.data().tokens || []).includes(tok) && odevs[dk] && odevs[dk].n === pushDevLabel() && odevs[dk].d && odevs[dk].e === ep1 && odevs[dk].h === bgi.h && (odevs[dk].ps || 0) === (bgi.ps || 0) && JSON.stringify(odevs[dk].bg || []) === JSON.stringify(bgi.bg || [])) return true;
+    const old = snap.exists() && Array.isArray(snap.data().tokens) ? snap.data().tokens : [];
     let sc = []; try { const dc = await caches.open('wex-diag'), dr = await dc.match(reg.scope + '__diag'); if (dr) sc = (await dr.json()).map(x => +x.t).filter(Boolean).slice(-3); } catch (e) {}
     const ntoks = [tok].concat(old.filter(x => x !== tok && !(odevs[pushKey(x)] && odevs[pushKey(x)].d === did))).slice(0, 8), devs = {};
     ntoks.forEach(x => { const k = pushKey(x); if (odevs[k]) devs[k] = odevs[k]; });
-    devs[dk] = { n: pushDevLabel(), t: (odevs[dk] && +odevs[dk].t) || Date.now(), d: did }; if (sc.length) devs[dk].sc = sc; devs[dk].e = ep1; if (evs.length) devs[dk].ev = evs;
+    devs[dk] = { n: pushDevLabel(), t: (odevs[dk] && +odevs[dk].t) || Date.now(), d: did }; if (sc.length) devs[dk].sc = sc; devs[dk].e = ep1; if (evs.length) devs[dk].ev = evs; if (bgi.h) devs[dk].h = bgi.h; devs[dk].ps = bgi.ps || 0; if (bgi.bg && bgi.bg.length) devs[dk].bg = bgi.bg;
     await F.setDoc(ref, { tokens: ntoks, t: Date.now(), devs });
     LS.set(PT_KEY, mark);
     if (dndOn()) pushDndSync();
@@ -3852,6 +3872,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.13', ['Push: Löscht der Browser das Push-Abo (z. B. Chrome nach einem Handy-Neustart), meldet sich das Handy im Hintergrund wieder an – ohne dass die App geöffnet werden muss (sofern Chrome die Hintergrund-Prüfung erlaubt).']],
   ['1.23.12', ['Push-Fehlersuche: Beim Öffnen wird geprüft, ob das Push-Abo des Browsers noch dasselbe ist wie zuletzt (nur ein Fingerabdruck, nicht die Adresse). Das Ergebnis steht in der Verwaltung.']],
   ['1.23.11', ['Push-Fehlersuche: Ersetzt das System das Push-Abo dieses Handys (z. B. nach einem Neustart), wird das vermerkt und in der Verwaltung angezeigt.']],
   ['1.23.10', ['Push: Scheitert die Anmeldung dieses Handys, steht der Grund unter „Benachrichtigungen“.']],

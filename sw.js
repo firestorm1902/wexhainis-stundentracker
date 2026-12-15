@@ -1,5 +1,5 @@
 // Bei jeder Änderung der App hier VERSION und in index.html APP_VERSION hochzählen
-const VERSION = '1.23.12';
+const VERSION = '1.23.13';
 const C = 'stundentracker-' + VERSION;
 const HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=1.3.6', './icon.svg?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './maskable-192.png?v=5', './maskable-512.png?v=5', './apple-touch-icon.png?v=5', './favicon-32.png?v=5', './badge-96.png?v=1'];
@@ -57,3 +57,38 @@ self.addEventListener('pushsubscriptionchange', event => {
     a.push({ t: Date.now(), n: event.newSubscription ? 1 : 0 }); await c.put(k, new Response(JSON.stringify(a.slice(-5))));
   } catch (e) {} })());
 });
+
+// Push-Kennung im Hintergrund erneuern (Periodic Background Sync): Löscht der Browser das Push-Abo (z. B. Chrome auf dem Pixel beim Neustart),
+// meldet der Service Worker das Handy selbst neu an – ohne dass die App geöffnet wird. Zugangsdaten legt die App beim Öffnen in den Cache 'wex-diag'.
+async function wexRenew() {
+  const c = await caches.open('wex-diag'), reg = self.registration, sc = reg.scope;
+  const log = async r => { try { const k = sc + '__bg', x = await c.match(k), a = x ? await x.json() : []; a.push({ t: Date.now(), r }); await c.put(k, new Response(JSON.stringify(a.slice(-5)))); } catch (e) {} return r; };
+  try {
+    const rr = await c.match(sc + '__renew'); if (!rr) return log('keine Daten');
+    const g = await rr.json();
+    const b64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(s + '='.repeat((4 - s.length % 4) % 4)), ch => ch.charCodeAt(0)); };
+    const send = async t => {
+      const r = await fetch('https://europe-west3-' + g.p + '.cloudfunctions.net/pushRenew', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: g.app, u: g.u, d: g.d, s: g.s, t }) });
+      if (!r.ok) throw new Error('Server ' + r.status);
+      await c.delete(sc + '__pend');
+    };
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) { const pe = await c.match(sc + '__pend'); if (pe) { await send((await pe.json()).t); return log('Kennung nachgemeldet'); } return log('Abo ok'); }
+    const key = b64(g.v);
+    if ((await reg.pushManager.permissionState({ userVisibleOnly: true, applicationServerKey: key })) !== 'granted') return log('keine Erlaubnis');
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    const j = sub.toJSON(), hd = { 'Content-Type': 'application/json', Accept: 'application/json', 'x-goog-api-key': g.k };
+    const fb = crypto.getRandomValues(new Uint8Array(17)); fb[0] = 0x70 | (fb[0] & 0x0f);
+    const fid = btoa(String.fromCharCode.apply(null, fb)).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22);
+    const ir = await fetch('https://firebaseinstallations.googleapis.com/v1/projects/' + g.p + '/installations', { method: 'POST', headers: hd, body: JSON.stringify({ fid, authVersion: 'FIS_v2', appId: g.a, sdkVersion: 'w:0.6.18' }) });
+    if (!ir.ok) throw new Error('Installation ' + ir.status);
+    const at = (await ir.json()).authToken.token;
+    const fr = await fetch('https://fcmregistrations.googleapis.com/v1/projects/' + g.p + '/registrations', { method: 'POST', headers: Object.assign({ 'x-goog-firebase-installations-auth': 'FIS ' + at }, hd), body: JSON.stringify({ web: { endpoint: sub.endpoint, auth: j.keys.auth, p256dh: j.keys.p256dh, applicationPubKey: g.v } }) });
+    if (!fr.ok) throw new Error('FCM ' + fr.status);
+    const tok = (await fr.json()).token; if (!tok) throw new Error('ohne Kennung');
+    await c.put(sc + '__pend', new Response(JSON.stringify({ t: tok })));
+    await send(tok);
+    return log('neu angemeldet');
+  } catch (e) { return log('Fehler: ' + String(e && (e.message || e)).slice(0, 60)); }
+}
+self.addEventListener('periodicsync', event => { if (event.tag === 'wex-renew') event.waitUntil(wexRenew()); });
