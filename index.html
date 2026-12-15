@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.7';
+const APP_VERSION = '1.23.8';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3309,11 +3309,12 @@ async function pushRegister(force) {
     const mark = S.user.uid + ':' + tok;
     const ref = F.doc(db, 'stdPushTokens', S.user.uid), snap = await F.getDoc(ref);
     const dk = pushKey(tok), odevs = snap.exists() && snap.data().devs && typeof snap.data().devs === 'object' ? snap.data().devs : {};
-    if (!force && LS.get(PT_KEY) === mark && snap.exists() && (snap.data().tokens || []).includes(tok) && odevs[dk] && odevs[dk].n === pushDevLabel()) return true;
+    if (!force && LS.get(PT_KEY) === mark && snap.exists() && (snap.data().tokens || []).includes(tok) && odevs[dk] && odevs[dk].n === pushDevLabel() && odevs[dk].d) return true;
     const old = snap.exists() && Array.isArray(snap.data().tokens) ? snap.data().tokens : [];
-    const ntoks = [tok].concat(old.filter(x => x !== tok)).slice(0, 8), devs = {};
+    let did = LS.get('wexstunden_devid') || ''; if (!did) { did = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('wexstunden_devid', did); }
+    const ntoks = [tok].concat(old.filter(x => x !== tok && !(odevs[pushKey(x)] && odevs[pushKey(x)].d === did))).slice(0, 8), devs = {};
     ntoks.forEach(x => { const k = pushKey(x); if (odevs[k]) devs[k] = odevs[k]; });
-    devs[dk] = { n: pushDevLabel(), t: (odevs[dk] && +odevs[dk].t) || Date.now() };
+    devs[dk] = { n: pushDevLabel(), t: (odevs[dk] && +odevs[dk].t) || Date.now(), d: did };
     await F.setDoc(ref, { tokens: ntoks, t: Date.now(), devs });
     LS.set(PT_KEY, mark);
     if (dndOn()) pushDndSync();
@@ -3828,6 +3829,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.8', ['Push: Ein Handy trägt sich nicht mehr mehrfach ein – alte Kennungen desselben Geräts werden beim Anmelden ersetzt.']],
   ['1.23.7', ['Push: Jedes Gerät hinterlegt Bezeichnung und Anmeldezeit, damit die Verwaltung die Geräte einer Person anzeigen und einzeln entfernen kann']],
   ['1.23.6', ['Abmelden: Das Handy meldet sich dabei auch von den Push-Benachrichtigungen ab. Vorher kamen Pushes weiter an, obwohl man abgemeldet war. Nach dem erneuten Anmelden sind sie automatisch wieder da']],
   ['1.23.5', ['Benachrichtigungen: kamen bei manchen nicht mehr an, wenn auch die Strichliste auf demselben Handy Push nutzt – beide Apps haben sich gegenseitig abgemeldet. Behoben; die App meldet sich beim nächsten Öffnen automatisch neu an']],
