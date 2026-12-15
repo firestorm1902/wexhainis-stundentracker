@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.8';
+const APP_VERSION = '1.23.9';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3291,12 +3291,23 @@ const pushKey = tok => String(tok).slice(-16).replace(/[^A-Za-z0-9_-]/g, '_');
 const pushSupported = () => 'Notification' in window && !!navigator.serviceWorker && 'PushManager' in window;
 function pushOn() { return !!(S.user && pushSupported() && Notification.permission === 'granted' && (LS.get(PT_KEY) || '').startsWith(S.user.uid + ':')); }
 // Bezeichnung dieses Geräts für die Geräteliste in der Verwaltung (z. B. „Android · Chrome (App)“)
+let pushModel = '';
+// Gerätemodell (Android: über Client Hints bzw. Browser-Kennung; iOS gibt es nicht preis)
+async function pushModelInit() {
+  try {
+    let m = ''; try { m = localStorage.getItem('wexstunden_devmodel') || ''; } catch (e) {}
+    if (!m && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) { const h = await navigator.userAgentData.getHighEntropyValues(['model']); m = (h && h.model) || ''; }
+    if (!m) { const x = /Android [\d.]+; ([^;)]+?)(?: Build|[;)])/.exec(navigator.userAgent || ''); if (x) m = x[1]; }
+    m = String(m).trim(); if (m.length < 2 || /^(k|mobile|android)$/i.test(m)) m = '';
+    pushModel = m.slice(0, 24); try { if (m) localStorage.setItem('wexstunden_devmodel', m); } catch (e) {}
+  } catch (e) {}
+}
 function pushDevLabel() {
   const ua = navigator.userAgent || '';
   const os = /iPad/.test(ua) ? 'iPad' : /iPhone|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'ChromeOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Gerät';
   const br = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser';
   let app = false; try { app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; } catch (e) {}
-  return (os + ' · ' + br + (app ? ' (App)' : ' (Browser)')).slice(0, 60);
+  return (os + (pushModel ? ' · ' + pushModel : '') + ' · ' + br + (app ? ' (App)' : ' (Browser)')).slice(0, 60);
 }
 async function pushRegister(force) {
   try {
@@ -3304,6 +3315,7 @@ async function pushRegister(force) {
     const mm = await import(FB + 'firebase-messaging.js');
     if (!(await mm.isSupported())) return false;
     const reg = await navigator.serviceWorker.ready;
+    await pushModelInit();
     const tok = await mm.getToken(mm.getMessaging(F.getApp()), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg });
     if (!tok) return false;
     const mark = S.user.uid + ':' + tok;
@@ -3829,6 +3841,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.9', ['Push-Geräte: Zu jedem Handy wird jetzt auch das Modell mit angegeben (soweit der Browser es verrät).']],
   ['1.23.8', ['Push: Ein Handy trägt sich nicht mehr mehrfach ein – alte Kennungen desselben Geräts werden beim Anmelden ersetzt.']],
   ['1.23.7', ['Push: Jedes Gerät hinterlegt Bezeichnung und Anmeldezeit, damit die Verwaltung die Geräte einer Person anzeigen und einzeln entfernen kann']],
   ['1.23.6', ['Abmelden: Das Handy meldet sich dabei auch von den Push-Benachrichtigungen ab. Vorher kamen Pushes weiter an, obwohl man abgemeldet war. Nach dem erneuten Anmelden sind sie automatisch wieder da']],
