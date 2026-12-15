@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.13';
+const APP_VERSION = '1.23.14';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3330,7 +3330,10 @@ async function pushBgOff() {
 }
 // Push-Fehlersuche: Fingerabdruck der Browser-Abo-Adresse (nicht die Adresse selbst)
 async function pushEpFp(reg) { try { const s = await reg.pushManager.getSubscription(); if (!s) return '-'; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s.endpoint)); return Array.from(new Uint8Array(h).slice(0, 4)).map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return '?'; } }
-async function pushRegister(force) {
+// Anmeldungen laufen nacheinander: Parallele Läufe (Start, App nach vorn, Prüfung) haben sich sonst gegenseitig das gerade angelegte Push-Abo wieder gelöscht
+var pushRegQ = null;
+function pushRegister(force) { const run = () => pushRegisterRun(force); pushRegQ = (pushRegQ || Promise.resolve()).catch(() => {}).then(run); return pushRegQ; }
+async function pushRegisterRun(force) {
   try {
     pushLastErr = '';
     if (!PUSH_VAPID || !S.user || access() !== 'ok' || !pushSupported() || Notification.permission !== 'granted') { pushLastErr = 'Voraussetzung fehlt (' + (!S.user ? 'nicht angemeldet' : access() !== 'ok' ? 'Zugang ' + access() : Notification.permission) + ')'; return false; }
@@ -3872,6 +3875,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.14', ['Push: Mehrere gleichzeitige Anmeldungen haben sich auf manchen Handys (Chrome) gegenseitig das Push-Abo gelöscht. Die Anmeldungen laufen jetzt nacheinander.']],
   ['1.23.13', ['Push: Löscht der Browser das Push-Abo (z. B. Chrome nach einem Handy-Neustart), meldet sich das Handy im Hintergrund wieder an – ohne dass die App geöffnet werden muss (sofern Chrome die Hintergrund-Prüfung erlaubt).']],
   ['1.23.12', ['Push-Fehlersuche: Beim Öffnen wird geprüft, ob das Push-Abo des Browsers noch dasselbe ist wie zuletzt (nur ein Fingerabdruck, nicht die Adresse). Das Ergebnis steht in der Verwaltung.']],
   ['1.23.11', ['Push-Fehlersuche: Ersetzt das System das Push-Abo dieses Handys (z. B. nach einem Neustart), wird das vermerkt und in der Verwaltung angezeigt.']],
