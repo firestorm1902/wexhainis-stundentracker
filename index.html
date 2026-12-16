@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.14';
+const APP_VERSION = '1.23.15';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3332,7 +3332,8 @@ async function pushBgOff() {
 async function pushEpFp(reg) { try { const s = await reg.pushManager.getSubscription(); if (!s) return '-'; const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s.endpoint)); return Array.from(new Uint8Array(h).slice(0, 4)).map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return '?'; } }
 // Anmeldungen laufen nacheinander: Parallele Läufe (Start, App nach vorn, Prüfung) haben sich sonst gegenseitig das gerade angelegte Push-Abo wieder gelöscht
 var pushRegQ = null;
-function pushRegister(force) { const run = () => pushRegisterRun(force); pushRegQ = (pushRegQ || Promise.resolve()).catch(() => {}).then(run); return pushRegQ; }
+function pushQ(fn) { pushRegQ = (pushRegQ || Promise.resolve()).catch(() => {}).then(fn); return pushRegQ; }
+function pushRegister(force) { return pushQ(() => pushRegisterRun(force)); }
 async function pushRegisterRun(force) {
   try {
     pushLastErr = '';
@@ -3407,7 +3408,7 @@ async function pushCheck() {
       const mm = await lim(import(FB + 'firebase-messaging.js'), 8000);
       if (!(await mm.isSupported())) { rows.push([false, 'Dieser Browser unterstützt keine Push-Nachrichten.']); return; }
       const reg = await lim(navigator.serviceWorker.ready, 8000);
-      tok = await lim(mm.getToken(mm.getMessaging(F.getApp()), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg }), 10000);
+      tok = await lim(pushQ(() => mm.getToken(mm.getMessaging(F.getApp()), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg })), 25000); // in der Warteschlange (siehe pushRegister)
     } catch (e) { rows.push([null, 'Die Kennung dieses Handys konnte nicht geholt werden (' + String(e && e.code || e && e.message || e).slice(0, 80) + '). Mit Netz noch einmal prüfen.']); r.ok = null; return; }
     if (!tok) { rows.push([false, 'Dieses Handy hat noch keine Push-Kennung – tippe auf „Aktivieren“.']); return; }
     let reg2 = null;
@@ -3875,6 +3876,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.15', ['Push: Die Statusprüfung holte die Push-Kennung noch parallel zur Anmeldung und konnte dabei das Push-Abo wieder löschen. Sie läuft jetzt in derselben Warteschlange.']],
   ['1.23.14', ['Push: Mehrere gleichzeitige Anmeldungen haben sich auf manchen Handys (Chrome) gegenseitig das Push-Abo gelöscht. Die Anmeldungen laufen jetzt nacheinander.']],
   ['1.23.13', ['Push: Löscht der Browser das Push-Abo (z. B. Chrome nach einem Handy-Neustart), meldet sich das Handy im Hintergrund wieder an – ohne dass die App geöffnet werden muss (sofern Chrome die Hintergrund-Prüfung erlaubt).']],
   ['1.23.12', ['Push-Fehlersuche: Beim Öffnen wird geprüft, ob das Push-Abo des Browsers noch dasselbe ist wie zuletzt (nur ein Fingerabdruck, nicht die Adresse). Das Ergebnis steht in der Verwaltung.']],
