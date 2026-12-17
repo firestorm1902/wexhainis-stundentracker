@@ -249,7 +249,7 @@ html.nm #acct[data-ks=pw] #pwCancel{display:none}
 #ohTrash{position:fixed;z-index:149;left:50%;bottom:28px;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:#2a2a2a;color:#fff;border:2px solid #666;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .12s}
 #ohTrash[hidden]{display:none}
 #ohTrash.hot{background:#c62828;border-color:#ff8a80;transform:translateX(-50%) scale(1.25)}
-html.nm.oh body{padding-top:22vh}
+html.nm.oh body{padding-top:32vh}
 html.lowered body{padding-top:42vh!important}
 .hseg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .hseg button{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;font-size:.88rem;padding:9px 6px;cursor:pointer}
@@ -627,7 +627,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.28.1';
+const APP_VERSION = '1.28.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4053,6 +4053,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.28.2', ['Einhandmodus: der Inhalt rutscht noch etwas weiter nach unten.']],
   ['1.28.1', ['Einhandmodus schiebt jetzt auch den ganzen Inhalt ein Stück nach unten.']],
   ['1.28.0', ['Neu: schwebender Hand-Knopf. Tippen schaltet den Einhandmodus an oder aus, Halten senkt den Bildschirm ab. Der Knopf lässt sich verschieben und zum Ausblenden in die Tonne ziehen (bis zum Neuladen). Nur mit dem neuen Menü.']],
   ['1.27.2', ['Die Meldung „Neue Version da“ überdeckt offene Fenster nicht mehr.']],
