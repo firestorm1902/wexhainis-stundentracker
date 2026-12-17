@@ -630,7 +630,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.29.2';
+const APP_VERSION = '1.29.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1606,7 +1606,7 @@ function renderMembers() {
   if (!list.length) { box.append(el('p', 'mut', q ? 'Niemand gefunden.' : 'Keine Konten in dieser Auswahl.')); return; }
   list.forEach(u => {
     const c = el('div', 'item'), l = el('div', 'il'), s = stat[u.id] || { n: 0, h: 0 };
-    const nm = el('div', 'avrow'); nm.append(avatarEl(u.id, u.name, 30), el('b', null, u.name || '(ohne Name)'));
+    const nm = el('div', 'avrow'); nm.append(avatarEl(u.id, u.name, 30), el('b', null, (u.name || '(ohne Name)') + nrSfx(u)));
     l.append(nm, el('small', 'mut', u.email || ''));
     const tags = el('div');
     const tag = (t, cls) => tags.append(el('span', 'tag ' + (cls || ''), t));
@@ -1931,7 +1931,7 @@ function renderPf() {
   list.forEach(d => {
     const it = el('div', 'item'), l = el('div', 'il'), tags = el('div');
     const tag = (t, cls) => tags.append(el('span', 'tag ' + (cls || ''), t));
-    l.append(el('b', null, d.u.name || '(ohne Name)'));
+    l.append(el('b', null, (d.u.name || '(ohne Name)') + nrSfx(d.u)));
     l.append(el('small', null, nf(d.ist) + ' / ' + nf(d.soll) + ' h · ' + (d.soll <= 0 ? 'kein Soll' : d.fehl > 0 ? 'fehlen ' + nf(d.fehl) + ' h' + (c.rate > 0 && !d.inv ? ' (' + eur(d.betrag) + ')' : '') : d.mehr > 0 ? nf(d.mehr) + ' h mehr' : 'erfüllt')));
     if (d.fehl > 0) tag('offen', 'warn'); else if (d.soll > 0) tag('erfüllt', 'ok');
     if (d.wait) tag(nf(d.wait) + ' h wartend');
@@ -2013,7 +2013,7 @@ async function pfMenu(d, y) {
   o.push('Soll für ' + y + ' anpassen');
   if (d.indiv) o.push('Individuelles Soll entfernen');
   o.push('Schließen');
-  const a = o[await ask(d.u.name + ' – ' + y + ': ' + nf(d.ist) + ' von ' + nf(d.soll) + ' h', o)];
+  const a = o[await ask(d.u.name + nrSfx(d.u) + ' – ' + y + ': ' + nf(d.ist) + ' von ' + nf(d.soll) + ' h', o)];
   const invRef = F.doc(db, 'stdinv', d.u.id + '_' + y), sollRef = F.doc(db, 'stdsoll', d.u.id + '_' + y);
   if (a === 'Erinnern') remindOne(d, y);
   else if (a === 'Rechnung erstellen') invOne(d, y);
@@ -2146,7 +2146,7 @@ async function invPdf(r) {
   d.setFont('helvetica', 'normal'); d.setFontSize(9); d.setTextColor(90);
   String(c.addr || '').split(/\n|,\s*/).filter(Boolean).forEach(line => { y += 4.5; d.text(line.trim(), L, y); });
   d.setTextColor(0); d.setFontSize(10);
-  y = 55; d.text(r.name || '', L, y); if (r.email) d.text(r.email, L, y + 5);
+  const rnr = mnrOf(S.users.find(x => x.id === r.uid)); y = 55; d.text((r.name || '') + (rnr ? ' (Mitgliedsnr. ' + rnr + ')' : ''), L, y); if (r.email) d.text(r.email, L, y + 5);
   const info = [['Rechnungsnummer', r.nr], ['Rechnungsdatum', dfmt(r.date)], ['Zahlbar bis', dfmt(r.due)]];
   info.forEach((p, i) => { d.setTextColor(90); d.text(p[0], 125, 55 + i * 5.5); d.setTextColor(0); d.text(p[1], R, 55 + i * 5.5, { align: 'right' }); });
   y = 85; d.setFont('helvetica', 'bold'); d.setFontSize(13); d.text('Rechnung: nicht geleistete Arbeitsstunden ' + r.year, L, y);
@@ -2160,7 +2160,7 @@ async function invPdf(r) {
   d.setFont('helvetica', 'normal'); d.setFontSize(10);
   y += 14; d.text('Bitte überweise den Betrag bis zum ' + dfmt(r.due) + ' auf folgendes Konto:', L, y);
   y += 7;
-  const pay = [['Kontoinhaber', c.name || ''], ['IBAN', String(c.iban || '').replace(/(.{4})/g, '$1 ').trim()], ['BIC', c.bic || ''], ['Bank', c.bank || ''], ['Verwendungszweck', 'Pflichtstunden ' + r.year + ' / ' + r.nr + ' / ' + (r.name || '')]].filter(p => p[1]);
+  const pay = [['Kontoinhaber', c.name || ''], ['IBAN', String(c.iban || '').replace(/(.{4})/g, '$1 ').trim()], ['BIC', c.bic || ''], ['Bank', c.bank || ''], ['Verwendungszweck', 'Pflichtstunden ' + r.year + ' / ' + r.nr + ' / ' + (r.name || '') + (rnr ? ' / Nr. ' + rnr : '')]].filter(p => p[1]);
   pay.forEach(p => { d.setTextColor(90); d.text(p[0], L, y); d.setTextColor(0); d.text(d.splitTextToSize(p[1], R - L - 40), L + 40, y); y += 6; });
   if (r.paid) { y += 4; d.setTextColor(31, 107, 59); d.setFont('helvetica', 'bold'); d.text('Bezahlt' + (r.paidAt ? ' am ' + dfmt(r.paidAt) : ''), L, y); d.setTextColor(0); d.setFont('helvetica', 'normal'); y += 4; }
   if (c.note) { y += 6; d.setFontSize(9); d.setTextColor(60); d.text(d.splitTextToSize(c.note, R - L), L, y); d.setTextColor(0); }
@@ -2471,9 +2471,11 @@ function syncMelds() {
     S.users = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
   }, err => console.warn('Mitglieder (Einsätze)', err));
 }
+const mnrOf = u => (u && Number.isInteger(u.mnr) && u.mnr > 0 ? u.mnr : 0);
+const nrSfx = u => (mnrOf(u) ? ' (Nr. ' + mnrOf(u) + ')' : '');
 const uName = uid => { if (isGuest(uid)) { const g = guestOf(uid); return g ? g.n + ' (Gast · ' + uName(g.uid) + ')' : 'Gast'; }
   const u = S.users.find(x => x.id === uid);
-  if (!(u && u.name)) { const am = S.allMelds.find(x => x.uid === uid) || eMelds.find(x => x.uid === uid); if (am) return am.name; const pe = S.eins.find(x => x.planNames && x.planNames[uid]); if (pe) return pe.planNames[uid]; } if (u && u.name) return u.name; const m = eMelds.find(x => x.uid === uid); return m ? m.name : '?'; };
+  if (!(u && u.name)) { const am = S.allMelds.find(x => x.uid === uid) || eMelds.find(x => x.uid === uid); if (am) return am.name; const pe = S.eins.find(x => x.planNames && x.planNames[uid]); if (pe) return pe.planNames[uid]; } if (u && u.name) return u.name + (canAll() ? nrSfx(u) : ''); const m = eMelds.find(x => x.uid === uid); return m ? m.name : '?'; };
 
 /* --- Startseite: Hinweis auf offene Einsätze --- */
 function renderEinsHint() {
@@ -2791,7 +2793,7 @@ function einsMatrix(e) {
   if (S.users.length) {
     f.append(el('h3', 'eh3', 'Noch nicht gemeldet, brauchen aber Stunden (' + miss.length + ')'));
     if (!miss.length) f.append(el('small', 'mut', 'Niemand.'));
-    miss.forEach(x => f.append(el('div', 'eline', x.u.name + ' – fehlen ' + nf(x.o) + ' h')));
+    miss.forEach(x => f.append(el('div', 'eline', x.u.name + nrSfx(x.u) + ' – fehlen ' + nf(x.o) + ' h')));
     if (miss.length) {
       const b = el('button', 'btn sec', '🔔 Diese ' + miss.length + ' erinnern');
       b.onclick = async () => {
@@ -3145,7 +3147,7 @@ function einsOpenTools(e) {
     const l = el('label', 'chk'), c = el('input'); c.type = 'checkbox'; c.checked = !st.off[u.id];
     c.onchange = () => { if (c.checked) delete st.off[u.id]; else st.off[u.id] = true; renderEins(); };
     const o = openFor(u.id, e.date.slice(0, 4));
-    l.append(c, el('span', null, u.name + (o > 0 ? ' · fehlen ' + nf(o) + ' h' : ''))); box.append(l);
+    l.append(c, el('span', null, u.name + nrSfx(u) + (o > 0 ? ' · fehlen ' + nf(o) + ' h' : ''))); box.append(l);
   });
   const sel = rec.filter(u => !st.off[u.id]);
   const go = el('button', 'btn', '🔔 ' + sel.length + (sel.length === 1 ? ' Mitglied' : ' Mitglieder') + ' erinnern'); go.disabled = !sel.length || !String(st.text || '').trim();
@@ -4102,6 +4104,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.29.3', ['Mitgliedsnummer überall dabei, wo Admins Namen sehen: Mitgliederliste, Pflichtstunden, Erinnerungen und auf der Rechnung (PDF).']],
   ['1.29.2', ['Knopfreihen einheitlich: Mehrere Knöpfe nebeneinander (Profil, Push, Hilfe) sind jetzt gleich große Felder in einem Raster (neues Menü).']],
   ['1.29.1', ['Datenschutz: Die Mitgliedsnummer steht jetzt in der Liste der gespeicherten Daten.']],
   ['1.29.0', ['Neu: Mitgliedsnummer im Profil (Mein Konto). Bis sie eingetragen ist, erinnert dich die App bei jedem Öffnen und du kannst sie gleich eingeben.']],
