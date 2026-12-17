@@ -99,7 +99,6 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 .st{font-size:.8rem}.st.ok{color:var(--pet)}.st.warn{color:var(--pen)}
 .ok-btns{display:flex;gap:6px;margin-top:8px}.ok-btns .btn{margin-top:0;min-height:42px;padding:8px 10px}
 .badge{display:inline-block;min-width:17px;height:17px;line-height:17px;padding:0 4px;margin-left:3px;border-radius:9px;background:var(--pen);color:#fff;font-size:.68rem;font-weight:700;vertical-align:2px;text-align:center}
-.acct .applinks{margin:14px 0 6px}
 .applinks{margin:16px 0 4px}.applinks[hidden]{display:none}
 .alhead{font:700 .78rem/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:4px 2px 8px}
 .algrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
@@ -217,6 +216,10 @@ html.nm nav button[data-v=list]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http:
 html.nm nav button[data-v=eins]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M4 11h16'/%3E%3Crect x='8' y='14' width='3' height='3'/%3E%3C/svg%3E")}
 html.nm nav button[data-v=data]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M7 20v-7M12 20V6M17 20v-10'/%3E%3C/svg%3E")}
 html.nm nav button[data-v=adm]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h2M10 17h10'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='8' cy='17' r='2'/%3E%3C/svg%3E")}
+html:not(.nm) nav button[data-v=konto]{display:none}
+html.nm nav button[data-v=konto]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c0-4 4-6 8-6s8 2 8 6'/%3E%3C/svg%3E")}
+html.nm #vKonto #acct{display:block!important;margin-top:0}
+html.nm #vKonto #acctX{display:none}
 html.nm body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 html.nm .ebar{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
 html.nm #updBar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
@@ -288,6 +291,7 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
   <button data-v="eins" id="neins" hidden>Einsätze</button>
   <button data-v="data">Daten</button>
   <button data-v="adm" id="nadm" hidden>Verwaltung</button>
+  <button data-v="konto" id="nkonto">Konto</button>
 </nav>
   <div class="stripes" aria-hidden="true"></div>
   <div class="toppan">
@@ -305,7 +309,6 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
     <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie">📷 Foto aufnehmen</button><button type="button" class="btn sec" id="avPick">🖼️ Bild wählen</button><button type="button" class="btn sec" id="avEdit" hidden>✏️ Bild bearbeiten</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn">👓 Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec" id="dsBtn">🔒 Datenschutz</button><button type="button" class="btn sec dng" id="acctOut">Abmelden</button></div>
     <small class="mut">Profilbild und Passwort gelten auch in der Getränke-Strichliste.</small>
     <div class="pushbox" id="pushChk" hidden></div>
-    <div id="appLinksM" class="applinks" hidden></div>
     <input id="avIn" type="file" accept="image/*" hidden><input id="avCam" type="file" accept="image/*" capture="user" hidden>
     <div id="pwSec" hidden>
       <h3 class="eh3">Passwort ändern</h3>
@@ -390,6 +393,7 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
       <small class="mut" id="bsHint" style="display:block;margin-top:8px">Einträge zählen, sobald ein Admin sie genehmigt hat.</small>
       <button class="btn sec" id="bc" hidden>Abbrechen</button>
     </div>
+    <div id="appLinksM" class="applinks" hidden></div>
   </section>
 
   <section id="vList" hidden>
@@ -401,6 +405,7 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
   </section>
 
   <section id="vEins" hidden></section>
+  <section id="vKonto" hidden></section>
 
   <section id="vData" hidden>
     <div class="card"><h2>Konto</h2><div id="who" class="mut"></div><button class="btn sec" id="lo">Abmelden</button></div>
@@ -580,7 +585,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.25.1';
+const APP_VERSION = '1.25.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -837,6 +842,7 @@ async function needAllRows() {
   try { await ensureAllRows(); return true; }
   catch (e) { toast('Ältere Einträge konnten nicht geladen werden – Internetverbindung prüfen. Es wurde nichts ausgeführt.'); return false; }
 }
+let acHome = null;
 function setView(v) {
   if (v === 'data' && canAll() && !S.rowsAll) ensureAllRows().catch(() => {});
   if (v === 'data') setTimeout(() => loadXLSX().catch(() => {}), 300);   // Excel-Bibliothek im Hintergrund vorladen
@@ -866,8 +872,12 @@ function render() {
   $('nav').hidden = !ok; $('nadm').hidden = !(ok && canEditAll());
   if (S.view === 'adm' && !(ok && canEditAll())) { S.view = 'new'; syncUsers(); }
   if (S.view === 'eins' && !(ok && S.einsOk !== false)) S.view = 'new';
+  if (S.view === 'konto' && !menuNew()) S.view = 'new';
   if (ok && pendingE && S.einsOk === true) { if (S.eins.some(x => x.id === pendingE)) { S.einsSel = pendingE; S.view = 'eins'; } pendingE = null; }
-  ['new', 'list', 'eins', 'data', 'adm'].forEach(v => { $('v' + v[0].toUpperCase() + v.slice(1)).hidden = !(ok && S.view === v); });
+  ['new', 'list', 'eins', 'data', 'adm', 'konto'].forEach(v => { $('v' + v[0].toUpperCase() + v.slice(1)).hidden = !(ok && S.view === v); });
+  { const ac = $('acct'); if (!acHome) acHome = { p: ac.parentNode, n: ac.nextSibling };
+    if (ok && S.view === 'konto') { if (ac.parentNode !== $('vKonto')) $('vKonto').append(ac); ac.hidden = false; renderAcct(); }
+    else if (ac.parentNode === $('vKonto')) { acHome.p.insertBefore(ac, acHome.n); ac.hidden = true; } }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
   $('err').hidden = !S.dbError; $('err').textContent = S.dbError;
   $('sum').hidden = !ok;
@@ -1262,6 +1272,7 @@ async function logout() { hidePw(); S.view = 'new'; seenPing(false, true); seenL
 $('lo').onclick = logout; $('gOut').onclick = logout;
 $('whoami').onclick = async () => {
   if (!S.user) return;
+  if (access() === 'ok' && menuNew()) { setView('konto'); return; }
   if (access() === 'ok') { const a = $('acct'); a.hidden = !a.hidden; if (!a.hidden) { $('bellPanel').hidden = true; renderAcct(); a.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   const who = access() === 'ok' ? myName() + ' (' + roleLabel() + ')' : (S.user.email || '');
   if (await ask('Angemeldet als ' + who + (S.user.email && access() === 'ok' ? '\n' + S.user.email : '') + '\n\nDu wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout();
@@ -3913,6 +3924,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.25.2', ['Neues Menü: Unten gibt es jetzt den Reiter „Konto“ mit Profilbild, Passwort, Ansicht, Datenschutz und Benachrichtigungen (wie in der Getränke-Strichliste). Auch ein Tipp auf den Namen oben öffnet ihn. „Weitere Apps vom Verein“ steht wieder auf der Eintragen-Seite.']],
   ['1.25.1', ['„Weitere Apps vom Verein“ steht jetzt in „Mein Konto“ (Name oben antippen) statt auf der Eintragen-Seite.']],
   ['1.25.0', ['Neues Menü: Die Bereiche der Verwaltung stehen jetzt in einem Auswahlfeld (antippen, Liste klappt auf) statt als Chips. Ein roter Punkt zeigt, wenn woanders etwas offen ist. Statusetiketten haben einen farbigen Punkt.']],
   ['1.24.1', ['Schalter „Neues Menü (unten)“ unter Ansicht: zwischen neuer unterer Leiste und klassischer Leiste oben umschalten.']],
