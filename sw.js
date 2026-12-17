@@ -1,5 +1,5 @@
 // Bei jeder Änderung der App hier VERSION und in index.html APP_VERSION hochzählen
-const VERSION = '1.23.17';
+const VERSION = '1.23.18';
 const C = 'stundentracker-' + VERSION;
 const HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=1.3.6', './icon.svg?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './maskable-192.png?v=5', './maskable-512.png?v=5', './apple-touch-icon.png?v=5', './favicon-32.png?v=5', './badge-96.png?v=1'];
@@ -37,7 +37,7 @@ self.addEventListener('push', event => {
   let p = {};
   try { p = event.data ? event.data.json() : {}; } catch (e) { try { p = { body: event.data.text() }; } catch (e2) {} }
   const n = p.data || p.notification || p, title = n.title || 'WexStunden';
-  event.waitUntil(self.registration.showNotification(title, { body: n.body || '', tag: n.tag || 'std', data: { go: n.go || '' }, icon: 'icon-192.png?v=5', badge: 'badge-96.png?v=1', renotify: true }));
+  event.waitUntil(self.registration.showNotification(title, { body: n.body || '', tag: n.tag || 'std', data: { go: n.go || '' }, icon: new URL('icon-192.png?v=5', self.registration.scope).href, badge: new URL('badge-96.png?v=1', self.registration.scope).href, renotify: true }));
 });
 // Benachrichtigung antippen: App nach vorne holen und an die passende Stelle springen
 self.addEventListener('notificationclick', event => {

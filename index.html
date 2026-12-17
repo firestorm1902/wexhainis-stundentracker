@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.17';
+const APP_VERSION = '1.23.18';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3876,6 +3876,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.18', ['Benachrichtigungen: Symbol und Bild werden mit vollständiger Adresse angegeben (Versuch für Samsung Internet, das statt des Bildes einen Platzhalter zeigte).']],
   ['1.23.17', ['Push-Geräteliste: Bei Chrome steht jetzt die Versionsnummer dabei (z. B. „Chrome 145“), damit Chrome und Chrome Beta unterscheidbar sind.']],
   ['1.23.16', ['Push: Edge auf Android wurde in der Geräteliste als „Chrome“ geführt und heißt jetzt „Edge“.']],
   ['1.23.15', ['Push: Die Statusprüfung holte die Push-Kennung noch parallel zur Anmeldung und konnte dabei das Push-Abo wieder löschen. Sie läuft jetzt in derselben Warteschlange.']],
