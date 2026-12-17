@@ -304,6 +304,7 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
     <label class="chk vmrow"><input type="checkbox" id="vmMenu"><span><b>📱 Neues Menü (unten)</b><small class="mut">Menüleiste unten mit Symbolen. Ausgeschaltet: klassische Leiste oben. Gilt auch für Strichliste und Verwaltung.</small></span></label>
     <button type="button" class="btn" id="viewOk">Fertig</button>
   </div>
+  <div class="card acct" id="acctMini" hidden><div class="acctTop"><div><b id="miniName"></b><small class="mut" id="miniRole"></small></div><button type="button" class="ic" id="miniX" aria-label="Schließen">✕</button></div><button type="button" class="btn sec" id="miniOut" style="margin-top:10px;color:var(--pen)">Abmelden</button><small class="mut" style="display:block;margin-top:8px">Profilbild, Passwort, Ansicht und mehr: Reiter „Konto“.</small></div>
   <div class="card acct" id="acct" hidden>
     <div class="acctTop"><button type="button" class="avbtn" id="avBtn" aria-label="Profilbild ändern"><span id="acctAv"></span><i>Bild</i></button><div><b id="acctName"></b><small class="mut" id="acctRole"></small><small class="mut" id="acctMail"></small></div><button type="button" class="ic" id="acctX" aria-label="Schließen">✕</button></div>
     <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie">📷 Foto aufnehmen</button><button type="button" class="btn sec" id="avPick">🖼️ Bild wählen</button><button type="button" class="btn sec" id="avEdit" hidden>✏️ Bild bearbeiten</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn">👓 Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec" id="dsBtn">🔒 Datenschutz</button><button type="button" class="btn sec dng" id="acctOut">Abmelden</button></div>
@@ -585,7 +586,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.25.2';
+const APP_VERSION = '1.25.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1272,11 +1273,13 @@ async function logout() { hidePw(); S.view = 'new'; seenPing(false, true); seenL
 $('lo').onclick = logout; $('gOut').onclick = logout;
 $('whoami').onclick = async () => {
   if (!S.user) return;
-  if (access() === 'ok' && menuNew()) { setView('konto'); return; }
+  if (access() === 'ok' && menuNew()) { const m = $('acctMini'); m.hidden = !m.hidden; if (!m.hidden) { $('bellPanel').hidden = true; $('miniName').textContent = myName(); $('miniRole').textContent = roleLabel(); m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   if (access() === 'ok') { const a = $('acct'); a.hidden = !a.hidden; if (!a.hidden) { $('bellPanel').hidden = true; renderAcct(); a.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   const who = access() === 'ok' ? myName() + ' (' + roleLabel() + ')' : (S.user.email || '');
   if (await ask('Angemeldet als ' + who + (S.user.email && access() === 'ok' ? '\n' + S.user.email : '') + '\n\nDu wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout();
 };
+$('miniX').onclick = () => { $('acctMini').hidden = true; };
+$('miniOut').onclick = () => { $('acctMini').hidden = true; $('acctOut').click(); };
 $('acctX').onclick = () => { $('acct').hidden = true; pwClear(); $('pwSec').hidden = true; };
 $('avBtn').onclick = () => { avBusyUntil = Date.now() + 120000; $('avIn').click(); };
 $('acctOut').onclick = async () => { if (await ask('Wirklich abmelden? Du wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) { $('acct').hidden = true; logout(); } };
@@ -3924,6 +3927,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.25.3', ['Neues Menü: Das Fenster beim Namen oben enthält nur noch „Abmelden“. Profilbild, Passwort, Ansicht, Datenschutz und Benachrichtigungen stehen im Reiter „Konto“.']],
   ['1.25.2', ['Neues Menü: Unten gibt es jetzt den Reiter „Konto“ mit Profilbild, Passwort, Ansicht, Datenschutz und Benachrichtigungen (wie in der Getränke-Strichliste). Auch ein Tipp auf den Namen oben öffnet ihn. „Weitere Apps vom Verein“ steht wieder auf der Eintragen-Seite.']],
   ['1.25.1', ['„Weitere Apps vom Verein“ steht jetzt in „Mein Konto“ (Name oben antippen) statt auf der Eintragen-Seite.']],
   ['1.25.0', ['Neues Menü: Die Bereiche der Verwaltung stehen jetzt in einem Auswahlfeld (antippen, Liste klappt auf) statt als Chips. Ein roter Punkt zeigt, wenn woanders etwas offen ist. Statusetiketten haben einen farbigen Punkt.']],
