@@ -630,7 +630,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.29.4';
+const APP_VERSION = '1.29.5';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4107,6 +4107,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.29.5', ['Push-Empfangsquittungen gehen nicht mehr verloren, wenn mehrere Meldungen gleichzeitig ankommen.']],
   ['1.29.4', ['Rechnungs-PDF: Symbole und Emojis, die das PDF nicht darstellen kann, werden weggelassen.']],
   ['1.29.3', ['Mitgliedsnummer überall dabei, wo Admins Namen sehen: Mitgliederliste, Pflichtstunden, Erinnerungen und auf der Rechnung (PDF).']],
   ['1.29.2', ['Knopfreihen einheitlich: Mehrere Knöpfe nebeneinander (Profil, Push, Hilfe) sind jetzt gleich große Felder in einem Raster (neues Menü).']],
