@@ -220,9 +220,15 @@ html.nm body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 html.nm .ebar{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
 html.nm #updBar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
 html.nm #toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
-html.nm #admTabs{flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:0 -14px 10px;padding:0 14px 2px;scrollbar-width:none}
-html.nm #admTabs::-webkit-scrollbar{display:none}
-html.nm #admTabs button{flex:none;padding:7px 14px;border-radius:20px;white-space:nowrap}
+html.nm #admTabs{display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px;margin:0 0 12px;padding:0;position:relative}
+html.nm #admTabs button{display:none;flex:none;width:100%;text-align:left;border-radius:12px;padding:12px 14px;font-size:1rem;font-weight:600;white-space:nowrap}
+html.nm #admTabs button.on{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+html.nm #admTabs button.on::after{content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 3px 8px;flex:none}
+html.nm #admTabs.open button:not([hidden]){display:flex}
+html.nm #admTabs.open button.on::after{transform:rotate(-135deg);margin-top:3px;margin-bottom:0}
+html.nm #admTabs button[hidden]{display:none!important}
+html.nm #admTabs:has(button:not(.on) .badge) button.on::before{content:'';position:absolute;top:9px;right:34px;width:9px;height:9px;border-radius:50%;background:var(--pen)}
+html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;border-radius:50%;background:currentColor;margin-right:.35em;vertical-align:.05em}
 .stripes{height:9px;background:repeating-linear-gradient(-45deg,#141414 0 9px,#f5c000 9px 18px)}
 .toppan{max-width:640px;margin:0 auto;padding:0 12px;color:var(--ink)}
 .toppan>.card{margin:10px 0 12px;max-height:72vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -573,7 +579,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.24.1';
+const APP_VERSION = '1.25.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1697,6 +1703,13 @@ $('okAll').onclick = async () => {
 
 /* --- Verwaltung: Unterbereiche --- */
 let admTab = 'ok', cfgDirty = false;
+$('admTabs').addEventListener('click', e => {
+  const t = $('admTabs'); if (!document.documentElement.classList.contains('nm')) return;
+  const b = e.target.closest('[data-t]'); if (!b) return;
+  if (!t.classList.contains('open')) { e.stopPropagation(); t.classList.add('open'); return; }
+  t.classList.remove('open');
+}, true);
+document.addEventListener('click', e => { const t = $('admTabs'); if (t && t.classList.contains('open') && !e.target.closest('#admTabs')) t.classList.remove('open'); });
 $('admTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; admTab = b.dataset.t; if (admTab === 'cfg') { cfgDirty = false; fillCfgForm(); } renderAdm(); };
 function pfYears() {
   const s = {}; s[curYear()] = 1;
@@ -3899,6 +3912,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.25.0', ['Neues Menü: Die Bereiche der Verwaltung stehen jetzt in einem Auswahlfeld (antippen, Liste klappt auf) statt als Chips. Ein roter Punkt zeigt, wenn woanders etwas offen ist. Statusetiketten haben einen farbigen Punkt.']],
   ['1.24.1', ['Schalter „Neues Menü (unten)“ unter Ansicht: zwischen neuer unterer Leiste und klassischer Leiste oben umschalten.']],
   ['1.24.0', ['Neues Menü: Die Leiste mit Eintragen, Liste, Einsätze, Daten und Verwaltung sitzt jetzt unten mit Symbolen. Die Unterpunkte der Verwaltung stehen als runde Chips.']],
   ['1.23.20', ['Push-Geräteliste: Bei jedem Abo-Eintrag steht jetzt die App-Version (zur Fehlersuche).']],
