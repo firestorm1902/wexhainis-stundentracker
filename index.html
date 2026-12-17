@@ -242,6 +242,16 @@ html.nm .top nav button.on::before{background:#141414}
 html.nm #acct[data-ks=edit] #pwSec,html.nm #acct[data-ks=edit] #pushChk,html.nm #acct[data-ks=edit] .acctBtns .btn:not(#avSelfie):not(#avPick):not(#avEdit):not(#avDel){display:none!important}
 html.nm #acct[data-ks=pw] .acctTop,html.nm #acct[data-ks=pw] .acctBtns,html.nm #acct[data-ks=pw] >small,html.nm #acct[data-ks=pw] #pushChk,html.nm #acct[data-ks=push] .acctTop,html.nm #acct[data-ks=push] .acctBtns,html.nm #acct[data-ks=push] >small,html.nm #acct[data-ks=push] #pwSec{display:none!important}
 html.nm #acct[data-ks=pw] #pwCancel{display:none}
+/* Einhandmodus (nur neues Menü) */
+.hseg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
+.hseg button{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;font-size:.88rem;padding:9px 6px;cursor:pointer}
+.hseg button.on{background:var(--wy);color:#141414}
+html.nm.oh #bs{position:fixed;right:14px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:35;width:auto;border-radius:27px;padding:16px 26px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+html.nm.ohl #bs{right:auto;left:14px}
+html.nm.oh #vAdm{padding-bottom:70px}
+html.nm.oh #admTabs{position:fixed;left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:35;margin:0}
+html.nm.oh #admTabs button{background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+html.nm.oh #admTabs.open{box-shadow:0 0 0 100vmax rgba(0,0,0,.45);border-radius:14px}
 html.nm body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 html.nm .ebar{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
 html.nm #updBar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
@@ -324,6 +334,7 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
     <label class="chk vmrow"><input type="checkbox" id="vmA11y"><span><b>♿ Barrierefreie Ansicht</b><small class="mut">Größere Schrift und Knöpfe, stärkere Kontraste und Rahmen, deutlich sichtbare Auswahl, keine Animationen und Bewegungen.</small></span></label>
     <label class="chk vmrow"><input type="checkbox" id="vmSimple"><span><b>🟢 Einfache Ansicht</b><small class="mut">Nur das Wichtigste: Stunden eintragen, Pflichtstunden und deine Liste. Stempeluhr und App-Links sind ausgeblendet.</small></span></label>
     <label class="chk vmrow"><input type="checkbox" id="vmMenu"><span><b>📱 Neues Menü (unten)</b><small class="mut">Menüleiste unten mit Symbolen. Ausgeschaltet: klassische Leiste oben. Gilt auch für Strichliste und Verwaltung.</small></span></label>
+    <div class="vmrow" style="display:block"><b>Einhandmodus</b><small class="mut" style="display:block;margin:2px 0 8px">Das wichtigste Bedienelement und die Bereichsauswahl der Verwaltung sitzen unten an der gewählten Seite. Gilt nur mit dem neuen Menü, für alle drei Apps auf diesem Handy.</small><div class="hseg" id="handSeg"><button type="button" data-h="">Aus</button><button type="button" data-h="right">Rechts</button><button type="button" data-h="left">Links</button></div></div>
     <button type="button" class="btn" id="viewOk">Fertig</button>
   </div>
   <div class="card acct" id="acctMini" hidden><div class="acctTop"><div><b id="miniName"></b><small class="mut" id="miniRole"></small></div><button type="button" class="ic" id="miniX" aria-label="Schließen">✕</button></div><button type="button" class="btn sec" id="miniOut" style="margin-top:10px;color:var(--pen)">Abmelden</button><small class="mut" style="display:block;margin-top:8px">Profilbild, Passwort, Ansicht und mehr: Reiter „Konto“.</small></div>
@@ -608,7 +619,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.26.1';
+const APP_VERSION = '1.27.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1335,6 +1346,10 @@ $('acctOut').onclick = async () => { if (await ask('Wirklich abmelden? Du wirst 
 /* Ansicht (wie in der Strichliste, gleiche Schlüssel – gilt in beiden Apps auf diesem Handy) */
 const VM_KEYS = { simple: 'strichliste_simple', a11y: 'strichliste_a11y' };
 const vmOn = k => { try { return localStorage.getItem(VM_KEYS[k]) === '1'; } catch (e) { return false; } };
+const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } catch (e) { return ''; } };
+function handApply() { const v = handMode(), r = document.documentElement; r.classList.toggle('oh', !!v); r.classList.toggle('ohl', v === 'left'); document.querySelectorAll('#handSeg button').forEach(b => b.classList.toggle('on', b.dataset.h === v)); }
+$('handSeg').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; try { if (b.dataset.h) localStorage.setItem('wex_hand', b.dataset.h); else localStorage.removeItem('wex_hand'); } catch (er) { } handApply(); };
+$('viewBtn').addEventListener('click', handApply); handApply();
 const menuNew = () => { try { return localStorage.getItem('wex_menu') !== 'old'; } catch (e) { return true; } };
 function vmApply() { const h = document.documentElement; h.classList.toggle('nm', menuNew()); h.classList.toggle('a11y', vmOn('a11y')); h.classList.toggle('simple', vmOn('simple')); }
 vmApply();
@@ -3976,6 +3991,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.27.0', ['Neu: Einhandmodus (Konto → Darstellung → Einhandmodus). „Senden“ und die Bereichsauswahl der Verwaltung sitzen unten rechts oder links. Gilt nur mit dem neuen Menü, für alle drei Apps auf diesem Handy.']],
   ['1.26.1', ['Oben: „online“ hat einen grünen Punkt, „offline“ ein Flugzeug-Symbol (wie in der Strichliste).']],
   ['1.26.0', ['Neues Menü: Der Reiter „Konto“ ist jetzt eine Liste mit gelben Symbolen wie in der Getränke-Strichliste (Profil, Benachrichtigungen, Darstellung, Passwort, Hilfe, Datenschutz, Abmelden). Der aktive Reiter unten hat eine gelbe Pille hinter dem Symbol. Statt Emojis gibt es Linien-Symbole bei den Profil-Buttons.']],
   ['1.25.3', ['Neues Menü: Das Fenster beim Namen oben enthält nur noch „Abmelden“. Profilbild, Passwort, Ansicht, Datenschutz und Benachrichtigungen stehen im Reiter „Konto“.']],
