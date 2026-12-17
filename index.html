@@ -619,7 +619,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.27.0';
+const APP_VERSION = '1.27.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -948,6 +948,7 @@ function render() {
     $('gProfile').hidden = a !== 'noprofile';
   }
   if (!ok) return;
+  ndNotice();
   const ne = $('neins'); ne.hidden = S.einsOk !== true; const nNeed = S.eins.filter(eNeedsMe).length + (canEins() ? S.eins.reduce((a, e) => a + planTodo(e), 0) : 0); ne.replaceChildren('Einsätze'); if (nNeed) ne.append(el('span', 'badge', String(nNeed)));
   syncMelds();
   renderList(); renderData(); renderEinsHint(); renderMyStd(); if (S.view === 'adm') renderAdm(); if (S.view === 'eins') renderEins();
@@ -1346,6 +1347,15 @@ $('acctOut').onclick = async () => { if (await ask('Wirklich abmelden? Du wirst 
 /* Ansicht (wie in der Strichliste, gleiche Schlüssel – gilt in beiden Apps auf diesem Handy) */
 const VM_KEYS = { simple: 'strichliste_simple', a11y: 'strichliste_a11y' };
 const vmOn = k => { try { return localStorage.getItem(VM_KEYS[k]) === '1'; } catch (e) { return false; } };
+/* Hinweis beim ersten Öffnen mit neuem Design (einmal je Handy und App) */
+let ndTry = false;
+function ndNotice() {
+  if (ndTry || !S.user) return; ndTry = true;
+  try { if (localStorage.getItem('wex_nd_std')) return; localStorage.setItem('wex_nd_std', '1'); } catch (e) { return; }
+  if (!menuNew()) return;
+  setTimeout(() => { if (!$('ovl').hidden) return; ovl('Neues Design', '<ul><li><b>Untere Leiste</b> statt der Leiste oben.</li><li><b>Konto</b> als eigener Reiter: Profil, Passwort, Benachrichtigungen, Darstellung.</li><li><b>Bereichsauswahl</b> der Verwaltung als aufklappbare Liste.</li><li><b>Einhandmodus</b>: „Senden“ und die Auswahl sitzen unten rechts oder links.</li></ul><p>Zurückstellen: <b>Konto → Darstellung → „Neues Menü (unten)“</b> ausschalten. Gilt auch für Strichliste und Verwaltung.</p><div class="ok-btns"><button type="button" class="btn" data-nd="ok">Verstanden</button><button type="button" class="btn sec" data-nd="old">Altes Menü zurück</button></div>'); }, 1200);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-nd]'); if (!b) return; if (b.dataset.nd === 'old') { try { localStorage.setItem('wex_menu', 'old'); } catch (er) { } vmApply(); } ovlClose(); });
 const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } catch (e) { return ''; } };
 function handApply() { const v = handMode(), r = document.documentElement; r.classList.toggle('oh', !!v); r.classList.toggle('ohl', v === 'left'); document.querySelectorAll('#handSeg button').forEach(b => b.classList.toggle('on', b.dataset.h === v)); }
 $('handSeg').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; try { if (b.dataset.h) localStorage.setItem('wex_hand', b.dataset.h); else localStorage.removeItem('wex_hand'); } catch (er) { } handApply(); };
@@ -3991,6 +4001,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.27.1', ['Beim ersten Öffnen mit dem neuen Design erscheint einmalig ein Hinweis, was neu ist und wo man zum alten Menü zurückschaltet.']],
   ['1.27.0', ['Neu: Einhandmodus (Konto → Darstellung → Einhandmodus). „Senden“ und die Bereichsauswahl der Verwaltung sitzen unten rechts oder links. Gilt nur mit dem neuen Menü, für alle drei Apps auf diesem Handy.']],
   ['1.26.1', ['Oben: „online“ hat einen grünen Punkt, „offline“ ein Flugzeug-Symbol (wie in der Strichliste).']],
   ['1.26.0', ['Neues Menü: Der Reiter „Konto“ ist jetzt eine Liste mit gelben Symbolen wie in der Getränke-Strichliste (Profil, Benachrichtigungen, Darstellung, Passwort, Hilfe, Datenschutz, Abmelden). Der aktive Reiter unten hat eine gelbe Pille hinter dem Symbol. Statt Emojis gibt es Linien-Symbole bei den Profil-Buttons.']],
