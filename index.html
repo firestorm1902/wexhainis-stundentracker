@@ -285,6 +285,8 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
 .hlp ul{padding-left:20px;margin:4px 0}.hlp li{margin:3px 0}.hlp p{margin:6px 0}
 .hlp .hrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.hlp .hrow .btn{width:auto;flex:1 1 auto;margin:0;min-height:40px;font-size:.88rem}
 .hlp .demo{border-left:4px solid var(--pet);background:var(--wy2);padding:8px 12px;border-radius:0 8px 8px 0;margin:10px 0}
+html.nm .acctBtns,html.nm .pushbtns,html.nm .hrow,html.nm .hlp .hrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+html.nm .acctBtns .btn,html.nm .pushbtns .btn,html.nm .hrow .btn{width:100%;min-height:44px;border-radius:12px;margin:0;font-size:.92rem;padding:10px 12px;line-height:1.2}
 .hrow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.hrow .btn{width:auto;flex:1 1 auto;margin:0;min-height:42px;font-size:.9rem}
 .bkdanger{border:2px solid var(--pen);border-radius:12px;padding:10px 12px;margin-top:14px}.bkdanger>b{color:var(--pen)}
 /* 1.21.0 */
@@ -628,7 +630,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.29.1';
+const APP_VERSION = '1.29.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4100,6 +4102,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.29.2', ['Knopfreihen einheitlich: Mehrere Knöpfe nebeneinander (Profil, Push, Hilfe) sind jetzt gleich große Felder in einem Raster (neues Menü).']],
   ['1.29.1', ['Datenschutz: Die Mitgliedsnummer steht jetzt in der Liste der gespeicherten Daten.']],
   ['1.29.0', ['Neu: Mitgliedsnummer im Profil (Mein Konto). Bis sie eingetragen ist, erinnert dich die App bei jedem Öffnen und du kannst sie gleich eingeben.']],
   ['1.28.4', ['Nach dem Neuladen (von oben ziehen) geht es dort weiter, wo du warst: gleiche Seite und gleiche Stelle.']],
