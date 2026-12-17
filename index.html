@@ -628,7 +628,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.28.3';
+const APP_VERSION = '1.28.4';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1412,6 +1412,21 @@ $('viewBtn').addEventListener('click', handApply); handApply();
     if (show && b.hidden) { place(); if (!hint) { hint = true; try { if (!localStorage.getItem('wex_fab_hint')) { localStorage.setItem('wex_fab_hint', '1'); toast('Schwebender Knopf: tippen = Einhandmodus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden'); } } catch (er) { } } }
     b.hidden = !show; if (show && !drag) place();
   }, 1000);
+})();
+/* Nach dem Neuladen (von oben ziehen) dort weitermachen, wo man war */
+(function () {
+  const K = 'wex_nav'; let done = false, last = 0;
+  const save = () => { if (!done || !(S.user && access() === 'ok')) return; try { const o = { v: S.view, k: kSub }; o.y = Math.round(window.scrollY); o.t = Date.now(); o.u = S.user.uid; sessionStorage.setItem(K, JSON.stringify(o)); } catch (e) { } };
+  addEventListener('scroll', () => { const n = Date.now(); if (n - last > 400) { last = n; save(); } }, { passive: true });
+  addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  document.addEventListener('click', () => setTimeout(save, 300), true);
+  let n = 0; const iv = setInterval(() => {
+    if (++n > 60) { clearInterval(iv); done = true; return; }
+    if (!(S.user && access() === 'ok')) return; clearInterval(iv);
+    let o = null; try { o = JSON.parse(sessionStorage.getItem(K) || 'null'); } catch (e) { }
+    if (o && o.u === S.user.uid && Date.now() - o.t < 30 * 60000) { try { setView(o.v); if (o.k) { kSub = o.k; render(); } } catch (e) { } if (o.y > 0) { setTimeout(() => window.scrollTo(0, o.y), 500); setTimeout(() => window.scrollTo(0, o.y), 1500); } }
+    setTimeout(() => { done = true; }, 1800);
+  }, 300);
 })();
 const menuNew = () => { try { return localStorage.getItem('wex_menu') !== 'old'; } catch (e) { return true; } };
 function vmApply() { const h = document.documentElement; h.classList.toggle('nm', menuNew()); h.classList.toggle('a11y', vmOn('a11y')); h.classList.toggle('simple', vmOn('simple')); }
@@ -4054,6 +4069,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.28.4', ['Nach dem Neuladen (von oben ziehen) geht es dort weiter, wo du warst: gleiche Seite und gleiche Stelle.']],
   ['1.28.3', ['Einhandmodus: das Profil-Fenster (Abmelden) öffnet sich jetzt unten.']],
   ['1.28.2', ['Einhandmodus: der Inhalt rutscht noch etwas weiter nach unten.']],
   ['1.28.1', ['Einhandmodus schiebt jetzt auch den ganzen Inhalt ein Stück nach unten.']],
