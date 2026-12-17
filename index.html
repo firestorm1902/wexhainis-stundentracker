@@ -99,6 +99,7 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 .st{font-size:.8rem}.st.ok{color:var(--pet)}.st.warn{color:var(--pen)}
 .ok-btns{display:flex;gap:6px;margin-top:8px}.ok-btns .btn{margin-top:0;min-height:42px;padding:8px 10px}
 .badge{display:inline-block;min-width:17px;height:17px;line-height:17px;padding:0 4px;margin-left:3px;border-radius:9px;background:var(--pen);color:#fff;font-size:.68rem;font-weight:700;vertical-align:2px;text-align:center}
+.acct .applinks{margin:14px 0 6px}
 .applinks{margin:16px 0 4px}.applinks[hidden]{display:none}
 .alhead{font:700 .78rem/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin:4px 2px 8px}
 .algrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
@@ -304,6 +305,7 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
     <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie">📷 Foto aufnehmen</button><button type="button" class="btn sec" id="avPick">🖼️ Bild wählen</button><button type="button" class="btn sec" id="avEdit" hidden>✏️ Bild bearbeiten</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn">👓 Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec" id="dsBtn">🔒 Datenschutz</button><button type="button" class="btn sec dng" id="acctOut">Abmelden</button></div>
     <small class="mut">Profilbild und Passwort gelten auch in der Getränke-Strichliste.</small>
     <div class="pushbox" id="pushChk" hidden></div>
+    <div id="appLinksM" class="applinks" hidden></div>
     <input id="avIn" type="file" accept="image/*" hidden><input id="avCam" type="file" accept="image/*" capture="user" hidden>
     <div id="pwSec" hidden>
       <h3 class="eh3">Passwort ändern</h3>
@@ -388,7 +390,6 @@ html.nm .tag::before{content:'';display:inline-block;width:.5em;height:.5em;bord
       <small class="mut" id="bsHint" style="display:block;margin-top:8px">Einträge zählen, sobald ein Admin sie genehmigt hat.</small>
       <button class="btn sec" id="bc" hidden>Abbrechen</button>
     </div>
-    <div id="appLinksM" class="applinks" hidden></div>
   </section>
 
   <section id="vList" hidden>
@@ -579,7 +580,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.25.0';
+const APP_VERSION = '1.25.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3912,6 +3913,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.25.1', ['„Weitere Apps vom Verein“ steht jetzt in „Mein Konto“ (Name oben antippen) statt auf der Eintragen-Seite.']],
   ['1.25.0', ['Neues Menü: Die Bereiche der Verwaltung stehen jetzt in einem Auswahlfeld (antippen, Liste klappt auf) statt als Chips. Ein roter Punkt zeigt, wenn woanders etwas offen ist. Statusetiketten haben einen farbigen Punkt.']],
   ['1.24.1', ['Schalter „Neues Menü (unten)“ unter Ansicht: zwischen neuer unterer Leiste und klassischer Leiste oben umschalten.']],
   ['1.24.0', ['Neues Menü: Die Leiste mit Eintragen, Liste, Einsätze, Daten und Verwaltung sitzt jetzt unten mit Symbolen. Die Unterpunkte der Verwaltung stehen als runde Chips.']],
