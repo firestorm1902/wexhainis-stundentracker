@@ -628,7 +628,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.29.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3965,7 +3965,7 @@ function privacyHTML() {
   const me = S.meDoc || {}, org = (S.privacy && S.privacy.org) || 'dem Verein', li = a => '<ul class="dsl">' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
   let h = '<p>Verantwortlich: ' + esc(org) + '. WexStunden und die Getränke-Strichliste nutzen dieselben Konten.</p>' +
     '<h3>Was wird gespeichert?</h3>' + li([
-      '<b>Konto:</b> Name, E-Mail-Adresse, Zeitpunkt der Registrierung und deiner Zustimmung. Dein Passwort liegt nur verschlüsselt bei Google Firebase.',
+      '<b>Konto:</b> Name, E-Mail-Adresse, Mitgliedsnummer, Zeitpunkt der Registrierung und deiner Zustimmung. Dein Passwort liegt nur verschlüsselt bei Google Firebase.',
       '<b>Arbeitsstunden:</b> Datum, Tätigkeit, Stunden, Notiz und ob sie genehmigt wurden (von wem, wann).',
       '<b>Einsätze:</b> deine Meldungen (Wunsch-/Ausweichschichten, Höchstzahl, Kommentar), Einteilung, Nachmeldungen und abgegebene Schichten.',
       '<b>Pflichtstunden:</b> Soll, Erinnerungen und ggf. Rechnungen über fehlende Stunden.',
@@ -4100,6 +4100,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.29.1', ['Datenschutz: Die Mitgliedsnummer steht jetzt in der Liste der gespeicherten Daten.']],
   ['1.29.0', ['Neu: Mitgliedsnummer im Profil (Mein Konto). Bis sie eingetragen ist, erinnert dich die App bei jedem Öffnen und du kannst sie gleich eingeben.']],
   ['1.28.4', ['Nach dem Neuladen (von oben ziehen) geht es dort weiter, wo du warst: gleiche Seite und gleiche Stelle.']],
   ['1.28.3', ['Einhandmodus: das Profil-Fenster (Abmelden) öffnet sich jetzt unten.']],
