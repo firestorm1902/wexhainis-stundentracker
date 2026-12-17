@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.16';
+const APP_VERSION = '1.23.17';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3306,7 +3306,7 @@ async function pushModelInit() {
 function pushDevLabel() {
   const ua = navigator.userAgent || '';
   const os = /iPad/.test(ua) ? 'iPad' : /iPhone|iPod/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'ChromeOS' : /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Gerät';
-  const br = /Edg(?:A|iOS)?\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser';
+  const br = /Edg(?:A|iOS)?\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' + ((ua.match(/(?:Chrome|CriOS)\/(\d+)/) || [])[1] ? ' ' + ua.match(/(?:Chrome|CriOS)\/(\d+)/)[1] : '') : /Safari/.test(ua) ? 'Safari' : 'Browser';
   let app = false; try { app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; } catch (e) {}
   return (os + (pushModel ? ' · ' + pushModel : '') + ' · ' + br + (app ? ' (App)' : ' (Browser)')).slice(0, 60);
 }
@@ -3876,6 +3876,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.17', ['Push-Geräteliste: Bei Chrome steht jetzt die Versionsnummer dabei (z. B. „Chrome 145“), damit Chrome und Chrome Beta unterscheidbar sind.']],
   ['1.23.16', ['Push: Edge auf Android wurde in der Geräteliste als „Chrome“ geführt und heißt jetzt „Edge“.']],
   ['1.23.15', ['Push: Die Statusprüfung holte die Push-Kennung noch parallel zur Anmeldung und konnte dabei das Push-Abo wieder löschen. Sie läuft jetzt in derselben Warteschlange.']],
   ['1.23.14', ['Push: Mehrere gleichzeitige Anmeldungen haben sich auf manchen Handys (Chrome) gegenseitig das Push-Abo gelöscht. Die Anmeldungen laufen jetzt nacheinander.']],
