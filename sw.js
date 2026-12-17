@@ -1,5 +1,5 @@
 // Bei jeder Änderung der App hier VERSION und in index.html APP_VERSION hochzählen
-const VERSION = '1.23.18';
+const VERSION = '1.23.19';
 const C = 'stundentracker-' + VERSION;
 const HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=1.3.6', './icon.svg?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './maskable-192.png?v=5', './maskable-512.png?v=5', './apple-touch-icon.png?v=5', './favicon-32.png?v=5', './badge-96.png?v=1'];
@@ -37,7 +37,7 @@ self.addEventListener('push', event => {
   let p = {};
   try { p = event.data ? event.data.json() : {}; } catch (e) { try { p = { body: event.data.text() }; } catch (e2) {} }
   const n = p.data || p.notification || p, title = n.title || 'WexStunden';
-  event.waitUntil(self.registration.showNotification(title, { body: n.body || '', tag: n.tag || 'std', data: { go: n.go || '' }, icon: new URL('icon-192.png?v=5', self.registration.scope).href, badge: new URL('badge-96.png?v=1', self.registration.scope).href, renotify: true }));
+  event.waitUntil(self.registration.showNotification(title, { body: n.body || '', tag: n.tag || 'std', data: { go: n.go || '' }, icon: new URL('icon-192.png?v=5', self.registration.scope).href, badge: new URL('badge-96.png?v=1', self.registration.scope).href, renotify: true }).then(() => wexRcpt(n)).catch(() => {}));
 });
 // Benachrichtigung antippen: App nach vorne holen und an die passende Stelle springen
 self.addEventListener('notificationclick', event => {
@@ -91,4 +91,32 @@ async function wexRenew() {
     return log('neu angemeldet');
   } catch (e) { return log('Fehler: ' + String(e && (e.message || e)).slice(0, 60)); }
 }
-self.addEventListener('periodicsync', event => { if (event.tag === 'wex-renew') event.waitUntil(wexRenew()); });
+self.addEventListener('periodicsync', event => { if (event.tag === 'wex-renew') event.waitUntil(wexRenew().then(wexRcptFlush)); });
+// Empfangsquittung für Test-Pushes (Push mit rid): Der Service Worker merkt sich, wann die Meldung angezeigt wurde, und meldet das dem Server
+// (pushReceipt). Ist das Handy gerade offline, bleibt die Quittung in der Warteschlange (Cache 'wex-diag') und geht beim nächsten Start/Push nach.
+async function wexRq(c, sc) { try { const r = await c.match(sc + '__rq'); return r ? await r.json() : []; } catch (e) { return []; } }
+async function wexRcptFlush() {
+  try {
+    const c = await caches.open('wex-diag'), sc = self.registration.scope, q = await wexRq(c, sc); if (!q.length) return;
+    const rest = [];
+    for (const x of q) {
+      try {
+        const r = await fetch('https://europe-west3-' + x.p + '.cloudfunctions.net/pushReceipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x) });
+        if ((r.status >= 500 || r.status === 403) && Date.now() - x.g < 2 * 864e5) rest.push(x);
+      } catch (e) { rest.push(x); }
+    }
+    await c.put(sc + '__rq', new Response(JSON.stringify(rest)));
+  } catch (e) {}
+}
+async function wexRcpt(n) {
+  try {
+    if (!n || !n.rid) return;
+    const c = await caches.open('wex-diag'), sc = self.registration.scope, rr = await c.match(sc + '__renew'); if (!rr) return;
+    const g = await rr.json(); if (!g || !g.u || !g.d || !g.s || !g.p || !g.app) return;
+    const q = await wexRq(c, sc); q.push({ app: g.app, u: g.u, d: g.d, s: g.s, p: g.p, rid: String(n.rid), ts: +n.ts || 0, g: Date.now() });
+    await c.put(sc + '__rq', new Response(JSON.stringify(q.slice(-20))));
+  } catch (e) {}
+  return wexRcptFlush();
+}
+self.addEventListener('message', e => { if (e.data === 'wex-flush') e.waitUntil(wexRcptFlush()); });
+

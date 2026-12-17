@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.18';
+const APP_VERSION = '1.23.19';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3320,6 +3320,7 @@ async function pushBgInit(reg, app, uid, did, lsKey) {
     const c = await caches.open('wex-diag');
     await c.put(reg.scope + '__renew', new Response(JSON.stringify({ app, u: uid, d: did, s: sec, k: firebaseConfig.apiKey, p: firebaseConfig.projectId, a: firebaseConfig.appId, v: PUSH_VAPID })));
     try { const b = await c.match(reg.scope + '__bg'); if (b) o.bg = (await b.json()).slice(-3); } catch (e) {}
+    try { if (reg.active) reg.active.postMessage('wex-flush'); } catch (e) {} // wartende Empfangsquittungen nachsenden
     o.ps = 0; if (reg.periodicSync) { try { await reg.periodicSync.register('wex-renew', { minInterval: 6 * 3600 * 1000 }); o.ps = 1; } catch (e) {} }
   } catch (e) {}
   return o;
@@ -3876,6 +3877,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.19', ['Push-Tests: Das Handy meldet dem Server zurück, wann ein Test-Push angezeigt wurde – auch nachträglich, wenn es zwischendurch offline war.']],
   ['1.23.18', ['Benachrichtigungen: Symbol und Bild werden mit vollständiger Adresse angegeben (Versuch für Samsung Internet, das statt des Bildes einen Platzhalter zeigte).']],
   ['1.23.17', ['Push-Geräteliste: Bei Chrome steht jetzt die Versionsnummer dabei (z. B. „Chrome 145“), damit Chrome und Chrome Beta unterscheidbar sind.']],
   ['1.23.16', ['Push: Edge auf Android wurde in der Geräteliste als „Chrome“ geführt und heißt jetzt „Edge“.']],
