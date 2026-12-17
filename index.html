@@ -553,7 +553,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.23.19';
+const APP_VERSION = '1.23.20';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3352,17 +3352,17 @@ async function pushRegisterRun(force) {
     // Vergleich beim Öffnen: war die Abo-Adresse noch dieselbe, als der Server die Kennung verworfen hatte?
     const stale = LS.get(PT_KEY) === mark && !(snap.exists() && (snap.data().tokens || []).includes(tok));
     let evs = []; try { evs = JSON.parse(LS.get('wexstunden_pushev') || '[]'); } catch (e) {}
-    const ev = (epPrev && epPrev !== ep0) || stale ? { t: Date.now(), a: epPrev, b: ep0, s: stale ? 1 : 0 } : null;
+    const ev = (epPrev && epPrev !== ep0) || stale ? { t: Date.now(), a: epPrev, b: ep0, s: stale ? 1 : 0, v: APP_VERSION } : null;
     if (ev) { evs = evs.concat([ev]).slice(-3); LS.set('wexstunden_pushev', JSON.stringify(evs)); }
     let did = LS.get('wexstunden_devid') || ''; if (!did) { did = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('wexstunden_devid', did); }
     const ep1 = await pushEpFp(reg); LS.set('wexstunden_pushep', ep1);
     const bgi = await pushBgInit(reg, 'std', S.user.uid, did, 'wexstunden_pushsec');
-    if (!force && !ev && LS.get(PT_KEY) === mark && snap.exists() && (snap.data().tokens || []).includes(tok) && odevs[dk] && odevs[dk].n === pushDevLabel() && odevs[dk].d && odevs[dk].e === ep1 && odevs[dk].h === bgi.h && (odevs[dk].ps || 0) === (bgi.ps || 0) && JSON.stringify(odevs[dk].bg || []) === JSON.stringify(bgi.bg || [])) return true;
+    if (!force && !ev && LS.get(PT_KEY) === mark && snap.exists() && (snap.data().tokens || []).includes(tok) && odevs[dk] && odevs[dk].n === pushDevLabel() && odevs[dk].d && odevs[dk].e === ep1 && odevs[dk].av === APP_VERSION && odevs[dk].h === bgi.h && (odevs[dk].ps || 0) === (bgi.ps || 0) && JSON.stringify(odevs[dk].bg || []) === JSON.stringify(bgi.bg || [])) return true;
     const old = snap.exists() && Array.isArray(snap.data().tokens) ? snap.data().tokens : [];
     let sc = []; try { const dc = await caches.open('wex-diag'), dr = await dc.match(reg.scope + '__diag'); if (dr) sc = (await dr.json()).map(x => +x.t).filter(Boolean).slice(-3); } catch (e) {}
     const ntoks = [tok].concat(old.filter(x => x !== tok && !(odevs[pushKey(x)] && odevs[pushKey(x)].d === did))).slice(0, 8), devs = {};
     ntoks.forEach(x => { const k = pushKey(x); if (odevs[k]) devs[k] = odevs[k]; });
-    devs[dk] = { n: pushDevLabel(), t: (odevs[dk] && +odevs[dk].t) || Date.now(), d: did }; if (sc.length) devs[dk].sc = sc; devs[dk].e = ep1; if (evs.length) devs[dk].ev = evs; if (bgi.h) devs[dk].h = bgi.h; devs[dk].ps = bgi.ps || 0; if (bgi.bg && bgi.bg.length) devs[dk].bg = bgi.bg;
+    devs[dk] = { n: pushDevLabel(), t: (odevs[dk] && +odevs[dk].t) || Date.now(), d: did }; if (sc.length) devs[dk].sc = sc; devs[dk].e = ep1; devs[dk].av = APP_VERSION; if (evs.length) devs[dk].ev = evs; if (bgi.h) devs[dk].h = bgi.h; devs[dk].ps = bgi.ps || 0; if (bgi.bg && bgi.bg.length) devs[dk].bg = bgi.bg;
     await F.setDoc(ref, { tokens: ntoks, t: Date.now(), devs });
     LS.set(PT_KEY, mark);
     if (dndOn()) pushDndSync();
@@ -3877,6 +3877,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.23.20', ['Push-Geräteliste: Bei jedem Abo-Eintrag steht jetzt die App-Version (zur Fehlersuche).']],
   ['1.23.19', ['Push-Tests: Das Handy meldet dem Server zurück, wann ein Test-Push angezeigt wurde – auch nachträglich, wenn es zwischendurch offline war.']],
   ['1.23.18', ['Benachrichtigungen: Symbol und Bild werden mit vollständiger Adresse angegeben (Versuch für Samsung Internet, das statt des Bildes einen Platzhalter zeigte).']],
   ['1.23.17', ['Push-Geräteliste: Bei Chrome steht jetzt die Versionsnummer dabei (z. B. „Chrome 145“), damit Chrome und Chrome Beta unterscheidbar sind.']],
