@@ -244,6 +244,12 @@ html.nm #acct[data-ks=edit] #pwSec,html.nm #acct[data-ks=edit] #pushChk,html.nm 
 html.nm #acct[data-ks=pw] .acctTop,html.nm #acct[data-ks=pw] .acctBtns,html.nm #acct[data-ks=pw] >small,html.nm #acct[data-ks=pw] #pushChk,html.nm #acct[data-ks=push] .acctTop,html.nm #acct[data-ks=push] .acctBtns,html.nm #acct[data-ks=push] >small,html.nm #acct[data-ks=push] #pwSec{display:none!important}
 html.nm #acct[data-ks=pw] #pwCancel{display:none}
 /* Einhandmodus (nur neues Menü) */
+#ohFab{position:fixed;z-index:150;width:52px;height:52px;border-radius:50%;border:0;padding:0;background:var(--wy);color:#141414;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none;opacity:.94}
+#ohFab[hidden]{display:none}
+#ohTrash{position:fixed;z-index:149;left:50%;bottom:28px;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;background:#2a2a2a;color:#fff;border:2px solid #666;display:flex;align-items:center;justify-content:center;transition:transform .12s,background .12s}
+#ohTrash[hidden]{display:none}
+#ohTrash.hot{background:#c62828;border-color:#ff8a80;transform:translateX(-50%) scale(1.25)}
+html.lowered body{padding-top:42vh}
 .hseg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
 .hseg button{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;font-size:.88rem;padding:9px 6px;cursor:pointer}
 .hseg button.on{background:var(--wy);color:#141414}
@@ -620,7 +626,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.27.2';
+const APP_VERSION = '1.28.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1359,8 +1365,52 @@ function ndNotice() {
 document.addEventListener('click', e => { const b = e.target.closest('[data-nd]'); if (!b) return; if (b.dataset.nd === 'old') { try { localStorage.setItem('wex_menu', 'old'); } catch (er) { } vmApply(); } ovlClose(); });
 const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } catch (e) { return ''; } };
 function handApply() { const v = handMode(), r = document.documentElement; r.classList.toggle('oh', !!v); r.classList.toggle('ohl', v === 'left'); document.querySelectorAll('#handSeg button').forEach(b => b.classList.toggle('on', b.dataset.h === v)); }
+function setHandV(v) { try { if (v) localStorage.setItem('wex_hand', v); else localStorage.removeItem('wex_hand'); } catch (er) { } handApply(); }
 $('handSeg').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; try { if (b.dataset.h) localStorage.setItem('wex_hand', b.dataset.h); else localStorage.removeItem('wex_hand'); } catch (er) { } handApply(); };
 $('viewBtn').addEventListener('click', handApply); handApply();
+/* Schwebender Einhand-Knopf: Tippen = Einhandmodus an/aus, Halten = Bildschirm absenken, in die Tonne ziehen = ausblenden (bis zum Neuladen) */
+(function () {
+  let gone = false, drag = false, pos = { s: 'r', y: 0.6 };
+  try { const p = JSON.parse(localStorage.getItem('wex_fab_pos') || 'null'); if (p && (p.s === 'l' || p.s === 'r') && p.y >= 0 && p.y <= 1) pos = p; } catch (e) { }
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'ohFab'; b.hidden = true; b.setAttribute('aria-label', 'Einhandmodus');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 013 0V12M11 11.5V4a1.5 1.5 0 013 0v7.5M14 11V5.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1a6 6 0 01-4.6-2.2L3.7 15.6a1.5 1.5 0 012.3-1.9L8 15.5"/></svg>';
+  const tr = document.createElement('div'); tr.id = 'ohTrash'; tr.hidden = true;
+  tr.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>';
+  document.body.append(b, tr);
+  const clampY = y => Math.min(Math.max(y, 90), innerHeight - 150);
+  function place() { b.style.top = clampY(pos.y * innerHeight - 26) + 'px'; b.style.left = pos.s === 'l' ? '10px' : 'auto'; b.style.right = pos.s === 'r' ? '10px' : 'auto'; }
+  const near = e => Math.hypot(e.clientX - innerWidth / 2, e.clientY - (innerHeight - 60)) < 70;
+  const low = on => { const r = document.documentElement; r.classList.toggle('lowered', on == null ? !r.classList.contains('lowered') : on); window.scrollTo(0, 0); };
+  function tap() {
+    const r = document.documentElement;
+    if (r.classList.contains('lowered')) return low(false);
+    const on = r.classList.contains('oh'); setHandV(on ? '' : (pos.s === 'l' ? 'left' : 'right'));
+    toast(on ? 'Einhandmodus aus' : 'Einhandmodus an');
+  }
+  let sx = 0, sy = 0, ox = 0, oy = 0, timer = 0, long = false;
+  b.addEventListener('pointerdown', e => {
+    b.setPointerCapture(e.pointerId); const r = b.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top; drag = false; long = false;
+    timer = setTimeout(() => { if (!drag) { long = true; low(); try { navigator.vibrate && navigator.vibrate(20); } catch (er) { } } }, 550);
+  });
+  b.addEventListener('pointermove', e => {
+    if (!b.hasPointerCapture(e.pointerId)) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!drag && Math.hypot(dx, dy) > 8) { drag = true; clearTimeout(timer); tr.hidden = false; }
+    if (!drag) return; b.style.left = (ox + dx) + 'px'; b.style.top = (oy + dy) + 'px'; b.style.right = 'auto'; tr.classList.toggle('hot', near(e));
+  });
+  const end = (e, ok) => {
+    clearTimeout(timer); const was = drag; drag = false; tr.hidden = true; tr.classList.remove('hot');
+    if (was) { if (ok && near(e)) { gone = true; b.hidden = true; return; } const r = b.getBoundingClientRect(); pos = { s: r.left + 26 < innerWidth / 2 ? 'l' : 'r', y: Math.min(Math.max((r.top + 26) / innerHeight, 0.1), 0.85) }; try { localStorage.setItem('wex_fab_pos', JSON.stringify(pos)); } catch (er) { } place(); }
+    else if (ok && !long) tap();
+  };
+  b.addEventListener('pointerup', e => end(e, true)); b.addEventListener('pointercancel', e => end(e, false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  let hint = false;
+  setInterval(() => {
+    const show = !gone && !!(S.user && access() === 'ok') && document.documentElement.classList.contains('nm');
+    if (show && b.hidden) { place(); if (!hint) { hint = true; try { if (!localStorage.getItem('wex_fab_hint')) { localStorage.setItem('wex_fab_hint', '1'); toast('Schwebender Knopf: tippen = Einhandmodus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden'); } } catch (er) { } } }
+    b.hidden = !show; if (show && !drag) place();
+  }, 1000);
+})();
 const menuNew = () => { try { return localStorage.getItem('wex_menu') !== 'old'; } catch (e) { return true; } };
 function vmApply() { const h = document.documentElement; h.classList.toggle('nm', menuNew()); h.classList.toggle('a11y', vmOn('a11y')); h.classList.toggle('simple', vmOn('simple')); }
 vmApply();
@@ -4002,6 +4052,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.28.0', ['Neu: schwebender Hand-Knopf. Tippen schaltet den Einhandmodus an oder aus, Halten senkt den Bildschirm ab. Der Knopf lässt sich verschieben und zum Ausblenden in die Tonne ziehen (bis zum Neuladen). Nur mit dem neuen Menü.']],
   ['1.27.2', ['Die Meldung „Neue Version da“ überdeckt offene Fenster nicht mehr.']],
   ['1.27.1', ['Beim ersten Öffnen mit dem neuen Design erscheint einmalig ein Hinweis, was neu ist und wo man zum alten Menü zurückschaltet.']],
   ['1.27.0', ['Neu: Einhandmodus (Konto → Darstellung → Einhandmodus). „Senden“ und die Bereichsauswahl der Verwaltung sitzen unten rechts oder links. Gilt nur mit dem neuen Menü, für alle drei Apps auf diesem Handy.']],
