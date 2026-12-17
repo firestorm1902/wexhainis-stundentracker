@@ -630,7 +630,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.29.3';
+const APP_VERSION = '1.29.4';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -2140,6 +2140,9 @@ async function invPdf(r) {
   let J;
   try { J = await loadJsPdf(); } catch (e) { toast('PDF-Bibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen.'); return; }
   const c = r.club || {}, d = new J({ unit: 'mm', format: 'a4' }), L = 20, R = 190;
+  // Zeichen, die die PDF-Schrift nicht kann (Emojis, Sondersymbole), weglassen statt als Kauderwelsch zu drucken
+  const safe = t => (Array.isArray(t) ? t.map(safe) : String(t).replace(/[^\u0020-\u00FF\u20AC\u2013\u2014\u2018\u2019\u201C\u201E\u2022\n]/g, '').replace(/[\u00AD\u0080-\u009F]/g, ''));
+  const _tx = d.text.bind(d), _sp = d.splitTextToSize.bind(d); d.text = (t, ...a) => _tx(safe(t), ...a); d.splitTextToSize = (t, ...a) => _sp(safe(t), ...a);
   const m = n => eur(n).replace(/\s/g, ' ');
   let y = 22;
   d.setFont('helvetica', 'bold'); d.setFontSize(15); d.text(c.name || 'Verein', L, y);
@@ -4104,6 +4107,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.29.4', ['Rechnungs-PDF: Symbole und Emojis, die das PDF nicht darstellen kann, werden weggelassen.']],
   ['1.29.3', ['Mitgliedsnummer überall dabei, wo Admins Namen sehen: Mitgliederliste, Pflichtstunden, Erinnerungen und auf der Rechnung (PDF).']],
   ['1.29.2', ['Knopfreihen einheitlich: Mehrere Knöpfe nebeneinander (Profil, Push, Hilfe) sind jetzt gleich große Felder in einem Raster (neues Menü).']],
   ['1.29.1', ['Datenschutz: Die Mitgliedsnummer steht jetzt in der Liste der gespeicherten Daten.']],
