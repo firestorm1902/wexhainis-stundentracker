@@ -2146,7 +2146,7 @@ async function invPdf(r) {
   d.setFont('helvetica', 'normal'); d.setFontSize(9); d.setTextColor(90);
   String(c.addr || '').split(/\n|,\s*/).filter(Boolean).forEach(line => { y += 4.5; d.text(line.trim(), L, y); });
   d.setTextColor(0); d.setFontSize(10);
-  const rnr = mnrOf(S.users.find(x => x.id === r.uid)); y = 55; d.text((r.name || '') + (rnr ? ' (Mitgliedsnr. ' + rnr + ')' : ''), L, y); if (r.email) d.text(r.email, L, y + 5);
+  const rnr = mnrU(S.users.find(x => x.id === r.uid)); y = 55; d.text((r.name || '') + (rnr ? ' (Mitgliedsnr. ' + rnr + ')' : ''), L, y); if (r.email) d.text(r.email, L, y + 5);
   const info = [['Rechnungsnummer', r.nr], ['Rechnungsdatum', dfmt(r.date)], ['Zahlbar bis', dfmt(r.due)]];
   info.forEach((p, i) => { d.setTextColor(90); d.text(p[0], 125, 55 + i * 5.5); d.setTextColor(0); d.text(p[1], R, 55 + i * 5.5, { align: 'right' }); });
   y = 85; d.setFont('helvetica', 'bold'); d.setFontSize(13); d.text('Rechnung: nicht geleistete Arbeitsstunden ' + r.year, L, y);
@@ -2471,8 +2471,8 @@ function syncMelds() {
     S.users = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); render();
   }, err => console.warn('Mitglieder (Einsätze)', err));
 }
-const mnrOf = u => (u && Number.isInteger(u.mnr) && u.mnr > 0 ? u.mnr : 0);
-const nrSfx = u => (mnrOf(u) ? ' (Nr. ' + mnrOf(u) + ')' : '');
+const mnrU = u => (u && Number.isInteger(u.mnr) && u.mnr > 0 ? u.mnr : 0);
+const nrSfx = u => (mnrU(u) ? ' (Nr. ' + mnrU(u) + ')' : '');
 const uName = uid => { if (isGuest(uid)) { const g = guestOf(uid); return g ? g.n + ' (Gast · ' + uName(g.uid) + ')' : 'Gast'; }
   const u = S.users.find(x => x.id === uid);
   if (!(u && u.name)) { const am = S.allMelds.find(x => x.uid === uid) || eMelds.find(x => x.uid === uid); if (am) return am.name; const pe = S.eins.find(x => x.planNames && x.planNames[uid]); if (pe) return pe.planNames[uid]; } if (u && u.name) return u.name + (canAll() ? nrSfx(u) : ''); const m = eMelds.find(x => x.uid === uid); return m ? m.name : '?'; };
