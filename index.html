@@ -669,7 +669,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.2';
+const APP_VERSION = '1.33.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1219,6 +1219,23 @@ $('fbMineBtn').onclick = () => fbOpen('mine'); $('fbNewBtn').onclick = () => fbO
 {
 }
 $('msgKind').onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; $('msgKind').querySelectorAll('button').forEach(x => x.className = x === b ? 'on kw' : ''); $('msgInfoWrap').hidden = b.dataset.k !== 'bug'; $('msgHint').textContent = b.dataset.k === 'bug' ? 'Was ist passiert? Was hast du davor gemacht?' : b.dataset.k === 'idea' ? 'Was können wir besser machen?' : 'Deine Nachricht'; };
+// Papierflieger: fliegt vom Senden-Knopf nach oben rechts davon
+function planeFly(b) {
+  try {
+    if (RM() || !b) return;
+    const r = b.getBoundingClientRect(); let c = getComputedStyle(b).backgroundColor; if (!c || /rgba\(0, 0, 0, 0\)|transparent/.test(c)) c = '#f5c400';
+    const p = document.createElement('div'); p.setAttribute('aria-hidden', 'true');
+    p.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;width:34px;height:34px;left:' + (r.left + r.width / 2 - 17) + 'px;top:' + (r.top + r.height / 2 - 17) + 'px;color:' + c + ';filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))';
+    p.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
+    document.body.appendChild(p);
+    const dx = innerWidth * 0.55, dy = -innerHeight * 0.5;
+    p.animate([
+      { transform: 'translate(0,0) rotate(-15deg) scale(1)', opacity: 1 },
+      { transform: 'translate(' + dx * 0.25 + 'px,' + dy * 0.05 + 'px) rotate(-5deg) scale(1.15)', opacity: 1, offset: 0.3 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(-40deg) scale(.45)', opacity: 0 }
+    ], { duration: 1200, easing: 'cubic-bezier(.45,0,.55,1)' }).onfinish = () => p.remove();
+  } catch (e) {}
+}
 $('msgSend').onclick = () => {
   if (!$('msgTo').value) { toast('Kein Empfänger verfügbar.'); return; }
   const to = $('msgTo').value, kind = ($('msgKind').querySelector('.on') || {}).dataset.k || 'msg', text = $('msgText').value.trim().slice(0, 1000);
@@ -1226,6 +1243,7 @@ $('msgSend').onclick = () => {
   const info = ('WexStunden v' + APP_VERSION + (kind === 'bug' && $('msgInfo').checked ? ' · ' + navigator.userAgent : '')).slice(0, 600), base = { uid: S.user.uid, name: myName().slice(0, 40), kind, text, info, t: Date.now(), read: false, status: 'open' };
   if (to === 'super') fire(F.addDoc(F.collection(db, 'msgs'), Object.assign({ email: String(S.user.email || '').toLowerCase() }, base)), 'Nachricht senden');
   else { const c = (S.contacts || []).find(x => x.uid === to); fire(F.addDoc(F.collection(db, 'stdmsgs'), Object.assign({ to, toName: (c ? c.name : '').slice(0, 40) }, base)), 'Nachricht senden'); }
+  planeFly($('msgSend'));
   $('msgText').value = ''; fbClose(); toast(kind === 'bug' ? 'Danke für die Meldung!' : kind === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
   setTimeout(() => offerNotify('eine Antwort da ist'), 1200);
 };
@@ -4249,6 +4267,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.33.3', ['Kontakt & Feedback: Beim Senden fliegt ein Papierflieger davon.']],
   ['1.33.2', ['Beim Wechsel des Tabs rollen die Zahlen wieder neu.']],
   ['1.33.1', ['Auch Abmelden, Ersetzen, Überschreiben, Beenden und Ausschalten bestätigt man jetzt durch Gedrückthalten.']],
   ['1.33.0', ['Neue Bewegungen: Die gelbe Markierung in der unteren Leiste gleitet zum neuen Tab, Meldungen stapeln sich und zeichnen bei Erfolg ein Häkchen, Summen rollen auf den neuen Wert. Mit „Bewegung reduzieren“ am Handy bleibt alles ruhig.', 'Gefährliche Aktionen (Löschen, Entfernen, Ablehnen, Sperren) bestätigt man durch Gedrückthalten des Knopfs; gelöschte Einträge klappen zusammen.']],
