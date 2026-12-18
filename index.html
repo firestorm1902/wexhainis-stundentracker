@@ -669,7 +669,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.3';
+const APP_VERSION = '1.33.4';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -776,12 +776,40 @@ const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').m
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
 let lastRow = null;
 document.addEventListener('click', e => { const b = e.target.closest('button'); lastRow = b ? b.closest('tr,li,.item') : null; }, true);
+// Gelöschtes fällt in einen Mülleimer: Kopie der Zeile schrumpft, kippt und fällt hinein, der Deckel klappt auf
+function binDrop(el) {
+  try {
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const cs = getComputedStyle(el), bin = document.createElement('div'), g = document.createElement('div');
+    const bx = innerWidth / 2, by = innerHeight - 120;
+    bin.setAttribute('aria-hidden', 'true');
+    bin.style.cssText = 'position:fixed;z-index:99998;pointer-events:none;width:46px;height:52px;left:' + (bx - 23) + 'px;top:' + (by - 26) + 'px;color:#ff6b6b;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))';
+    bin.innerHTML = '<svg viewBox="0 0 24 27" width="46" height="52" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g class="bl" style="transform-origin:5px 6px"><path d="M3 6h18M9 6V3.5h6V6"/></g><path d="M5 9l1.2 14a2 2 0 002 1.8h7.6a2 2 0 002-1.8L19 9M10 12.5v8M14 12.5v8"/></svg>';
+    let bg = cs.backgroundColor; if (!bg || /rgba\(0, 0, 0, 0\)|transparent/.test(bg)) bg = getComputedStyle(document.body).backgroundColor || '#222';
+    const w = Math.min(r.width, innerWidth - 20);
+    g.setAttribute('aria-hidden', 'true');
+    g.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:1.5px solid rgba(128,128,128,.5);border-radius:14px;padding:10px 14px;left:' + r.left + 'px;top:' + r.top + 'px;width:' + w + 'px;height:' + Math.min(r.height, 90) + 'px;background:' + bg + ';color:' + cs.color + ';font:' + cs.font + ';box-shadow:0 6px 18px rgba(0,0,0,.4)';
+    g.textContent = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+    document.body.append(bin, g);
+    el.style.visibility = 'hidden';
+    const dx = bx - (r.left + w / 2), dy = by - 10 - (r.top + Math.min(r.height, 90) / 2);
+    bin.animate([{ opacity: 0, transform: 'translateY(16px) scale(.6)' }, { opacity: 1, transform: 'none', offset: .2 }, { opacity: 1, transform: 'none', offset: .85 }, { opacity: 0, transform: 'translateY(8px) scale(.9)' }], { duration: 1100, easing: 'ease-out' }).onfinish = () => bin.remove();
+    const lid = bin.querySelector('.bl');
+    lid.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-38deg) translateY(-1px)', offset: .25 }, { transform: 'rotate(-38deg) translateY(-1px)', offset: .7 }, { transform: 'rotate(0)' }], { duration: 1000, easing: 'ease-in-out', fill: 'both' });
+    g.animate([
+      { transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 },
+      { transform: 'translate(' + dx * .55 + 'px,' + (dy * .45 - 20) + 'px) scale(.55) rotate(-8deg)', opacity: 1, offset: .45 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.12) rotate(14deg)', opacity: .2 }
+    ], { duration: 650, delay: 120, easing: 'cubic-bezier(.45,0,.85,.55)', fill: 'both' }).onfinish = () => g.remove();
+  } catch (e) { el.style.visibility = ''; }
+}
 function collapseRow(el) {
   if (!el || !el.isConnected || RM()) return;
+  binDrop(el);
   if (el.tagName !== 'TR') { el.style.maxHeight = el.offsetHeight + 'px'; void el.offsetHeight; }
   el.classList.add('rm');
 }
-function restoreRows() { document.querySelectorAll('.rm').forEach(x => { x.classList.remove('rm'); x.style.maxHeight = ''; }); }
+function restoreRows() { document.querySelectorAll('.rm').forEach(x => { x.style.visibility = ''; x.classList.remove('rm'); x.style.maxHeight = ''; }); }
 // Zahlen rollen (Odometer): nur wenn sich der Text seit dem letzten Anzeigen geändert hat, beim ersten Mal von 0
 const odoSeen = new Map();
 let odoSig = null;
@@ -4267,6 +4295,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.33.4', ['Beim Löschen fällt der Eintrag in einen Mülleimer.']],
   ['1.33.3', ['Kontakt & Feedback: Beim Senden fliegt ein Papierflieger davon.']],
   ['1.33.2', ['Beim Wechsel des Tabs rollen die Zahlen wieder neu.']],
   ['1.33.1', ['Auch Abmelden, Ersetzen, Überschreiben, Beenden und Ausschalten bestätigt man jetzt durch Gedrückthalten.']],
