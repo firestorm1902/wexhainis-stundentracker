@@ -1,5 +1,5 @@
 // Bei jeder Änderung der App hier VERSION und in index.html APP_VERSION hochzählen
-const VERSION = '1.29.5';
+const VERSION = '1.29.6';
 const C = 'stundentracker-' + VERSION;
 const HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=1.3.6', './icon.svg?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './maskable-192.png?v=5', './maskable-512.png?v=5', './apple-touch-icon.png?v=5', './favicon-32.png?v=5', './badge-96.png?v=1'];
@@ -37,7 +37,7 @@ self.addEventListener('push', event => {
   let p = {};
   try { p = event.data ? event.data.json() : {}; } catch (e) { try { p = { body: event.data.text() }; } catch (e2) {} }
   const n = p.data || p.notification || p, title = n.title || 'WexStunden';
-  event.waitUntil(self.registration.showNotification(title, { body: n.body || '', tag: n.tag || 'std', data: { go: n.go || '' }, icon: new URL('icon-192.png?v=5', self.registration.scope).href, badge: new URL('badge-96.png?v=1', self.registration.scope).href, renotify: true }).then(() => wexRcpt(n)).catch(() => {}));
+  event.waitUntil(wexRcpt(n, 'r').then(() => self.registration.showNotification(title, { body: n.body || '', tag: n.tag || 'std', data: { go: n.go || '' }, icon: new URL('icon-192.png?v=5', self.registration.scope).href, badge: new URL('badge-96.png?v=1', self.registration.scope).href, renotify: true }).then(() => wexRcpt(n)).catch(() => {})).then(wexRcptFlush));
 });
 // Benachrichtigung antippen: App nach vorne holen und an die passende Stelle springen
 self.addEventListener('notificationclick', event => {
@@ -108,14 +108,14 @@ async function wexRcptFlush() {
     }
   } catch (e) {}
 }
-async function wexRcpt(n) {
+async function wexRcpt(n, st) {
   try {
     if (!n || !n.rid) return;
     const c = await caches.open('wex-diag'), sc = self.registration.scope, rr = await c.match(sc + '__renew'); if (!rr) return;
     const g = await rr.json(); if (!g || !g.u || !g.d || !g.s || !g.p || !g.app) return;
-    await c.put(sc + '__rq/' + String(n.rid), new Response(JSON.stringify({ app: g.app, u: g.u, d: g.d, s: g.s, p: g.p, rid: String(n.rid), ts: +n.ts || 0, g: Date.now() })));
+    await c.put(sc + '__rq/' + String(n.rid) + (st ? '.r' : ''), new Response(JSON.stringify({ st: st || '', app: g.app, u: g.u, d: g.d, s: g.s, p: g.p, rid: String(n.rid), ts: +n.ts || 0, g: Date.now() })));
   } catch (e) {}
-  return wexRcptFlush();
+  return st ? undefined : wexRcptFlush();
 }
 self.addEventListener('message', e => { if (e.data === 'wex-flush') e.waitUntil(wexRcptFlush()); });
 
