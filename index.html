@@ -323,6 +323,39 @@ html.nm .acctBtns .btn,html.nm .pushbtns .btn,html.nm .hrow .btn{width:100%;min-
 :is(.mx)[data-fade="r"]{-webkit-mask-image:linear-gradient(to right,#000 88%,transparent);mask-image:linear-gradient(to right,#000 88%,transparent)}
 :is(.mx)[data-fade="l"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 12%);mask-image:linear-gradient(to right,transparent,#000 12%)}
 :is(.mx)[data-fade="lr"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)}
+
+/* ---------- Bewegung (1.33.0): Halten zum Bestätigen, Zahlen-Odometer, Meldungs-Stapel, Häkchen, Tab-Gleiten, Zusammenklappen, Skeleton ---------- */
+.btn.hold{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.btn.hold::after{content:'';position:absolute;inset:0;background:currentColor;opacity:.25;transform:scaleX(var(--hp,0));transform-origin:left;pointer-events:none}
+.btn.hold.rel::after{transition:transform .25s ease-out}
+u.od{display:inline-block;height:1.15em;overflow:hidden;vertical-align:top;text-decoration:none}
+u.odc{display:flex;flex-direction:column;text-decoration:none;transition:transform .9s cubic-bezier(.2,.8,.2,1);will-change:transform}
+u.odc>i{display:block;height:1.15em;line-height:1.15;font-style:normal}
+u.odx{text-decoration:none}
+#toast{background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;max-width:92vw;width:max-content}
+#toast[hidden]{display:none}
+#toast .ti{pointer-events:auto;display:flex;align-items:center;gap:8px;background:var(--dlg);color:var(--ink);border:1px solid var(--line);box-shadow:var(--edge),0 6px 20px rgb(0 0 0 / .25);padding:10px 16px;border-radius:20px;font-size:.9rem;text-align:left;max-width:min(92vw,460px);animation:tin .28s cubic-bezier(.2,.9,.3,1.2);transition:opacity .25s,transform .25s}
+#toast .ti.out{opacity:0;transform:translateY(8px) scale(.96)}
+#toast .ti:not(:last-child){opacity:.82;transform:scale(.97)}
+@keyframes tin{from{opacity:0;transform:translateY(14px) scale(.94)}}
+.ck{width:20px;height:20px;flex:none;fill:none;stroke:#2bb24c;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ck circle{stroke-dasharray:1;stroke-dashoffset:1;animation:ckd .45s ease-out forwards}
+.ck path{stroke-dasharray:1;stroke-dashoffset:1;animation:ckd .3s .35s ease-out forwards}
+@keyframes ckd{to{stroke-dashoffset:0}}
+.rm:not(tr){overflow:hidden;opacity:0;max-height:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border-width:0;transition:all .3s ease}
+tr.rm td{padding-top:0;padding-bottom:0;font-size:0;line-height:0;opacity:0;border-color:transparent;transition:all .3s ease}
+.skel{display:grid;gap:10px;margin:18px 0}
+.skel i{display:block;height:64px;border-radius:14px;background:linear-gradient(100deg,var(--line) 30%,rgb(128 128 128 / .18) 50%,var(--line) 70%) 0 0/200% 100%;animation:shim 1.3s linear infinite}
+.skel i:first-child{height:28px;width:55%}
+@keyframes shim{to{background-position:-200% 0}}
+#navpill{display:none}
+html.nm .top nav button{z-index:1}
+html.nm #navpill{display:block;position:absolute;top:5px;left:0;width:56px;height:30px;border-radius:15px;background:var(--wy);z-index:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,1.2,.5,1),width .16s ease-out}
+html.nm .top nav button.on::after{display:none}
+@media (prefers-reduced-motion:reduce){
+  u.odc,#navpill,#toast .ti,.ck circle,.ck path,.skel i,.btn.hold.rel::after,tr.rm td,.rm:not(tr){animation:none!important;transition:none!important}
+  .ck circle,.ck path{stroke-dashoffset:0}
+}
 </style>
 </head>
 <body>
@@ -379,7 +412,7 @@ html.nm .acctBtns .btn,html.nm .pushbtns .btn,html.nm .hrow .btn{width:100%;min-
   <div class="mut" id="sum" hidden></div>
   <div class="err" id="err" hidden></div>
 
-  <section id="vLoad"><p class="mut">Lädt …</p></section>
+  <section id="vLoad"><div class="skel" role="status" aria-label="Lädt …"><i></i><i></i><i></i><i></i></div></section>
 
   <section id="vAuth" hidden>
     <div class="card">
@@ -636,7 +669,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.32.0';
+const APP_VERSION = '1.33.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -661,7 +694,16 @@ $('themeBtn').addEventListener('click', () => {
 });
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), on = () => applyTheme(); if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on); }
 applyTheme();
-function toast(m) { const t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+function toast(m) { // Stapel: mehrere Meldungen übereinander, Tippen schließt; Erfolg zeichnet ein Häkchen
+  const t = $('toast'), bad = /fehler|fehlgeschlagen|nicht möglich|abgelehnt|keine berechtigung|nicht geladen/i.test(m); if (bad) restoreRows();
+  const it = document.createElement('div'); it.className = 'ti'; it.setAttribute('role', bad ? 'alert' : 'status');
+  if (!bad) it.insertAdjacentHTML('afterbegin', '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M7 12.5l3.2 3.2L17 9" pathLength="1"/></svg>');
+  const sp = document.createElement('span'); sp.textContent = m; it.append(sp);
+  const gone = () => { it.classList.add('out'); setTimeout(() => { it.remove(); if (!t.children.length) t.hidden = true; }, 260); };
+  it.onclick = gone; t.append(it); t.hidden = false;
+  while (t.children.length > 4) t.firstChild.remove();
+  setTimeout(gone, bad ? 5000 : 3200);
+}
 
 /* ---------- Zustand ---------- */
 const S = { user: null, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsAll: false, feat: null, myMsgs: [], myStdMsgs: [], stdInbox: [], supInbox: [], contacts: null, seen: {}, slseen: {}, einsSel: null, view: 'new', editId: null, registering: false, dbError: '' };
@@ -728,12 +770,79 @@ function fail(where) {
   };
 }
 
+
+/* ---------- Bewegung ---------- */
+const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+// Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
+let lastRow = null;
+document.addEventListener('click', e => { const b = e.target.closest('button'); lastRow = b ? b.closest('tr,li,.item') : null; }, true);
+function collapseRow(el) {
+  if (!el || !el.isConnected || RM()) return;
+  if (el.tagName !== 'TR') { el.style.maxHeight = el.offsetHeight + 'px'; void el.offsetHeight; }
+  el.classList.add('rm');
+}
+function restoreRows() { document.querySelectorAll('.rm').forEach(x => { x.classList.remove('rm'); x.style.maxHeight = ''; }); }
+// Zahlen rollen (Odometer): nur wenn sich der Text seit dem letzten Anzeigen geändert hat, beim ersten Mal von 0
+const odoSeen = new Map();
+function odoRun() {
+  if (RM()) return;
+  document.querySelectorAll('#sum, .mh > span:last-child').forEach((b, n) => {
+    if (b.querySelector('.od')) return;
+    const key = (b.id || 'mh') + '|' + (b.id ? '' : (b.previousElementSibling ? b.previousElementSibling.textContent : n)), txt = b.textContent;
+    if (odoSeen.get(key) === txt) return;
+    const prev = odoSeen.get(key) || ''; odoSeen.set(key, txt);
+    if (!/\d/.test(txt) || txt.length > 90) return;
+    b.setAttribute('aria-label', txt);
+    const cols = [];
+    b.innerHTML = [...txt].map((ch, i) => {
+      if (!/\d/.test(ch)) return '<u class="odx" aria-hidden="true">' + ch.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</u>';
+      const from = prev.length === txt.length && /\d/.test(prev[i]) ? +prev[i] : 0;
+      cols.push([from, +ch]);
+      return '<u class="od" aria-hidden="true"><u class="odc" style="transform:translateY(' + (-from * 1.15) + 'em)">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<i>' + d + '</i>').join('') + '</u></u>';
+    }).join('');
+    const els = b.querySelectorAll('.odc'); void b.offsetHeight;
+    requestAnimationFrame(() => els.forEach((el, k) => { el.style.transitionDelay = (k * 40) + 'ms'; el.style.transform = 'translateY(' + (-cols[k][1] * 1.15) + 'em)'; }));
+  });
+}
+let odoT = 0;
+new MutationObserver(() => { if (odoT) return; odoT = setTimeout(() => { odoT = 0; try { odoRun(); } catch (e) {} }, 60); }).observe(document.body, { childList: true, subtree: true });
+// Tab-Markierung gleitet zum neuen Tab und streckt sich dabei
+let pillX = null;
+function navPill() {
+  const nb = $('nav'); if (!nb || nb.hidden) return;
+  let p = $('navpill'); if (!p) { nb.insertAdjacentHTML('afterbegin', '<span id="navpill"></span>'); p = $('navpill'); }
+  const on = nb.querySelector('button.on'); if (!on || !on.offsetWidth) return;
+  const x = on.offsetLeft + on.offsetWidth / 2 - 28;
+  if (pillX === null || RM()) { p.style.transition = 'none'; p.style.transform = 'translateX(' + x + 'px)'; void p.offsetWidth; p.style.transition = ''; }
+  else if (Math.abs(x - pillX) > 1) {
+    const lo = Math.min(x, pillX); p.style.width = (56 + Math.abs(x - pillX)) + 'px'; p.style.transform = 'translateX(' + lo + 'px)';
+    setTimeout(() => { p.style.width = '56px'; p.style.transform = 'translateX(' + x + 'px)'; }, 170);
+  }
+  pillX = x;
+}
+addEventListener('resize', () => { pillX = null; navPill(); });
+
 /* ---------- Dialoge ---------- */
 function ask(msg, btns) {
   return new Promise(res => {
     $('mt').textContent = msg; $('mi').hidden = true; $('mta').hidden = true;
     const b = $('mb'); b.replaceChildren();
-    btns.forEach((t, i) => { const x = el('button', i === 0 ? 'btn' : 'btn sec', t); x.onclick = () => { $('modal').hidden = true; res(i); }; b.append(x); });
+    const row = lastRow, risky = /^(Löschen|Entfernen|Endgültig löschen|Zurückziehen|Ablehnen|Sperren|Zurücksetzen)/.test(btns[0] || '');
+    btns.forEach((t, i) => {
+      const x = el('button', i === 0 ? 'btn' : 'btn sec', t);
+      const done = () => { $('modal').hidden = true; if (i === 0 && /^(Löschen|Entfernen|Endgültig löschen)/.test(t)) collapseRow(row); res(i); };
+      if (i === 0 && risky) { // Gedrückt halten zum Bestätigen (Tastatur: Enter/Leertaste bestätigt sofort)
+        x.classList.add('hold'); x.textContent = t + ' · gedrückt halten'; x.setAttribute('aria-label', t + ' (gedrückt halten oder Eingabetaste)');
+        let raf = 0, t0 = 0; const MS = RM() ? 350 : 800;
+        const stop = () => { cancelAnimationFrame(raf); raf = 0; x.classList.add('rel'); x.style.setProperty('--hp', 0); };
+        const step = () => { const p = Math.min(1, (performance.now() - t0) / MS); x.style.setProperty('--hp', p); if (p >= 1) { raf = 0; done(); } else raf = requestAnimationFrame(step); };
+        x.addEventListener('pointerdown', ev => { if (ev.button) return; ev.preventDefault(); t0 = performance.now(); x.classList.remove('rel'); x.style.setProperty('--hp', 0); try { x.setPointerCapture(ev.pointerId); } catch (e) {} raf = requestAnimationFrame(step); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => x.addEventListener(n, () => { if (raf) stop(); }));
+        x.addEventListener('contextmenu', ev => ev.preventDefault());
+        x.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); done(); } });
+      } else x.onclick = done;
+      b.append(x);
+    });
     $('modal').hidden = false;
   });
 }
@@ -991,7 +1100,7 @@ function render() {
   { const ac = $('acct'); if (!acHome) acHome = { p: ac.parentNode, n: ac.nextSibling };
     if (ok && S.view === 'konto') { if (ac.parentNode !== $('vKonto')) $('vKonto').append(ac); renderKonto(); }
     else if (ac.parentNode === $('vKonto')) { acHome.p.insertBefore(ac, acHome.n); ac.hidden = true; } }
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); navPill();
   $('err').hidden = !S.dbError; $('err').textContent = S.dbError;
   $('sum').hidden = !ok;
   if (GATE[a]) {
@@ -4136,6 +4245,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.33.0', ['Neue Bewegungen: Die gelbe Markierung in der unteren Leiste gleitet zum neuen Tab, Meldungen stapeln sich und zeichnen bei Erfolg ein Häkchen, Summen rollen auf den neuen Wert. Mit „Bewegung reduzieren“ am Handy bleibt alles ruhig.', 'Gefährliche Aktionen (Löschen, Entfernen, Ablehnen, Sperren) bestätigt man durch Gedrückthalten des Knopfs; gelöschte Einträge klappen zusammen.']],
   ['1.32.0', ['Online-Status wird jetzt auch je Gerät gespeichert (für die Verwaltung).']],
   ['1.31.0', ['Stunden-Admins können Stunden für Mitglieder nachtragen: Mitglieder → ⋯ → „Stunden nachtragen“. Der Eintrag ist sofort genehmigt und trägt den Vermerk, wer ihn nachgetragen hat.']],
   ['1.30.0', ['Optik: feinere, halbtransparente Rahmen, im Dunkelmodus mehr Tiefe bei Dialogen und gleich helle Statusfarben. Breite Tabellen blenden den Rand weich aus.']],
