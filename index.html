@@ -669,7 +669,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.1';
+const APP_VERSION = '1.33.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -784,8 +784,12 @@ function collapseRow(el) {
 function restoreRows() { document.querySelectorAll('.rm').forEach(x => { x.classList.remove('rm'); x.style.maxHeight = ''; }); }
 // Zahlen rollen (Odometer): nur wenn sich der Text seit dem letzten Anzeigen geändert hat, beim ersten Mal von 0
 const odoSeen = new Map();
+let odoSig = null;
 function odoRun() {
   if (RM()) return;
+  // Ansicht gewechselt: alle Zahlen rollen wieder neu
+  const sig = String(S.view) + '|' + (S.sub || '') + '|' + (S.open || '');
+  if (sig !== odoSig) { odoSig = sig; odoSeen.clear(); }
   document.querySelectorAll('#sum, .mh > span:last-child').forEach((b, n) => {
     if (b.querySelector('.od')) return;
     const key = (b.id || 'mh') + '|' + (b.id ? '' : (b.previousElementSibling ? b.previousElementSibling.textContent : n)), txt = b.textContent;
@@ -4245,6 +4249,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.33.2', ['Beim Wechsel des Tabs rollen die Zahlen wieder neu.']],
   ['1.33.1', ['Auch Abmelden, Ersetzen, Überschreiben, Beenden und Ausschalten bestätigt man jetzt durch Gedrückthalten.']],
   ['1.33.0', ['Neue Bewegungen: Die gelbe Markierung in der unteren Leiste gleitet zum neuen Tab, Meldungen stapeln sich und zeichnen bei Erfolg ein Häkchen, Summen rollen auf den neuen Wert. Mit „Bewegung reduzieren“ am Handy bleibt alles ruhig.', 'Gefährliche Aktionen (Löschen, Entfernen, Ablehnen, Sperren) bestätigt man durch Gedrückthalten des Knopfs; gelöschte Einträge klappen zusammen.']],
   ['1.32.0', ['Online-Status wird jetzt auch je Gerät gespeichert (für die Verwaltung).']],
