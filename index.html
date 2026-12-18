@@ -636,7 +636,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.32.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1750,7 +1750,12 @@ function seenPing(login, off) {
   const now = Date.now(); if (!off && !login && now - seenLast < 110000) return; seenLast = now;
   const d = { open: F.serverTimestamp(), on: !off && !document.hidden, v: APP_VERSION };
   if (login && !seenLogin) { d.login = now; seenLogin = true; }
-  F.setDoc(F.doc(db, 'stdseen', S.user.uid), d, { merge: true }).catch(e => console.warn('Online-Status', e));
+  // „zuletzt online“ je Gerät (gleiche Geräte-ID wie bei der Push-Anmeldung); bei älteren Regeln Rückfall auf den alten Weg
+  let did = LS.get('wexstunden_devid') || ''; if (!did) { did = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('wexstunden_devid', did); }
+  const ref = F.doc(db, 'stdseen', S.user.uid);
+  if (did && !S.seenNoDev) F.setDoc(ref, Object.assign({}, d, { dev: did, devs: { [did]: F.serverTimestamp() } }), { merge: true })
+    .catch(() => { S.seenNoDev = true; return F.setDoc(ref, d, { merge: true }); }).catch(e => console.warn('Online-Status', e));
+  else F.setDoc(ref, d, { merge: true }).catch(e => console.warn('Online-Status', e));
 }
 setInterval(() => { if (!document.hidden) seenPing(); }, 120000);
 document.addEventListener('visibilitychange', () => { seenLast = 0; seenPing(false, document.hidden); });
@@ -4131,6 +4136,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.32.0', ['Online-Status wird jetzt auch je Gerät gespeichert (für die Verwaltung).']],
   ['1.31.0', ['Stunden-Admins können Stunden für Mitglieder nachtragen: Mitglieder → ⋯ → „Stunden nachtragen“. Der Eintrag ist sofort genehmigt und trägt den Vermerk, wer ihn nachgetragen hat.']],
   ['1.30.0', ['Optik: feinere, halbtransparente Rahmen, im Dunkelmodus mehr Tiefe bei Dialogen und gleich helle Statusfarben. Breite Tabellen blenden den Rand weich aus.']],
   ['1.29.6', ['Push-Diagnose: Das Handy meldet zusätzlich, wann der Push im Hintergrund angekommen ist.']],
