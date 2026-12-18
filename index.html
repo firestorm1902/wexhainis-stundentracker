@@ -669,7 +669,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.0';
+const APP_VERSION = '1.33.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -827,7 +827,7 @@ function ask(msg, btns) {
   return new Promise(res => {
     $('mt').textContent = msg; $('mi').hidden = true; $('mta').hidden = true;
     const b = $('mb'); b.replaceChildren();
-    const row = lastRow, risky = /^(Löschen|Entfernen|Endgültig löschen|Zurückziehen|Ablehnen|Sperren|Zurücksetzen)/.test(btns[0] || '');
+    const row = lastRow, risky = /^(Löschen|Entfernen|Endgültig löschen|Zurückziehen|Ablehnen|Sperren|Zurücksetzen|Abmelden|Ersetzen|Überschreiben|Ja, überschreiben|Beenden|Ausschalten|Update erzwingen)/.test(btns[0] || '');
     btns.forEach((t, i) => {
       const x = el('button', i === 0 ? 'btn' : 'btn sec', t);
       const done = () => { $('modal').hidden = true; if (i === 0 && /^(Löschen|Entfernen|Endgültig löschen)/.test(t)) collapseRow(row); res(i); };
@@ -4245,6 +4245,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.33.1', ['Auch Abmelden, Ersetzen, Überschreiben, Beenden und Ausschalten bestätigt man jetzt durch Gedrückthalten.']],
   ['1.33.0', ['Neue Bewegungen: Die gelbe Markierung in der unteren Leiste gleitet zum neuen Tab, Meldungen stapeln sich und zeichnen bei Erfolg ein Häkchen, Summen rollen auf den neuen Wert. Mit „Bewegung reduzieren“ am Handy bleibt alles ruhig.', 'Gefährliche Aktionen (Löschen, Entfernen, Ablehnen, Sperren) bestätigt man durch Gedrückthalten des Knopfs; gelöschte Einträge klappen zusammen.']],
   ['1.32.0', ['Online-Status wird jetzt auch je Gerät gespeichert (für die Verwaltung).']],
   ['1.31.0', ['Stunden-Admins können Stunden für Mitglieder nachtragen: Mitglieder → ⋯ → „Stunden nachtragen“. Der Eintrag ist sofort genehmigt und trägt den Vermerk, wer ihn nachgetragen hat.']],
