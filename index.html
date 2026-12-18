@@ -672,7 +672,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.34.0';
+const APP_VERSION = '1.34.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -881,6 +881,21 @@ let odoT = 0;
 new MutationObserver(() => { if (odoT) return; odoT = setTimeout(() => { odoT = 0; try { odoRun(); } catch (e) {} }, 60); }).observe(document.body, { childList: true, subtree: true });
 // Tab-Markierung gleitet zum neuen Tab und streckt sich dabei
 let pillX = null;
+// Fortschrittsbalken wachsen von links auf ihren Wert (nur beim ersten Anzeigen, nach Ansichtswechsel oder bei neuem Wert)
+const barSeen = new Map(); let barSig = null, barT = 0;
+function barRun() {
+  if (RM()) return;
+  const sg = String(S.view); if (sg !== barSig) { barSig = sg; barSeen.clear(); }
+  document.querySelectorAll('.bar > i').forEach((b, n) => {
+    if (b.dataset.bo) return; b.dataset.bo = '1';
+    const w = b.style.width || '', key = w + '|' + (b.parentElement ? b.parentElement.className : '');
+    if (barSeen.get(n) === key) return; barSeen.set(n, key);
+    if (!w) return;
+    b.style.transformOrigin = 'left center';
+    b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 800, delay: Math.min(n, 12) * 40, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+  });
+}
+new MutationObserver(() => { if (barT) return; barT = setTimeout(() => { barT = 0; try { barRun(); } catch (e) {} }, 70); }).observe(document.body, { childList: true, subtree: true });
 function navPill() {
   const nb = $('nav'); if (!nb || nb.hidden) return;
   let p = $('navpill'); if (!p) { nb.insertAdjacentHTML('afterbegin', '<span id="navpill"></span>'); p = $('navpill'); }
@@ -4333,6 +4348,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.34.1', ['Fortschrittsbalken wachsen beim Anzeigen von links auf ihren Wert.']],
   ['1.34.0', ['Beim Wechsel zwischen hellem und dunklem Modus breitet sich der neue Modus als Kreis aus.']],
   ['1.33.9', ['Mülleimer beim Löschen jetzt als roter Kreis, auch auf schwarzem Hintergrund gut sichtbar.']],
   ['1.33.8', ['Kontakt & Feedback: Beim Senden fliegt eine kleine Wespe davon.']],
