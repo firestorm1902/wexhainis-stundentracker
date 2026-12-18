@@ -356,6 +356,9 @@ html.nm .top nav button.on::after{display:none}
   u.odc,#navpill,#toast .ti,.ck circle,.ck path,.skel i,.btn.hold.rel::after,tr.rm td,.rm:not(tr){animation:none!important;transition:none!important}
   .ck circle,.ck path{stroke-dashoffset:0}
 }
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:2}
+html.thx *,html.thx *::before,html.thx *::after{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease!important}
 </style>
 </head>
 <body>
@@ -669,7 +672,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.9';
+const APP_VERSION = '1.34.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -679,10 +682,30 @@ const dfmt = s => s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4);
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 let toastT;
 const THEME_LABEL = { auto: '◐ Auto', light: '☀ Hell', dark: '☾ Dunkel' };
+/* Hell/Dunkel-Wechsel: heller bzw. dunkler Kreis breitet sich von der Fingerstelle aus */
+var thX = null, thY = null;
+addEventListener('pointerdown', function (e) { thX = e.clientX; thY = e.clientY; }, true);
+function themeSwap(cur, next, set) {
+  var R = document.documentElement, red = false;
+  try { red = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  if (!cur || cur === next || red || !document.body) { set(); return; }
+  var x = thX == null ? innerWidth - 40 : thX, y = thY == null ? 40 : thY;
+  if (document.startViewTransition) {
+    try {
+      var t = document.startViewTransition(set);
+      t.ready.then(function () {
+        var rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        R.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + rad + 'px at ' + x + 'px ' + y + 'px)'] }, { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' });
+      }).catch(function () {});
+      return;
+    } catch (e) {}
+  }
+  R.classList.add('thx'); set(); setTimeout(function () { R.classList.remove('thx'); }, 500);
+}
 function applyTheme() {
   let m = 'auto'; try { m = localStorage.getItem('stundentracker_theme') || 'auto'; } catch (e) {}
   const dark = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-  const r = document.documentElement; r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.mode = m;
+  const r = document.documentElement, nx = dark ? 'dark' : 'light'; themeSwap(r.dataset.theme, nx, function () { r.dataset.theme = nx; }); r.dataset.mode = m;
   const t = document.querySelector('meta[name=theme-color]'); if (t) t.content = dark ? '#121211' : '#f6f3ea';
   $('themeBtn').textContent = THEME_LABEL[m];
   $('themeBtn').title = m === 'auto' ? 'Automatisch (folgt dem Handy)' : m === 'light' ? 'Immer hell' : 'Immer dunkel';
@@ -4310,6 +4333,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.34.0', ['Beim Wechsel zwischen hellem und dunklem Modus breitet sich der neue Modus als Kreis aus.']],
   ['1.33.9', ['Mülleimer beim Löschen jetzt als roter Kreis, auch auf schwarzem Hintergrund gut sichtbar.']],
   ['1.33.8', ['Kontakt & Feedback: Beim Senden fliegt eine kleine Wespe davon.']],
   ['1.33.7', ['Update erzwingen: Haken als Bestätigung.']],
