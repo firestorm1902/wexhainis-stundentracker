@@ -359,6 +359,10 @@ html.nm .top nav button.on::after{display:none}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:2}
 html.thx *,html.thx *::before,html.thx *::after{transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease!important}
+@keyframes spinr{to{transform:rotate(360deg)}}
+.spin{pointer-events:none;opacity:.85}.spin::before{content:"";display:inline-block;width:.95em;height:.95em;margin-right:.5em;vertical-align:-.12em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spinr .7s linear infinite}
+.skv{display:inline-block;vertical-align:middle;width:3.2em;height:.95em;border-radius:6px;background:linear-gradient(100deg,var(--line) 30%,rgb(128 128 128 / .3) 50%,var(--line) 70%) 0 0/200% 100%;animation:shim 1.2s linear infinite}
+@media (prefers-reduced-motion:reduce){.spin::before,.skv{animation:none}}
 </style>
 </head>
 <body>
@@ -672,7 +676,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.34.1';
+const APP_VERSION = '1.34.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3737,7 +3741,7 @@ function renderLog() {
   const opts = '<option value="">Alle Bereiche</option>' + Object.keys(LOG_TYPES).map(k => '<option value="' + k + '"' + (k === logF ? ' selected' : '') + '>' + LOG_TYPES[k] + '</option>').join('');
   let h = '<div class="card"><h2>Protokoll aller Änderungen</h2><small class="mut">Wer hat wann was geändert – nur für dich als Super-Admin sichtbar. Die letzten 500 Einträge.</small>' +
     '<div class="row"><div><label for="logF">Bereich</label><select id="logF">' + opts + '</select></div><div><label for="logQ">Suchen</label><input id="logQ" type="search" placeholder="Name oder Stichwort" value="' + esc(logQ) + '"></div></div>' +
-    '<button type="button" class="btn sec" id="logRe">' + (logBusy ? 'Lädt …' : '↻ Neu laden') + '</button></div>';
+    '<button type="button" class="btn sec' + (logBusy ? ' spin' : '') + '" id="logRe">' + (logBusy ? 'Lädt …' : '↻ Neu laden') + '</button></div>';
   if (!logBusy && !list.length) h += '<p class="mut">' + ((logData || []).length ? 'Keine Treffer.' : 'Noch keine Einträge. Protokolliert wird ab Version 1.21.0.') + '</p>';
   let day = '';
   list.slice(0, 300).forEach(x => {
@@ -4348,6 +4352,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.34.2', ['Neu laden: Beim Laden dreht sich ein kleiner Kreis im Knopf.']],
   ['1.34.1', ['Fortschrittsbalken wachsen beim Anzeigen von links auf ihren Wert.']],
   ['1.34.0', ['Beim Wechsel zwischen hellem und dunklem Modus breitet sich der neue Modus als Kreis aus.']],
   ['1.33.9', ['Mülleimer beim Löschen jetzt als roter Kreis, auch auf schwarzem Hintergrund gut sichtbar.']],
