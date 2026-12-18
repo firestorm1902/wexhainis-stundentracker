@@ -669,7 +669,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.6';
+const APP_VERSION = '1.33.7';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4313,6 +4313,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.33.7', ['Update erzwingen: Haken als Bestätigung.']],
   ['1.33.6', ['Auch beim Löschen von Nachrichten fällt der Eintrag in den Mülleimer.']],
   ['1.33.5', ['Bei Erledigt, Genehmigen und Ähnlichem erscheint ein Haken.']],
   ['1.33.4', ['Beim Löschen fällt der Eintrag in einen Mülleimer.']],
@@ -4603,6 +4604,7 @@ $('updNow').onclick = () => { reloading = true; location.reload(); };
 $('updForce').onclick = async () => {
   if (!S.isSuper || await ask('Alle gerade offenen WexStunden-Apps jetzt neu laden lassen? Wer gerade etwas eingibt, wird erst danach neu geladen.', ['Update erzwingen', 'Abbrechen']) !== 0) return;
   myForce = Date.now();
+  checkPop($('updForce'));
   fire(F.setDoc(F.doc(db, 'config', 'stdapp'), { force: myForce, by: myName().slice(0, 40), v: APP_VERSION }, { merge: true }), 'Update erzwingen');
   logAct('einstellung', 'erzwingt ein Update aller offenen Apps');
   toast('Update angestoßen – die anderen offenen Apps laden in den nächsten Sekunden neu.');
