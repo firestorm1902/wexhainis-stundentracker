@@ -636,7 +636,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.31.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1638,13 +1638,27 @@ async function memberMenu(u) {
   // Super-Admin: Freigabe, Vorstand, Stunden-Admin. Stunden-Admin: Freigabe und Vorstand, nicht für Admins und nicht für sich selbst.
   const self = u.id === S.user.uid, sup = S.isSuper, adm = u.sr === 'admin', o = [];
   if (u.pending || u.blocked) { await ask((u.name || '') + ': Dieses Konto ist ' + (u.pending ? 'noch nicht freigeschaltet' : 'gesperrt') + '. Das wird in der Getränke-Strichliste verwaltet.', ['OK']); return; }
+  if ((sup || isStdAdm()) && !self && u.std === true) o.push('Stunden nachtragen');
   if (sup || (!self && !adm)) o.push(u.std === true ? 'Stundentracker-Zugang entziehen' : 'Stundentracker freigeben');
   if (!self && !adm) o.push(u.sr === 'vorstand' ? 'Vorstand entziehen' : 'Zum Vorstand machen');
   if (sup && !self) o.push(adm ? 'Stunden-Admin entziehen' : 'Zum Stunden-Admin machen');
   if (!o.length) { await ask((u.name || '') + ': Hier kannst du nichts ändern.' + (adm ? ' Admins verwaltet nur der Super-Admin.' : ''), ['OK']); return; }
   o.push('Schließen');
   const a = o[await ask((u.name || '') + (u.email ? ' (' + u.email + ')' : ''), o)], ref = F.doc(db, 'users', u.id);
-  if (a === 'Stundentracker freigeben') { fire(F.updateDoc(ref, { std: true }), 'Freigeben'); logAct('rechte', 'gibt ' + u.name + ' für WexStunden frei'); toast('Stundentracker freigegeben.'); }
+  if (a === 'Stunden nachtragen') {
+    const d = await askIn('Stunden für ' + (u.name || '?') + ' nachtragen – Datum der Arbeit:', '', todayISO(), 'date');
+    if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    const hs = await askIn('Wie viele Stunden? (z. B. 2,5)', 'Stunden', '', 'text');
+    const h = hs == null ? NaN : parseFloat(hs.replace(',', '.'));
+    if (!(h > 0 && h <= 24)) { if (hs != null) toast('Bitte Stunden zwischen 0 und 24 eingeben.'); return; }
+    const t = await askIn('Tätigkeit:', 'z. B. Aufbau Weihnachtsmarkt', '', 'text');
+    if (t == null) return;
+    const me = myName().slice(0, 40), note = 'Nachgetragen von ' + me;
+    if (await ask((u.name || '?') + ': ' + nf(h) + ' h am ' + d.split('-').reverse().join('.') + (t ? ' – ' + t : '') + '. Der Eintrag wird sofort als genehmigt gebucht.', ['Nachtragen', 'Abbrechen']) !== 0) return;
+    fire(F.addDoc(F.collection(db, 'stunden'), { uid: u.id, name: String(u.name || '').slice(0, 40), datum: d, taetigkeit: t.slice(0, 200), stunden: Math.round(h * 100) / 100, notiz: note, t: Date.now(), status: 'ok', okBy: S.user.uid, okByName: me, okAt: Date.now() }), 'Stunden nachtragen');
+    logAct('stunden', 'trägt ' + nf(h) + ' h für ' + (u.name || '?') + ' nach (' + d + ')'); toast('Nachgetragen.');
+  }
+  else if (a === 'Stundentracker freigeben') { fire(F.updateDoc(ref, { std: true }), 'Freigeben'); logAct('rechte', 'gibt ' + u.name + ' für WexStunden frei'); toast('Stundentracker freigegeben.'); }
   else if (a === 'Stundentracker-Zugang entziehen') { fire(F.updateDoc(ref, { std: false }), 'Zugang entziehen'); logAct('rechte', 'entzieht ' + u.name + ' den Zugang zu WexStunden'); toast('Zugang entzogen.'); }
   else if (a === 'Zum Stunden-Admin machen') {
     if (await ask(u.name + ' zum Stunden-Admin machen? Er sieht, ändert und löscht dann alle Stunden und kann Mitglieder freigeben. In der Getränke-Strichliste ändert sich nichts.', ['Zum Admin machen', 'Abbrechen']) === 0) { fire(F.updateDoc(ref, { sr: 'admin', std: true }), 'Rolle'); logAct('rechte', 'macht ' + u.name + ' zum Stunden-Admin'); toast('Jetzt Stunden-Admin.'); }
@@ -4117,6 +4131,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.31.0', ['Stunden-Admins können Stunden für Mitglieder nachtragen: Mitglieder → ⋯ → „Stunden nachtragen“. Der Eintrag ist sofort genehmigt und trägt den Vermerk, wer ihn nachgetragen hat.']],
   ['1.30.0', ['Optik: feinere, halbtransparente Rahmen, im Dunkelmodus mehr Tiefe bei Dialogen und gleich helle Statusfarben. Breite Tabellen blenden den Rand weich aus.']],
   ['1.29.6', ['Push-Diagnose: Das Handy meldet zusätzlich, wann der Push im Hintergrund angekommen ist.']],
   ['1.29.5', ['Push-Empfangsquittungen gehen nicht mehr verloren, wenn mehrere Meldungen gleichzeitig ankommen.']],
