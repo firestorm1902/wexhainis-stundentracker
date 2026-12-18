@@ -669,7 +669,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.4';
+const APP_VERSION = '1.33.5';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -777,6 +777,24 @@ const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').m
 let lastRow = null;
 document.addEventListener('click', e => { const b = e.target.closest('button'); lastRow = b ? b.closest('tr,li,.item') : null; }, true);
 // Gelöschtes fällt in einen Mülleimer: Kopie der Zeile schrumpft, kippt und fällt hinein, der Deckel klappt auf
+// Haken-Animation bei „Erledigt“, „Genehmigen“, „Freischalten“ & Co.
+function checkPop(b) {
+  try {
+    if (RM() || !b || b.disabled) return;
+    const r = b.getBoundingClientRect(); if (!r.width) return;
+    const d = document.createElement('div'); d.setAttribute('aria-hidden', 'true');
+    d.style.cssText = 'position:fixed;z-index:99999;pointer-events:none;width:60px;height:60px;border-radius:50%;background:#34c759;box-shadow:0 6px 20px rgba(52,199,89,.5);left:' + (r.left + r.width / 2 - 30) + 'px;top:' + (r.top + r.height / 2 - 30) + 'px';
+    d.innerHTML = '<svg viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 12.5l3.8 3.8 7.2-8" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/></svg>';
+    document.body.appendChild(d);
+    d.querySelector('path').animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 320, delay: 140, easing: 'ease-out', fill: 'both' });
+    d.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: .3 }, { transform: 'scale(1)', opacity: 1, offset: .4 }, { transform: 'scale(1)', opacity: 1, offset: .78 }, { transform: 'translateY(-14px) scale(.85)', opacity: 0 }], { duration: 1000, easing: 'ease-out' }).onfinish = () => d.remove();
+  } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
+  const t = (b.textContent || '').trim();
+  if (/^(✓\s*)?(Erledigt|Genehmigen|Annehmen|Freischalten|Freigeben|Gelesen|Bestätigen)/.test(t) || t === '✓' || /^Stundentracker freigeben/.test(t)) checkPop(b);
+}, true);
 function binDrop(el) {
   try {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -4295,6 +4313,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.33.5', ['Bei Erledigt, Genehmigen und Ähnlichem erscheint ein Haken.']],
   ['1.33.4', ['Beim Löschen fällt der Eintrag in einen Mülleimer.']],
   ['1.33.3', ['Kontakt & Feedback: Beim Senden fliegt ein Papierflieger davon.']],
   ['1.33.2', ['Beim Wechsel des Tabs rollen die Zahlen wieder neu.']],
