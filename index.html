@@ -669,7 +669,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.33.5';
+const APP_VERSION = '1.33.6';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -775,7 +775,7 @@ function fail(where) {
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
 let lastRow = null;
-document.addEventListener('click', e => { const b = e.target.closest('button'); lastRow = b ? b.closest('tr,li,.item') : null; }, true);
+document.addEventListener('click', e => { const b = e.target.closest('button'); lastRow = b ? b.closest('tr,li,.item,.msgi') : null; }, true);
 // Gelöschtes fällt in einen Mülleimer: Kopie der Zeile schrumpft, kippt und fällt hinein, der Deckel klappt auf
 // Haken-Animation bei „Erledigt“, „Genehmigen“, „Freischalten“ & Co.
 function checkPop(b) {
@@ -4313,6 +4313,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.33.6', ['Auch beim Löschen von Nachrichten fällt der Eintrag in den Mülleimer.']],
   ['1.33.5', ['Bei Erledigt, Genehmigen und Ähnlichem erscheint ein Haken.']],
   ['1.33.4', ['Beim Löschen fällt der Eintrag in einen Mülleimer.']],
   ['1.33.3', ['Kontakt & Feedback: Beim Senden fliegt ein Papierflieger davon.']],
