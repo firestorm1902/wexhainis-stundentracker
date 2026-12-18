@@ -677,7 +677,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.35.0';
+const APP_VERSION = '1.36.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -877,6 +877,19 @@ function softReload() {
     pull = 0;
   }, { passive: true });
 })();
+// Abmelden: „Bis bald“ mit winkender Hand, währenddessen wird abgemeldet
+function byeAnim(name, work) {
+  const run = Promise.resolve().then(work).catch(e => console.warn('abmelden', e));
+  if (RM() || !document.body) return run;
+  const o = document.createElement('div'); o.setAttribute('aria-hidden', 'true');
+  o.style.cssText = 'position:fixed;inset:0;z-index:100000;background:var(--bg,#111);color:var(--ink,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;transition:opacity .3s;font:700 1.7rem Oswald,system-ui,sans-serif;text-align:center;padding:20px';
+  const h = document.createElement('div'); h.textContent = '👋'; h.style.cssText = 'font-size:4.5rem;transform-origin:70% 85%;line-height:1';
+  const t = document.createElement('div'); t.textContent = 'Bis bald' + (name ? ', ' + String(name).split(' ')[0] : '') + '!';
+  o.append(h, t); document.body.appendChild(o);
+  requestAnimationFrame(() => { o.style.opacity = '1'; });
+  h.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(24deg)' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(22deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(0)' }], { duration: 1000, delay: 250, easing: 'ease-in-out' });
+  return Promise.all([run, new Promise(r => setTimeout(r, 1400))]).then(() => { o.style.opacity = '0'; setTimeout(() => o.remove(), 350); });
+}
 function binDrop(el) {
   try {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -1653,8 +1666,9 @@ async function pushUnregister() {
     try { const mm = await import(FB + 'firebase-messaging.js'); if (await mm.isSupported()) await mm.deleteToken(mm.getMessaging(F.getApp())); } catch (e) {}
   } catch (e) { console.warn('push abmelden', e); }
 }
-async function logout() { hidePw(); S.view = 'new'; seenPing(false, true); seenLogin = false; try { await Promise.race([pushUnregister(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} await F.signOut(auth); }
-$('lo').onclick = logout; $('gOut').onclick = logout;
+async function logout() { await byeAnim(myName(), async () => { hidePw(); S.view = 'new'; seenPing(false, true); seenLogin = false; try { await Promise.race([pushUnregister(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} await F.signOut(auth); }); }
+async function logoutAsk() { if (await ask('Wirklich abmelden? Du wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout(); }
+$('lo').onclick = logoutAsk; $('gOut').onclick = logoutAsk;
 $('whoami').onclick = async () => {
   if (!S.user) return;
   if (access() === 'ok' && menuNew()) { const m = $('acctMini'); m.hidden = !m.hidden; if (!m.hidden) { $('bellPanel').hidden = true; $('miniName').textContent = myName(); $('miniRole').textContent = roleLabel(); m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
@@ -4407,6 +4421,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.36.0', ['Abmelden fragt jetzt überall nach, danach winkt eine Hand mit „Bis bald“.']],
   ['1.35.0', ['Neu laden mit Animation: Beim Update und beim Herunterziehen (in der installierten App) blendet der Bildschirm mit einem Kreis über und wieder aus.']],
   ['1.34.2', ['Neu laden: Beim Laden dreht sich ein kleiner Kreis im Knopf.']],
   ['1.34.1', ['Fortschrittsbalken wachsen beim Anzeigen von links auf ihren Wert.']],
