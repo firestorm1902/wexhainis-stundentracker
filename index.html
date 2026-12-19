@@ -699,7 +699,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.46.2';
+const APP_VERSION = '1.46.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1181,7 +1181,6 @@ new MutationObserver(() => {
       try { d.animate([{ transform: 'translate(0,0)', opacity: 0 }, { opacity: .9, offset: .1 }, { transform: 'translate(' + sw + 'px,' + (H * .5) + 'px)', opacity: .9, offset: .6 }, { transform: 'translate(' + (-sw * .6) + 'px,' + (H + 20) + 'px)', opacity: 0 }], { duration: R(5500, 9000), delay: R(0, 2500), easing: 'linear' }).onfinish = () => d.remove(); } catch (e) { d.remove(); }
     }
   }
-  try { if (new Date().getMonth() === 11 && !sessionStorage.getItem('wex_snow')) { sessionStorage.setItem('wex_snow', '1'); setTimeout(snow, 2500); } } catch (e) {}
   // ---- Schütteln: Wespen fliegen auseinander und sammeln sich wieder
   function shakeEgg() {
     if (!OK()) return;
@@ -4846,6 +4845,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.46.3', ['Schneeflocken im Dezember wieder entfernt.']],
   ['1.46.2', ['Die Rand-Wespe besucht dich jetzt auch öfter direkt nach dem Öffnen der App.']],
   ['1.46.1', ['Wespen-Flug: Der Titel bricht jetzt erst, wenn die Wespe dort ankommt.']],
   ['1.46.0', ['Neue kleine Überraschungen rund um die Wespe – schau mal genau hin.']],
