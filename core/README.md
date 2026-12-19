@@ -1,24 +1,37 @@
 # WexCore – gemeinsame Bausteine aller Wexhainer-Apps
 
-`wex-core.js` wird von **allen** Apps geladen (Strichliste, Stundentracker, WexSuperAdmin, WexUmzug):
+Alle Apps (Strichliste, Stundentracker, WexSuperAdmin, WexUmzug) laden diese Dateien von hier:
 
 ```html
-<script>window.WEX_CORE = { motion: {…}, af: {…}, menu: {…}, intro: {…}, gest: {…} };</script>
+<head> …
+<link rel="stylesheet" href="/wexhainis-stundentracker/core/wex-core.css">
+<style>/* App-CSS, darf überschreiben */</style>
+…
+<script src="/wexhainis-stundentracker/core/wex-base.js"></script>
+<script type="module">
+  Object.assign(window, { toast /*, dndOn, viewSig, themeFlip, titleBreak */ });  // für wex-base.js
+  …App…
+</script>
+<script>window.WEX_CORE = { motion, af, menu, intro, gest, rows };</script>
 <script src="/wexhainis-stundentracker/core/wex-core.js"></script>
 ```
 
-Enthalten (jeweils für sich abgesichert – ein Fehler legt die anderen nicht lahm):
+| Datei | Inhalt |
+|---|---|
+| `wex-core.css` | Schlafende Wespe (`.zw`), Haken (`.ck`), Zusammenklappen (`.rm`), Lade-Kringel (`.spin`, `.skv`), Effekt-Stufen (`html.fx-off/fx-low`), Hell/Dunkel-Übergang, Party-Wespe, Krone, Scroll-Reveal, App-Gefühl, Strich-Icons (`svg.wi`), Ladeleiste (`#vtBar`), Einhand-Knopf (`#ohFab`, `#ohTrash`) |
+| `wex-base.js` | Normales Skript mit globalen Namen: `fxMode`, `fxApply`, `fxSet`, `FXL`, `RM`, `hap`, `checkPop` (Knopf oder Rechteck), `binDrop`, `collapseRow`, `lastRow`, `byeAnim`, `rlOverlay`, `softReload`, `ZW`, `ZW_RE`, `zwRun`, `wakeZw`, `confetti`, `pageFade`, `planeFly`, `handMode`, `window.wexEgg` (Wespen & Easter Eggs), Wischgesten auf Zeilen, Knopf-Rückmeldung, Haken bei „Erledigt“ & Co., Ranglisten-Gleiten |
+| `wex-core.js` | Bewegung 2, App-Gefühl (`window.wexAF`), Strich-Icons, weicher Menüwechsel, Login-Intro (`window.wexIntro`), Rand-Wischen/Runterziehen |
 
-| Baustein | Einstellung | Inhalt |
-|---|---|---|
-| Bewegung 2 | `motion` | Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach-oben-Knopf (`top()` liefert `{bottom, left}`) |
-| App-Gefühl | `af` | `window.wexAF` (Federn, Gummiband, Tracker), Dialoge/Leisten (`main`, `ov`, `drawer`, `afOn`) |
-| Strich-Icons | – | Emojis → Strich-Icons |
-| Weicher Menüwechsel | `menu` | `btn`, `main`, `sub` (Selektoren) |
-| Login-Intro | `intro` | `window.wexIntro`, `icon` (Pfad zum App-Icon) |
-| Gesten | `gest` | Rand-Wischen zurück, Runterziehen lädt neu (`main`, `back`) |
+Einstellungen in `window.WEX_CORE`:
+- `motion` – `{ hover, spot, reveal, skip, glass, focus, top() }`
+- `af` – `{ main, ov: [{ s, p, k }], drawer, afOn }`
+- `menu` – `{ btn, main, sub }` (Selektoren)
+- `intro` – `{ icon }`
+- `gest` – `{ main, back }`
+- `rows` – Wischgesten über Selektoren statt Knopftexte: `{ row, del, ok, skip }` (sonst: Knöpfe „Löschen/Entfernen“ bzw. „Erledigt/Gelesen/Genehmigen/Annehmen“)
 
 Regeln:
-- Änderungen hier wirken **sofort in allen vier Apps** – vorher in allen testen.
-- `WEX_CORE_VERSION` in `wex-core.js` hochzählen. In den Apps muss dafür nichts geändert werden.
-- Die zugehörigen CSS-Regeln (z. B. `#vtBar`, `.vt-out`) liegen noch in den Apps.
+- Änderungen wirken **sofort in allen vier Apps** – vorher in allen testen (Emulator, mit Super-Admin-Login).
+- **Abwärtskompatibel** ändern: Apps laden immer die neueste Datei. Nichts umbenennen oder entfernen, was eine App noch nutzt.
+- `WEX_BASE_VERSION` bzw. `WEX_CORE_VERSION` hochzählen. In den Apps muss dafür nichts geändert werden.
+- In den Apps keine dieser Namen neu mit `const`/`let` deklarieren (bricht die Seite).
