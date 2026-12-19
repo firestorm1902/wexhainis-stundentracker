@@ -458,6 +458,9 @@ html.vt-out :is(main){opacity:0;transition:opacity 110ms ease-in}
 #vtBar{position:fixed;left:0;right:0;top:0;height:3px;z-index:200;pointer-events:none;background:var(--wy,#f5c400);transform-origin:0 50%;transform:scaleX(0);opacity:0}
 #vtBar.go{opacity:1;transform:scaleX(.7);transition:transform 260ms cubic-bezier(.22,1,.36,1),opacity 80ms}
 #vtBar.done{opacity:0;transform:scaleX(1);transition:transform 160ms ease-out,opacity 220ms 120ms}
+/* Neues Menü: höchstens 5 Reiter – „Daten“ steckt im Konto */
+html.nm #nav button[data-v="data"]{display:none}
+html:not(.nm) #dBack{display:none}
 </style>
 </head>
 <body>
@@ -595,6 +598,7 @@ html.vt-out :is(main){opacity:0;transition:opacity 110ms ease-in}
   <section id="vKonto" hidden><div id="kHub"></div><button type="button" class="kback" id="kBack" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M15 5l-7 7 7 7'/></svg>Mein Konto</button></section>
 
   <section id="vData" hidden>
+    <button type="button" class="kback" id="dBack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M15 5l-7 7 7 7'/></svg>Mein Konto</button>
     <div class="card"><h2>Konto</h2><div id="who" class="mut"></div><button class="btn sec" id="lo">Abmelden</button></div>
     <div class="card">
       <h2>Excel-Export</h2>
@@ -767,7 +771,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.57.0';
+const APP_VERSION = '1.58.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1644,7 +1648,7 @@ function rowsListen() {
   const col = F.collection(db, 'stunden');
   const qq = !canAll() ? F.query(col, F.where('uid', '==', S.user.uid)) : S.rowsAll ? col : F.query(col, F.where('datum', '>=', rowsCutoff()));
   unsub.rows = F.onSnapshot(qq, snap => {
-    S.rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); S.dbError = '';
+    S.rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => !delPend.has(r.id)); S.dbError = '';
     const server = !snap.metadata || !snap.metadata.fromCache;
     if (server && S.rowsAll && rowsWait.length) { rowsWait.forEach(f => f()); rowsWait = []; }
     render(); if (server) syncMyNames();
@@ -1667,7 +1671,7 @@ async function needAllRows() {
 
 /* Konto-Reiter (neues Menü): Liste wie in der Strichliste, Unterseiten nutzen die bestehenden Bausteine */
 let kSub = '';
-const KI = { egg: "<path d='M12 3c4 0 6.5 6 6.5 10a6.5 6.5 0 01-13 0C5.5 9 8 3 12 3z'/>", user: "<circle cx='12' cy='8' r='4'/><path d='M4 21c0-4 3.6-6 8-6s8 2 8 6'/>", bell: "<path d='M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4'/>", look: "<circle cx='12' cy='12' r='9'/><path d='M12 3v18M12 3a9 9 0 010 18'/>", lock: "<rect x='5' y='11' width='14' height='9' rx='2'/><path d='M8 11V8a4 4 0 018 0v3'/>", help: "<circle cx='12' cy='12' r='9'/><path d='M9.5 9.5a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5M12 17h.01'/>", shield: "<path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/>", out: "<path d='M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10'/>" };
+const KI = { data: "<path d='M12 4v11M7 10l5 5 5-5M5 20h14'/>", egg: "<path d='M12 3c4 0 6.5 6 6.5 10a6.5 6.5 0 01-13 0C5.5 9 8 3 12 3z'/>", user: "<circle cx='12' cy='8' r='4'/><path d='M4 21c0-4 3.6-6 8-6s8 2 8 6'/>", bell: "<path d='M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4'/>", look: "<circle cx='12' cy='12' r='9'/><path d='M12 3v18M12 3a9 9 0 010 18'/>", lock: "<rect x='5' y='11' width='14' height='9' rx='2'/><path d='M8 11V8a4 4 0 018 0v3'/>", help: "<circle cx='12' cy='12' r='9'/><path d='M9.5 9.5a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5M12 17h.01'/>", shield: "<path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/>", out: "<path d='M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10'/>" };
 const kRow = (a, ic, t, d, go) => '<button type="button" class="kr' + (go === false ? '' : ' go') + '" data-ka="' + a + '"><span class="ki"><svg viewBox="0 0 24 24" aria-hidden="true">' + KI[ic] + '</svg></span><span class="kt"><b>' + t + '</b>' + (d ? '<small>' + d + '</small>' : '') + '</span></button>';
 /* ---------- Mitgliedsnummer: im Profil eintragen, Erinnerung bis sie da ist ---------- */
 const mnrOf = () => { const n = S.meDoc && S.meDoc.mnr; return Number.isInteger(n) && n > 0 ? n : 0; };
@@ -1714,6 +1718,7 @@ function renderKonto() {
   const uid = S.user.uid;
   hub.innerHTML = '<div class="kp"><span id="kpAv"></span><div class="kpt"><b>' + esc(myName()) + '</b><small>' + esc(roleLabel()) + '</small><small>' + esc(S.user.email || '') + '</small></div><button type="button" class="btn sec" data-ka="edit">Bearbeiten</button></div>' +
     '<div class="kg">' + kRow('mnr', 'user', 'Mitgliedsnummer', mnrOf() ? String(mnrOf()) : 'noch nicht eingetragen') + kRow('push', 'bell', 'Benachrichtigungen', 'Meldungen auch bei geschlossener App') + '</div>' +
+    '<div class="kg">' + kRow('data', 'data', 'Daten und Export', 'Excel-Export, Backup, eigene Daten löschen') + '</div>' +
     '<div class="kg">' + kRow('look', 'look', 'Darstellung', 'Menü, Ansicht, Hell oder Dunkel') + (S.isSuper ? kRow('wsp', 'egg', 'Wespen testen', 'Nur Super-Admin: jede Wespe und den Papierflieger einzeln zeigen') : '') + '</div>' +
     '<div class="kg">' + kRow('pw', 'lock', 'Passwort ändern', 'Gilt auch in der Getränke-Strichliste') + kRow('help', 'help', 'Hilfe und Infos', 'Anleitung, Version, Neuerungen') + kRow('priv', 'shield', 'Datenschutz', 'Was die App speichert') + kRow('out', 'out', 'Abmelden', '', false) + '</div>';
   $('kpAv').replaceChildren(avatarEl(uid, myName(), 56));
@@ -1722,10 +1727,12 @@ $('vKonto').addEventListener('click', e => {
   const b = e.target.closest('[data-ka]'); if (!b) return; const a = b.dataset.ka;
   if (a === 'edit' || a === 'pw' || a === 'push') { kSub = a; if (a === 'push') { LS.set('wexstunden_pushmin', '0'); } renderKonto(); window.scrollTo(0, 0); if (a === 'push') renderPushBox(); return; }
   if (a === 'mnr') { mnrDialog(false); return; }
+  if (a === 'data') { setView('data'); return; }
   if (a === 'wsp') { try { wexEgg.test(); } catch (e) {} return; }
   if (a === 'look') $('viewBtn').click(); else if (a === 'help') $('helpBtn').click(); else if (a === 'priv') $('dsBtn').click(); else if (a === 'out') $('acctOut').click();
 });
 $('kBack').onclick = () => { kSub = ''; renderKonto(); window.scrollTo(0, 0); };
+$('dBack').onclick = () => setView('konto');
 let acHome = null;
 function setView(v) {
   if (v === 'konto') kSub = '';
@@ -1763,7 +1770,7 @@ function render() {
   { const ac = $('acct'); if (!acHome) acHome = { p: ac.parentNode, n: ac.nextSibling };
     if (ok && S.view === 'konto') { if (ac.parentNode !== $('vKonto')) $('vKonto').append(ac); renderKonto(); }
     else if (ac.parentNode === $('vKonto')) { acHome.p.insertBefore(ac, acHome.n); ac.hidden = true; } }
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); navPill();
+  { const cv = S.view === 'data' && menuNew() ? 'konto' : S.view; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === cv)); } navPill();
   $('err').hidden = !S.dbError; $('err').textContent = S.dbError;
   $('sum').hidden = !ok;
   if (GATE[a]) {
@@ -2037,8 +2044,30 @@ async function delRow(id) {
   if (!canEdit(x)) { toast('Genehmigte Einträge kann nur ein Admin löschen.'); return; }
   const msg = x.uid !== S.user.uid ? 'Eintrag von ' + x.name + ' (' + nf(x.stunden) + ' h am ' + dfmt(x.datum) + ') wirklich löschen?' : 'Diesen Eintrag löschen?';
   if (await ask(msg, ['Löschen', 'Abbrechen']) !== 0) return;
-  fire(F.deleteDoc(F.doc(db, 'stunden', id)), 'Eintrag löschen'); toast('Eintrag gelöscht.');
-  logAct('stunden', 'löscht ' + (x.uid !== S.user.uid ? 'den Eintrag von ' + x.name : 'einen eigenen Eintrag') + ': ' + nf(x.stunden) + ' h am ' + dfmt(x.datum) + ' (' + String(x.taetigkeit || '').slice(0, 60) + ')');
+  // Erst nach 5 s wirklich löschen: so lange „Rückgängig“ (beim Verlassen der App sofort)
+  delPend.set(id, () => {
+    delPend.delete(id);
+    fire(F.deleteDoc(F.doc(db, 'stunden', id)), 'Eintrag löschen');
+    logAct('stunden', 'löscht ' + (x.uid !== S.user.uid ? 'den Eintrag von ' + x.name : 'einen eigenen Eintrag') + ': ' + nf(x.stunden) + ' h am ' + dfmt(x.datum) + ' (' + String(x.taetigkeit || '').slice(0, 60) + ')');
+  });
+  S.rows = S.rows.filter(e => e.id !== id); render();
+  const tm = setTimeout(() => { const f = delPend.get(id); if (f) f(); }, 5000);
+  toastUndo('Eintrag gelöscht.', () => { clearTimeout(tm); if (!delPend.has(id)) return false; delPend.delete(id); if (!S.rows.some(e => e.id === id)) S.rows.push(x); restoreRows(); render(); toast('Eintrag wiederhergestellt.'); return true; }, 5000);
+}
+const delPend = new Map();
+const delFlush = () => { [...delPend.values()].forEach(f => { try { f(); } catch (e) {} }); };
+addEventListener('pagehide', delFlush); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') delFlush(); });
+// Meldung mit „Rückgängig“-Knopf (gleicher Stapel wie toast)
+function toastUndo(m, undo, ms) {
+  const t = $('toast'), it = document.createElement('div'); it.className = 'ti'; it.setAttribute('role', 'status');
+  const sp = document.createElement('span'); sp.textContent = m;
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Rückgängig';
+  b.style.cssText = 'border:0;background:none;color:inherit;font:700 .9rem inherit;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px;margin:-12px -6px -12px 4px;cursor:pointer';
+  const gone = () => { it.classList.add('out'); setTimeout(() => { it.remove(); if (!t.children.length) t.hidden = true; }, 260); };
+  b.onclick = e => { e.stopPropagation(); undo(); gone(); };
+  it.append(sp, b); t.append(it); t.hidden = false;
+  while (t.children.length > 4) t.firstChild.remove();
+  setTimeout(gone, ms || 5000);
 }
 $('bc').onclick = resetForm;
 $('bs').onclick = () => {
@@ -5030,6 +5059,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.58.0', ['Neu: Ganz oben nach unten ziehen lädt die App neu. Auf Unterseiten im Konto geht es mit einem Wisch vom linken Rand zurück. Gelöschte Einträge lassen sich ein paar Sekunden lang mit „Rückgängig“ zurückholen. Im neuen Menü steckt „Daten“ (Excel-Export, Backup) jetzt im Konto unter „Daten und Export“, damit die Leiste höchstens 5 Reiter hat.']],
   ['1.57.0', ['Aktiven Reiter nochmal antippen scrollt weich nach oben. „Abmelden“ ist nicht mehr rot. Leere Liste und leere Nachrichten erklären jetzt, wie es weitergeht, mit Knopf „Stunden eintragen“.']],
   ['1.56.3', ['Zufällige Wespen warten, solange ein Easter-Egg-Popup oder ein anderes Fenster offen ist. Eine Rand-Wespe, die schon da sitzt, fliegt weg, sobald ein Fenster aufgeht.']],
   ['1.56.2', ['Nachricht senden: Die Papierflieger-Wespe fliegt wieder ab und zu zum Hell/Dunkel-Knopf und schaltet um, auch wenn die Tastatur die Seite verschoben hat.']],
@@ -5888,6 +5918,95 @@ if ('serviceWorker' in navigator) {
     return true;
   }
   window.wexIntro = { prime, play, store, cfg, DEF };
+})();
+</script>
+<script>
+/* ---------- Gesten: Rand-Wischen zurück, Runterziehen lädt neu ----------
+   Zurück: Auf Unterseiten (sichtbarer Zurück-Knopf .kback) vom linken Rand nach rechts wischen. Die Seite klebt am Finger,
+   ab gut einem Drittel oder mit Schwung geht es zurück, sonst federt sie zurück.
+   Neu laden: Ganz oben nach unten ziehen, eine Wespe erscheint und dreht sich; loslassen über der Schwelle lädt die App neu
+   (prüft dabei auf eine neue Version). Nicht in Fenstern, Eingabefeldern, Karten oder Spielen. */
+(function () {
+  const MAIN = 'main', BACK = '.kback', EDGE = 26, PULL = 72;
+  const AF = () => window.wexAF, R = document.documentElement;
+  const md = () => AF() ? AF().mode() : 'full';
+  const vis = el => !!el && !el.hidden && el.offsetParent !== null;
+  const main = () => [...document.querySelectorAll(MAIN)].find(vis);
+  const open = () => { try { return [...document.querySelectorAll('#egg, #modal, #ovl, .modal, #wexIntro, #introEd, #wspTest, #drawer.open, .fbov, .toppan > .card')].some(e => !e.hidden && e.getClientRects().length && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden'); } catch (e) { return false; } };
+  const noGest = el => !!(el.closest && el.closest('input, textarea, select, [contenteditable], canvas, video, iframe, .leaflet-container, .maplibregl-map, [data-nogest]'));
+  const scrolledUp = el => { for (; el && el !== document.body && el !== R; el = el.parentElement) { if (el.scrollTop > 0 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return true; } return false; };
+  try { R.style.overscrollBehaviorY = 'contain'; } catch (e) {}   // eingebautes Runterziehen von Chrome aus, damit nur unseres greift
+  let t = null, ind = null;
+  function indicator() {
+    if (ind) return ind;
+    ind = document.createElement('div'); ind.setAttribute('aria-hidden', 'true');
+    ind.style.cssText = 'position:fixed;left:50%;top:0;z-index:80;width:44px;height:44px;margin-left:-22px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card,var(--white,#fff));box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none';
+    try { ind.innerHTML = window.wexEgg ? wexEgg.wsp('fly', false, 34) : ''; } catch (e) {}
+    document.body.appendChild(ind); return ind;
+  }
+  addEventListener('touchstart', e => {
+    t = null; if (e.touches.length !== 1 || open() || noGest(e.target)) return;
+    const x = e.touches[0].clientX, y = e.touches[0].clientY;
+    if (x <= EDGE && BACK) {   // Zurück vom Rand
+      const b = [...document.querySelectorAll(BACK)].find(vis), m = main();
+      if (b && m) { e.stopPropagation(); t = { k: 'back', b, m, x, y, mode: '', dx: 0, tr: AF() ? AF().tracker() : null }; if (t.tr) t.tr.add(x, e.timeStamp); return; }
+    }
+    if (window.scrollY <= 0 && !scrolledUp(e.target)) { const m = main(); if (m) t = { k: 'pull', m, x, y, mode: '', dy: 0 }; }
+  }, { capture: true, passive: true });
+  addEventListener('touchmove', e => {
+    if (!t || t.mode === 'v') return;
+    const x = e.touches[0].clientX, y = e.touches[0].clientY, dx = x - t.x, dy = y - t.y;
+    if (!t.mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (t.k === 'back') t.mode = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
+      else t.mode = dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.4 && window.scrollY <= 0 ? 'p' : 'v';
+      if (t.mode === 'v') { t = null; return; }
+      t.m.style.willChange = 'transform';
+      if (t.k === 'back') { R.style.overflowX = 'clip'; t.m.style.boxShadow = '-10px 0 24px rgba(0,0,0,.16)'; }
+    }
+    if (e.cancelable) e.preventDefault(); e.stopPropagation();
+    if (t.k === 'back') {
+      if (t.tr) t.tr.add(x, e.timeStamp);
+      t.dx = dx > 0 ? dx : (AF() ? AF().rubber(dx, 0, 30) : 0);
+      t.m.style.transform = 'translateX(' + t.dx + 'px)';
+    } else {
+      t.dy = dy > 0 ? (AF() ? AF().rubber(dy * .8, 40, 110) : Math.min(140, dy * .5)) : 0;   // federt, zieht sich wie Gummi
+      t.m.style.transform = 'translateY(' + t.dy + 'px)';
+      const i = indicator(), top = Math.max(0, t.m.getBoundingClientRect().top - t.dy), p = Math.min(1, t.dy / PULL);
+      i.style.top = (top + t.dy / 2 - 22) + 'px'; i.style.opacity = p; i.style.transform = 'rotate(' + (t.dy * 3) + 'deg) scale(' + (.6 + .4 * p) + ')';
+      if (p >= 1 && !t.armed) { t.armed = true; try { if (navigator.vibrate) navigator.vibrate(10); } catch (er) {} }
+      if (p < 1) t.armed = false;
+    }
+  }, { capture: true, passive: false });
+  const clean = m => { m.style.transform = ''; m.style.boxShadow = ''; m.style.willChange = ''; R.style.overflowX = ''; };
+  function end() {
+    if (!t || !t.mode || t.mode === 'v') { t = null; return; }
+    const c = t; t = null;
+    if (c.k === 'back') {
+      const w = innerWidth, v = c.tr ? c.tr.v() : 0, ok = c.dx > w * .35 || (v > .35 && c.dx > 40);
+      if (!ok || md() === 'off') {
+        if (!ok && md() !== 'off' && c.dx) { const a = AF().spring(c.m, { transform: 'translateX(' + c.dx + 'px)' }, { transform: 'none' }, { v: -v, dist: Math.abs(c.dx), response: .34 }); clean(c.m); if (a) a.onfinish = () => clean(c.m); }
+        else clean(c.m);
+        if (ok) c.b.click(); return;
+      }
+      clean(c.m);
+      const out = AF().spring(c.m, { transform: 'translateX(' + c.dx + 'px)' }, { transform: 'translateX(' + w + 'px)', opacity: .5 }, { v, dist: Math.max(1, w - c.dx), damping: 1, response: .26, fill: 'forwards' });
+      const fin = () => { try { out.cancel(); } catch (e) {} c.b.click(); try { AF().spring(c.m, { transform: 'translateX(' + (-w * .25) + 'px)', opacity: .5 }, { transform: 'none', opacity: 1 }, { response: .36 }); } catch (e) {} };
+      if (out) out.onfinish = fin; else fin();
+      return;
+    }
+    // Runterziehen
+    const i = indicator(), go = c.dy >= PULL;
+    const back = () => { clean(c.m); i.style.opacity = 0; };
+    if (!go) { if (md() !== 'off' && c.dy) { const a = AF().spring(c.m, { transform: 'translateY(' + c.dy + 'px)' }, { transform: 'none' }, { response: .32 }); clean(c.m); if (a) a.onfinish = () => {}; } back(); return; }
+    c.m.style.transition = 'transform .25s cubic-bezier(.22,1,.36,1)'; c.m.style.transform = 'translateY(' + (PULL * .75) + 'px)';
+    try { i.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 700, iterations: Infinity }); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
+    let done = false; const reload = () => { if (done) return; done = true; location.reload(); };
+    try { if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(r => r && r.update && r.update()).catch(() => {}).finally(() => setTimeout(reload, 450)); else setTimeout(reload, 450); } catch (e) { setTimeout(reload, 450); }
+    setTimeout(reload, 2500);
+  }
+  addEventListener('touchend', end, { capture: true, passive: true }); addEventListener('touchcancel', end, { capture: true, passive: true });
 })();
 </script>
 </body>
