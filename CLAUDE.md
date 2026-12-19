@@ -12,3 +12,7 @@ Strichliste, Stundentracker und WexSuperAdmin nutzen dasselbe Firebase-Projekt (
 ## Firebase-appId nicht mit der Strichliste teilen
 
 Der Stundentracker hat seit 1.23.5 eine eigene Web-App im Projekt (`appId 1:561283415943:web:203c9735fb257aa5421d22`). Nie auf die appId der Strichliste zurückstellen: Beide Apps laufen unter firestorm1902.github.io, Firebase speichert die Push-Kennung je appId im Browser, und mit gleicher appId meldet jede App die Push-Kennung der anderen bei Google ab.
+
+## Gemeinsame Bausteine (WexCore)
+
+Bewegung, App-Gefühl (`wexAF`), Strich-Icons, Menüwechsel, Login-Intro (`wexIntro`) und Gesten liegen **nur** in `core/wex-core.js` im Repo `wexhainis-stundentracker` und werden von allen Apps per `<script src="/wexhainis-stundentracker/core/wex-core.js">` geladen. Diese App setzt davor nur ihre Einstellungen in `window.WEX_CORE`. Nicht mehr in die App zurückkopieren; Änderungen dort machen und in allen Apps testen (siehe `core/README.md`).
