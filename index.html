@@ -767,7 +767,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.56.1';
+const APP_VERSION = '1.56.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1924,7 +1924,7 @@ function planeFly(b) {
     p.querySelectorAll('.wg').forEach((g, i) => g.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.25)' }], { duration: 70, iterations: Infinity, direction: 'alternate', delay: i * 20 }));
     const H = innerHeight, R = 52 + Math.random() * 36, sx = r.left + r.width / 2, sy = r.top + r.height / 2, cl = (v, a, b) => Math.max(a, Math.min(b, v));
     const cx = cl(sx, R + 12, W - R - 12), cy = cl(sy - R * 1.2, R + 12, H - R - 12);
-    const thB = document.getElementById('themeBtn'), thR = thB && thB.offsetWidth ? thB.getBoundingClientRect() : null, themeMode = !!(thR && document.documentElement.dataset.forced !== '1' && thR.top < H * .6 && thR.bottom > 0 && Math.random() < .35);
+    const thB = document.getElementById('themeBtn'), thR = thB && thB.offsetWidth ? thB.getBoundingClientRect() : null, themeMode = !!(thR && thR.width && document.documentElement.dataset.forced !== '1' && Math.random() < .35);   // Sichtbarkeit prüft live() während des Flugs
     // Ziel live verfolgen: Am Handy verschiebt die Tastatur die Seite beim Absenden, der Schriftzug kommt erst während des Flugs wieder ins Bild
     const t1 = document.querySelector('#title .t1'), want = !themeMode && !!t1 && t1.getBoundingClientRect().width > 20;
     const live = () => { const e = themeMode ? thB : (document.querySelector('#title .t1') || t1); if (!e) return null; const q = e.getBoundingClientRect(); return q.width && q.bottom > 0 && q.top < innerHeight * .6 ? [q.left + q.width / 2, q.top + q.height / 2] : null; };
@@ -1946,14 +1946,14 @@ function planeFly(b) {
       if (!p.isConnected) return;
       const t = Math.min(TOT, performance.now() - s0);
       try {
-        if (t < P0 + L + C - 300 && (want || themeMode)) { const v = live(); if (v) { tgt = v; if (want) ok = true; } else if (want && !scrolled && t > P0 && scrollY > 0) { scrolled = true; try { scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { scrollTo(0, 0); } } }
+        if (t < P0 + L + C - 300 && (want || themeMode)) { const v = live(); if (v) { tgt = v; if (want) ok = true; } else if (!scrolled && t > P0 && scrollY > 0) { scrolled = true; try { scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { scrollTo(0, 0); } } }
         const a = pos(Math.max(0, t - 50)), b2 = pos(Math.min(TOT, t + 50)), q = pos(t), dx = b2[0] - a[0], dy = b2[1] - a[1];
         if (Math.abs(dx) >= .5) d = dx < 0 ? -1 : 1;
         const rot = cl(Math.atan2(dy, Math.max(Math.abs(dx), 1)) * 180 / Math.PI * d, -38, 38);
         p.style.transform = 'translate(' + (q[0] - sx) + 'px,' + (q[1] - sy) + 'px) rotate(' + rot + 'deg) scaleX(' + d + ')';
         p.style.opacity = t > TOT - 250 ? (TOT - t) / 250 : 1;
         if (ok && !tdone && (t >= tb - 150 || nearT2(t))) { tdone = true; titleBreak(document.querySelector('#title .t1') || t1); }
-        if (themeMode && !tdone && t >= tb) { tdone = true; themeFlip(thB); }
+        if (themeMode && !tdone && t >= tb) { tdone = true; if (tgt) themeFlip(thB); }
         if (typeof wakeZw === 'function') { const r2 = p.getBoundingClientRect(), qx = r2.left + r2.width / 2, qy = r2.top + r2.height / 2; document.querySelectorAll('svg.zw').forEach(z => { const zr = z.getBoundingClientRect(); if (zr.width && Math.hypot(qx - (zr.left + zr.width / 2), qy - (zr.top + zr.height / 2)) < 85) wakeZw(z); }); }
       } catch (e) {}
       if (t >= TOT) { p.remove(); return; }
@@ -5020,6 +5020,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.56.2', ['Nachricht senden: Die Papierflieger-Wespe fliegt wieder ab und zu zum Hell/Dunkel-Knopf und schaltet um, auch wenn die Tastatur die Seite verschoben hat.']],
   ['1.56.1', ['Nachricht senden: Die Wespe auf dem Papierflieger fliegt wieder in den Schriftzug, auch wenn die Tastatur die Seite beim Absenden verschoben hat.']],
   ['1.56.0', ['Neu: Intro nach dem Anmelden. Das App-Icon schlägt zweimal mit Trommelschlag, dazu „Wexhainer“ und eine Begrüßung mit deinem Vornamen, dann fliegt die Maske auf dich zu und die App erscheint. Antippen überspringt das Intro; bei Effekte „Dezent“ oder „Aus“ erscheint es nicht. Die Texte stellt der Super-Admin in der Admin-App ein.']],
   ['1.55.0', ['Weicherer Seitenwechsel: Die neue Seite baut sich Karte für Karte auf, die Karten gleiten nacheinander herein. Das gilt auch beim Wechsel der Reiter in der Verwaltung.']],
