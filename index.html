@@ -329,7 +329,7 @@ html.nm .acctBtns .btn,html.nm .pushbtns .btn,html.nm .hrow .btn{width:100%;min-
 .btn.hold::after{content:'';position:absolute;inset:0;background:currentColor;opacity:.25;transform:scaleX(var(--hp,0));transform-origin:left;pointer-events:none}
 .btn.hold.rel::after{transition:transform .25s ease-out}
 u.od{display:inline-block;height:1.15em;overflow:hidden;vertical-align:top;text-decoration:none}
-u.odc{display:flex;flex-direction:column;text-decoration:none;transition:transform .9s cubic-bezier(.2,.8,.2,1);will-change:transform}
+u.odc{display:flex;flex-direction:column;align-items:flex-start;text-decoration:none;transition:transform .9s cubic-bezier(.2,.8,.2,1);will-change:transform}
 u.odc>i{display:block;height:1.15em;line-height:1.15;font-style:normal}
 u.odx{text-decoration:none}
 #toast{background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;max-width:92vw;width:max-content}
@@ -682,7 +682,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.37.0';
+const APP_VERSION = '1.37.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -974,6 +974,8 @@ function odoRun() {
       return '<u class="od" aria-hidden="true"><u class="odc" style="transform:translateY(' + (-from * 1.15) + 'em)">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => '<i>' + d + '</i>').join('') + '</u></u>';
     }).join('');
     const els = b.querySelectorAll('.odc'); void b.offsetHeight;
+    els.forEach((el, n) => { const w = el.children[cols[n][1]].offsetWidth; if (w) el.parentNode.style.width = w + 'px'; });
+    setTimeout(() => { if (b.isConnected && b.querySelector('.odc')) b.textContent = txt; }, 1400 + els.length * 70);
     requestAnimationFrame(() => els.forEach((el, k) => { el.style.transitionDelay = (k * 40) + 'ms'; el.style.transform = 'translateY(' + (-cols[k][1] * 1.15) + 'em)'; }));
   });
 }
@@ -4450,6 +4452,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.37.1', ['Rollende Zahlen: keine Lücken zwischen den Ziffern mehr.']],
   ['1.37.0', ['Neu: Einstellung „Effekte“ (Normal, Dezent, Aus) unter Ansicht. Beim Anmelden gibt es einen Willkommens-Ladebildschirm mit Wespe.']],
   ['1.36.1', ['Beim Neuladen kreist eine kleine Wespe um den Ladekreis.']],
   ['1.36.0', ['Abmelden fragt jetzt überall nach, danach winkt eine Hand mit „Bis bald“.']],
