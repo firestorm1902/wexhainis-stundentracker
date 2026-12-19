@@ -389,6 +389,8 @@ html.fx-low .rank.r1 b::after,html.fx-off .rank.r1 b::after{animation:none}
 details.setg{padding:0}
 details.setg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px;min-height:56px;-webkit-tap-highlight-color:transparent}
 details.setg>summary::-webkit-details-marker{display:none}
+.gi{flex:none;width:34px;height:34px;border-radius:10px;background:var(--wy);color:#141414;display:inline-flex;align-items:center;justify-content:center;font-style:normal}.gi svg,.ti svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gi svg{width:20px;height:20px}.ti{display:inline-flex;vertical-align:-3px;margin-right:6px}.ti svg{width:18px;height:18px}
+details.setg.danger .gi{background:var(--pen);color:#fff}
 details.setg>summary>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 details.setg>summary b{font:700 1.05rem/1.2 Oswald,system-ui,sans-serif}
 details.setg>summary small{color:var(--mu);font-size:.8rem;overflow-wrap:anywhere}
@@ -637,7 +639,7 @@ html.wfx-g.nm .top nav::before{content:'';position:absolute;inset:0;z-index:-1;p
     <div id="ml"></div>
     </div>
     <div id="admCfg" hidden>
-      <details class="card setg" data-k="pf"><summary><span><b>🧾 Pflichtstunden &amp; Rechnung</b><small id="sgPf"></small></span></summary><div class="setb">
+      <details class="card setg" data-k="pf"><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></i><span><b>Pflichtstunden &amp; Rechnung</b><small id="sgPf"></small></span></summary><div class="setb">
         <div class="row">
           <div><label for="cfgSoll">Soll pro Jahr (Stunden)</label><input id="cfgSoll" type="text" inputmode="decimal"></div>
           <div><label for="cfgRate">€ je fehlender Stunde</label><input id="cfgRate" type="text" inputmode="decimal"></div>
@@ -655,8 +657,8 @@ html.wfx-g.nm .top nav::before{content:'';position:absolute;inset:0;z-index:-1;p
         <button class="btn" id="cfgSave">Speichern</button>
         <small class="mut" style="display:block;margin-top:8px">Änderungen gelten für alle Jahre ohne individuelles Soll. Bereits erstellte Rechnungen bleiben unverändert.</small>
       </div></details>
-      <details class="card setg" id="weeklyCard" data-k="wk" hidden><summary><span><b>📊 Wochenübersicht per Push</b><small id="sgWk"></small></span></summary><div class="setb"><div id="weeklyBody"></div></div></details>
-      <details class="card setg" id="featCard" data-k="feat" hidden><summary><span><b>📱 App &amp; Funktionen</b><small id="sgFeat"></small></span></summary><div class="setb">
+      <details class="card setg" id="weeklyCard" data-k="wk" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg></i><span><b>Wochenübersicht per Push</b><small id="sgWk"></small></span></summary><div class="setb"><div id="weeklyBody"></div></div></details>
+      <details class="card setg" id="featCard" data-k="feat" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></i><span><b>App &amp; Funktionen</b><small id="sgFeat"></small></span></summary><div class="setb">
         <h3 class="sgh">Einsätze (Schichtplanung)</h3>
         <label class="chk"><input type="checkbox" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
         <small class="mut" id="featTxt"></small>
@@ -669,13 +671,13 @@ html.wfx-g.nm .top nav::before{content:'';position:absolute;inset:0;z-index:-1;p
         <button type="button" class="btn sec" id="updForce">⬆️ Update erzwingen</button>
         </div>
       </div></details>
-      <details class="card setg" id="ctCard" data-k="ct" hidden><summary><span><b>📇 Kontakt</b><small id="sgCt"></small></span></summary><div class="setb">
+      <details class="card setg" id="ctCard" data-k="ct" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v2M8 2v2M7 22v-2a2 2 0 012-2h6a2 2 0 012 2v2"/><circle cx="12" cy="11" r="3"/><rect x="3" y="4" width="18" height="18" rx="2"/></svg></i><span><b>Kontakt</b><small id="sgCt"></small></span></summary><div class="setb">
         <small class="mut">Gemeinsam mit der Getränke-Strichliste. Erscheint bei „wartet auf Freischaltung“, „gesperrt“ und unter Kontakt &amp; Feedback.</small>
         <label for="ctName">Ansprechpartner (Name)</label><input id="ctName" maxlength="40" placeholder="z. B. Jonas Maurer">
         <label for="ctTel">Telefon (optional)</label><input id="ctTel" maxlength="30" inputmode="tel" placeholder="z. B. 0170 1234567">
         <button type="button" class="btn sec" id="ctSave">Kontakt speichern</button>
       </div></details>
-      <details class="card setg" id="alCard" data-k="al" hidden><summary><span><b>🔗 Links zu anderen Apps</b><small id="sgAl"></small></span></summary><div class="setb">
+      <details class="card setg" id="alCard" data-k="al" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></i><span><b>Links zu anderen Apps</b><small id="sgAl"></small></span></summary><div class="setb">
         <div class="ewarn" id="alRo">Bearbeitet wird diese Liste in der Getränke-Strichliste (Admin → Einstellungen). Hier siehst du nur die Vorschau – so bleiben dort gesetzte Angaben wie „Coming soon“ erhalten.</div>
         <small class="mut" hidden>Kacheln mit Bild, die zu anderen Apps des Vereins führen. Dieselbe Liste erscheint auch in der Getränke-Strichliste; ein Link auf die gerade geöffnete App wird dort jeweils ausgeblendet.</small>
         <label class="chk"><input type="checkbox" id="alLogin"><span>auf der Anmeldeseite zeigen (auch für noch nicht Angemeldete)</span></label>
@@ -688,7 +690,7 @@ html.wfx-g.nm .top nav::before{content:'';position:absolute;inset:0;z-index:-1;p
         <button class="btn" id="alSave" disabled>Speichern</button>
         <button class="btn sec" id="alReset" hidden>Änderungen verwerfen</button>
       </div></details>
-      <details class="card setg" id="bkCard" data-k="bk" hidden><summary><span><b>💾 Backup</b><small id="sgBk"></small></span></summary><div class="setb">
+      <details class="card setg" id="bkCard" data-k="bk" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg></i><span><b>Backup</b><small id="sgBk"></small></span></summary><div class="setb">
         <p class="bnote" id="bkDue" hidden><b>Zeit für ein Backup.</b></p>
         <small id="bkLast"></small>
         <small class="mut" style="display:block;margin-top:6px">Enthält Arbeitsstunden, Einstellungen, Soll, Erinnerungen, Rechnungen, Einsätze mit Meldungen, Nachrichten, Protokoll und Personen. Der Server sichert außerdem jede Nacht und nach jeder Einsatz-Abrechnung automatisch in den Firebase Storage (die letzten 30 je Art bleiben; ansehen und herunterladen in WexSuperAdmin unter „Backups“). Die Datei enthält persönliche Daten – sicher aufbewahren.</small>
@@ -697,7 +699,7 @@ html.wfx-g.nm .top nav::before{content:'';position:absolute;inset:0;z-index:-1;p
         <div class="bkdanger"><b>⚠️ Vorsicht – kann nicht rückgängig gemacht werden</b><button type="button" class="btn sec" id="bkImp">Backup einspielen</button></div>
         <input type="file" id="bkFile" accept=".json,application/json" hidden>
       </div></details>
-      <details class="card danger setg" id="delCard" data-k="del" hidden><summary><span><b>⚠️ Daten löschen</b><small id="sgDel"></small></span></summary><div class="setb">
+      <details class="card danger setg" id="delCard" data-k="del" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/></svg></i><span><b>Daten löschen</b><small id="sgDel"></small></span></summary><div class="setb">
         <small class="mut">Nur für den Super-Admin. Vorher wird dein Passwort abgefragt und automatisch ein Backup (JSON) heruntergeladen. Einsätze werden nach ihrem Datum dem Jahr zugeordnet. Konten und alle Daten der Getränke-Strichliste bleiben unberührt.</small>
         <label for="delYear">Zeitraum</label><select id="delYear"></select>
         <label class="chk"><input type="checkbox" id="delStd" checked><span>Arbeitsstunden</span></label>
@@ -753,7 +755,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.49.1';
+const APP_VERSION = '1.50.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4932,6 +4934,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.50.0', ['Einstellungsgruppen mit Strich-Icons im Stil der unteren Leiste statt Emojis.']],
   ['1.49.1', ['Kein Haken mehr beim Antippen des Reiters „Genehmigen“ – der Haken kommt nur noch beim echten Genehmigen.']],
   ['1.49.0', ['Dialoge gleiten auf demselben Weg wieder hinaus, auf dem sie gekommen sind, der Inhalt dahinter tritt leicht zurück.', 'Wischen über eine Zeile: Die Zeile klebt am Finger, federt am Rand nach, ein schneller kurzer Wisch reicht.', 'Knöpfe reagieren schon beim Antippen, auch bei Effekte „Dezent“. Die untere Leiste ist durchscheinend.']],
   ['1.48.0', ['Verwaltung → Einstellungen aufgeräumt: aufklappbare Gruppen mit kurzer Statuszeile, es ist immer nur eine offen.']],
