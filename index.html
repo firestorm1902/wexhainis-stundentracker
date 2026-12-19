@@ -682,7 +682,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.37.1';
+const APP_VERSION = '1.38.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -953,11 +953,13 @@ function collapseRow(el) {
 function restoreRows() { document.querySelectorAll('.rm').forEach(x => { x.style.visibility = ''; x.classList.remove('rm'); x.style.maxHeight = ''; }); }
 // Zahlen rollen (Odometer): nur wenn sich der Text seit dem letzten Anzeigen geändert hat, beim ersten Mal von 0
 const odoSeen = new Map();
-let odoSig = null;
+function pageFade(el) { try { if (!el || RM() || !el.animate) return; el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) {} }
+let odoSig = null, fadeView = null;
 function odoRun() {
   if (RM()) return;
   // Ansicht gewechselt: alle Zahlen rollen wieder neu
   const sig = String(S.view) + '|' + (S.sub || '') + '|' + (S.open || '');
+  if (S.view !== fadeView) { if (fadeView !== null) pageFade(document.querySelector('main')); fadeView = S.view; }
   if (sig !== odoSig) { odoSig = sig; odoSeen.clear(); }
   document.querySelectorAll('#sum, .mh > span:last-child').forEach((b, n) => {
     if (b.querySelector('.od')) return;
@@ -4452,6 +4454,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.38.0', ['Beim Wechsel zwischen Bereichen blendet der Inhalt sanft ein und rutscht ein paar Pixel hoch.']],
   ['1.37.1', ['Rollende Zahlen: keine Lücken zwischen den Ziffern mehr.']],
   ['1.37.0', ['Neu: Einstellung „Effekte“ (Normal, Dezent, Aus) unter Ansicht. Beim Anmelden gibt es einen Willkommens-Ladebildschirm mit Wespe.']],
   ['1.36.1', ['Beim Neuladen kreist eine kleine Wespe um den Ladekreis.']],
