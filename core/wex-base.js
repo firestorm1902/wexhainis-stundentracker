@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.3.0';
+window.WEX_BASE_VERSION = '1.4.0';
 /* ---------- Bewegung ---------- */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) { return false; } };
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
@@ -815,4 +815,13 @@ window.wexUpdate = function (o) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); tick(); } });
   }
   return (window.__wexUpd = { want, check, pending: () => pending });
+};
+
+/* ---------- Versionsverlauf: Ansicht wie in der Strichliste (für alle Wex-Apps gleich) ----------
+   wexChangelogHTML(liste, APP_VERSION) → HTML für den Dialog der App. liste: [{ v, d?: 'JJJJ-MM-TT', i: ['Text', …] }], neueste zuerst. */
+window.wexChangelogHTML = function (list, cur) {
+  const e = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const dt = d => { if (!d) return ''; const [y, m, t] = String(d).split('-'); const x = new Date(+y, m - 1, +t); return isNaN(x) ? '' : x.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }); };
+  return '<div class="wcl-n">Nur für dich als Super-Admin sichtbar.</div>' + (list || []).map(x => '<div class="clv"><div class="clh"><b>v' + e(x.v) + '</b><small>' + [dt(x.d), x.v === cur ? 'aktuell' : ''].filter(Boolean).join(' · ') + '</small></div><ul>' +
+    (x.i || []).map(t => '<li>' + e(t) + '</li>').join('') + '</ul></div>').join('');
 };

@@ -122,3 +122,17 @@ input[type=checkbox].swi:checked:active::after{transform:translateX(14px)}
 html.fx-off #wexUpd,html.fx-off #wexUpd .wu-s{animation:none}
 @media (prefers-reduced-motion:reduce){#wexUpd,#wexUpd .wu-s{animation:none}}
 html.a11y #wexUpd{font-size:1.05rem;padding:14px 22px}
+
+/* Haken in Meldungen: überall dasselbe Grün (wie WexUmzug); Hinweis „!“ gelb */
+.ti .ck{stroke:#2bb24c}
+.ti .ck.hi,.ti.hint .ck.hi{stroke:#e0a800}
+[data-theme=dark] .ti .ck.hi{stroke:#f5c400}
+/* Versionsverlauf (wexChangelogHTML) – Ansicht wie in der Strichliste */
+.clv{border-top:1px solid var(--line,rgb(128 128 128 / .3));padding:8px 0;text-align:left}
+.clh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.clh small{color:var(--mu,#888)}
+.clv ul{margin:4px 0 0;padding-left:1.2em}
+.clv li{margin:2px 0;font-size:.9rem}
+.wcl-n{font-size:.82rem;color:var(--mu,#888);margin-bottom:8px;text-align:left}
+/* Haken im Knopf nach dem Ladekreis: überall grün (weißer Haken im grünen Kreis – auf jedem Knopf gut sichtbar) */
+.wb-i.ok svg,.wb-i.cp svg{box-sizing:border-box;width:22px;height:22px;padding:3px;border-radius:50%;background:#2bb24c;stroke:#fff}

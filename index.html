@@ -720,7 +720,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.66.0';
+const APP_VERSION = '1.66.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4455,6 +4455,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.66.1', ['Haken überall im gleichen Grün (auch im Knopf nach dem Ladekreis). Versionsverlauf sieht aus wie in der Strichliste.']],
   ['1.66.0', ['Neue Version: einheitlich in allen Wex-Apps – kurze Meldung „Neue Version wird geladen …“, dann lädt die App von selbst neu, sobald du gerade nichts eingibst (statt gelber Leiste).']],
   ['1.65.0', ['Hinweise wie „Bitte … eingeben“ zeigen ein gelbes Ausrufezeichen statt eines Hakens. Der Knopf wackelt, leere Felder werden markiert.', 'Versionsverlauf nur noch für den Super-Admin (Schalter in den Einstellungen entfällt).']],
   ['1.64.0', ['Knöpfe: Speichern & Co. zeigen einen Ladekreis und dann einen Haken, bei Fehlern wackelt der Knopf und betroffene Felder werden rot, Kopieren zeigt „Kopiert“, gesperrte Knöpfe sagen beim Antippen, warum, und Einstellungen sind federnde Schalter.']],
@@ -4613,8 +4614,8 @@ function installHTML() {
 // Versionsverlauf: nur für den Super-Admin (Regel für alle Wex-Apps). Die Versionsnummer sehen alle.
 const verVisible = () => !!S.user && !!S.isSuper;
 function changelogHTML() {
-  return '<div class="hlp"><p class="mut" style="font-size:.85rem">Du nutzt Version ' + APP_VERSION + '.</p>' +
-    CHANGELOG.map((v, i) => '<details class="chg"' + (i < 2 ? ' open' : '') + '><summary><b>v' + v[0] + '</b>' + (v[0] === APP_VERSION ? ' <span class="tag ok">aktuell</span>' : '') + '</summary><ul>' + v[1].map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></details>').join('') + '</div>';
+  // Ansicht wie in der Strichliste (WexBase wexChangelogHTML – gleich in allen Wex-Apps)
+  return '<div class="hlp">' + (window.wexChangelogHTML ? wexChangelogHTML(CHANGELOG.map(x => ({ v: x[0], i: x[1] })), APP_VERSION) : '') + '</div>';
 }
 const clSeen = () => LS.get('wexstunden_clseen');
 function renderFoot() {
@@ -4636,7 +4637,7 @@ function whatsNew() {
   if (seen !== APP_VERSION) { LS.set(k, APP_VERSION); if (seen) LS.set('wexstunden_clnew', APP_VERSION); }   // erster Start: nichts als neu markieren
 }
 const clIsNew = () => verVisible() && LS.get('wexstunden_clnew') === APP_VERSION && clSeen() !== APP_VERSION;
-function openChangelog() { LS.set('wexstunden_clseen', APP_VERSION); ovl('🆕 Versionsverlauf', changelogHTML()); renderFoot(); }
+function openChangelog() { LS.set('wexstunden_clseen', APP_VERSION); ovl('🕘 Versionsverlauf', changelogHTML()); renderFoot(); }
 
 /* ---------- Backup wie in der Strichliste (ab 1.23.0, nur Super-Admin) ----------
    Backup speichern: alles aus WexStunden als Datei (Format v4 wie die Strichliste). Backup auf Server sichern: stdServerBackup
