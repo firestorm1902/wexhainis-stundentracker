@@ -109,3 +109,7 @@ input[type=checkbox].swi:active::after{width:28px}
 html.fx-off input[type=checkbox]:is(.wsw,.swi)::after,html.fx-off .wb-i,html.fx-off .wb-tip,html.fx-off .wb-msg{transition:none!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){input[type=checkbox]:is(.wsw,.swi)::after{transition:transform .01s}.wb-i,.wb-tip,.wb-msg{animation:none}}
 input[type=checkbox].swi:checked:active::after{transform:translateX(14px)}
+
+/* Hinweis-Meldung: gelbes „!“ statt Haken */
+.ti.hint .ck.hi{color:#e0a800}[data-theme=dark] .ti.hint .ck.hi,html.dark .ti.hint .ck.hi{color:#f5c400}
+.ti .ck.hi path{stroke-width:2.6}

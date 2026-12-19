@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.1.0';
+window.WEX_BASE_VERSION = '1.2.0';
 /* ---------- Bewegung ---------- */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) { return false; } };
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
@@ -661,6 +661,12 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
   }
   window.wexFail = wexFail;
 
+  /* Hinweis statt Erfolg: Meldungen wie „E-Mail und Passwort eingeben“ bekommen ein „!“ statt eines Hakens.
+     Die App ruft wexHint(text) im toast() auf: liefert das Symbol (SVG) für Hinweise, sonst ''. */
+  const HINT = /eingeben|eintragen|bitte|wähle|auswählen|zuerst|mindestens|höchstens|fehlt|zu (lang|kurz|groß)|ungültig|darf nicht|kann nicht|geht nicht|nicht erlaubt|noch nicht|nicht mehr|braucht internet|internet benötigt|konnte nicht|hat nicht geklappt|nicht überein|stimmt schon|nicht verfügbar|nicht gefunden|unbekannt|liegt (vor|nach|in der vergangenheit)|müssen|muss |schon |überschneidet|zurzeit ausgeschaltet|gerade ausgeschaltet|gerade ausgeblendet|unterstützt das nicht|sieht nicht wie|kein gültiges|denselben|erst ab|gehört schon|z\. ?b\.|\d ?bis \d|^(kein|keine|nichts|niemand|nur|erst|schon|noch keine|nicht(?! stören))\b/i;
+  const FIX = /eingeben|eintragen|bitte|wähle|auswählen|zuerst|mindestens|höchstens|ungültig|zu (lang|kurz)|darf nicht|nicht überein/i;
+  window.wexHint = m => HINT.test(String(m || '')) ? '<svg class="ck hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M12 7v6.5M12 17v.2" pathLength="1"/></svg>' : '';
+
   /* Fehlermeldungen (Toasts) beobachten: role=alert oder typischer Fehlertext */
   let errT = 0, errMsg = '';
   const onErr = (t) => {
@@ -672,7 +678,7 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
     for (const m of ms) for (const n of m.addedNodes) {
       if (n.nodeType !== 1 || !n.classList || !n.classList.contains('ti')) continue;
       const t = (n.textContent || '').trim();
-      if (n.getAttribute('role') === 'alert' || ERR.test(t)) onErr(t);
+      if (n.getAttribute('role') === 'alert' || ERR.test(t) || (n.classList.contains('hint') && FIX.test(t))) onErr(t);
     }
   }).observe(document.body, { childList: true, subtree: true });
 
