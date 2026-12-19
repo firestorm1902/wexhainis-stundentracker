@@ -437,9 +437,9 @@ html:not(.nm) #dBack{display:none}
   <div class="card" id="viewPanel" hidden>
     <div class="acctTop"><h2 style="flex:1;margin:0">👓 Ansicht</h2><button type="button" class="ic" id="viewX" aria-label="Schließen">✕</button></div>
     <small class="mut">Gilt nur für dieses Handy – und gemeinsam mit der Getränke-Strichliste.</small>
-    <label class="chk vmrow"><input type="checkbox" id="vmA11y"><span><b>♿ Barrierefreie Ansicht</b><small class="mut">Größere Schrift und Knöpfe, stärkere Kontraste und Rahmen, deutlich sichtbare Auswahl, keine Animationen und Bewegungen.</small></span></label>
-    <label class="chk vmrow"><input type="checkbox" id="vmSimple"><span><b>🟢 Einfache Ansicht</b><small class="mut">Nur das Wichtigste: Stunden eintragen, Pflichtstunden und deine Liste. Stempeluhr und App-Links sind ausgeblendet.</small></span></label>
-    <label class="chk vmrow"><input type="checkbox" id="vmMenu"><span><b>📱 Neues Menü (unten)</b><small class="mut">Menüleiste unten mit Symbolen. Ausgeschaltet: klassische Leiste oben. Gilt auch für Strichliste und Verwaltung.</small></span></label>
+    <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmA11y"><span><b>♿ Barrierefreie Ansicht</b><small class="mut">Größere Schrift und Knöpfe, stärkere Kontraste und Rahmen, deutlich sichtbare Auswahl, keine Animationen und Bewegungen.</small></span></label>
+    <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmSimple"><span><b>🟢 Einfache Ansicht</b><small class="mut">Nur das Wichtigste: Stunden eintragen, Pflichtstunden und deine Liste. Stempeluhr und App-Links sind ausgeblendet.</small></span></label>
+    <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmMenu"><span><b>📱 Neues Menü (unten)</b><small class="mut">Menüleiste unten mit Symbolen. Ausgeschaltet: klassische Leiste oben. Gilt auch für Strichliste und Verwaltung.</small></span></label>
     <div class="vmrow" style="display:block"><b>Effekte</b><small class="mut" style="display:block;margin:2px 0 8px">Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle drei Apps auf diesem Handy.</small><div class="hseg" id="fxSeg"><button type="button" data-m="normal">Normal</button><button type="button" data-m="dezent">Dezent</button><button type="button" data-m="aus">Aus</button></div></div>
     <div class="vmrow" style="display:block"><b>Einhandmodus</b><small class="mut" style="display:block;margin:2px 0 8px">Das wichtigste Bedienelement und die Bereichsauswahl der Verwaltung sitzen unten an der gewählten Seite. Gilt nur mit dem neuen Menü, für alle drei Apps auf diesem Handy.</small><div class="hseg" id="handSeg"><button type="button" data-h="">Aus</button><button type="button" data-h="right">Rechts</button><button type="button" data-h="left">Links</button></div></div>
     <button type="button" class="btn" id="viewOk">Fertig</button>
@@ -627,10 +627,10 @@ html:not(.nm) #dBack{display:none}
       <details class="card setg" id="weeklyCard" data-k="wk" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg></i><span><b>Wochenübersicht per Push</b><small id="sgWk"></small></span></summary><div class="setb"><div id="weeklyBody"></div></div></details>
       <details class="card setg" id="featCard" data-k="feat" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></i><span><b>App &amp; Funktionen</b><small id="sgFeat"></small></span></summary><div class="setb">
         <h3 class="sgh">Einsätze (Schichtplanung)</h3>
-        <label class="chk"><input type="checkbox" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
+        <label class="chk"><input type="checkbox" class="wsw" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
         <small class="mut" id="featTxt"></small>
         <h3 class="sgh">Versionsverlauf</h3>
-        <label class="chk"><input type="checkbox" id="featVer"><span>Versionsverlauf für Mitglieder anzeigen</span></label>
+        <label class="chk"><input type="checkbox" class="wsw" id="featVer"><span>Versionsverlauf für Mitglieder anzeigen</span></label>
         <small class="mut">Die Versionsnummer unten sehen alle. Ist der Haken aus, lässt sie sich bei Mitgliedern nicht antippen – kein Verlauf, keine Details. Admins, Vorstand und du sehen den Verlauf immer.</small>
         <div id="updCard" hidden>
           <h3 class="sgh">App-Update</h3>
@@ -647,14 +647,14 @@ html:not(.nm) #dBack{display:none}
       <details class="card setg" id="alCard" data-k="al" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></i><span><b>Links zu anderen Apps</b><small id="sgAl"></small></span></summary><div class="setb">
         <div class="ewarn" id="alRo">Bearbeitet wird diese Liste in der Getränke-Strichliste (Admin → Einstellungen). Hier siehst du nur die Vorschau – so bleiben dort gesetzte Angaben wie „Coming soon“ erhalten.</div>
         <small class="mut" hidden>Kacheln mit Bild, die zu anderen Apps des Vereins führen. Dieselbe Liste erscheint auch in der Getränke-Strichliste; ein Link auf die gerade geöffnete App wird dort jeweils ausgeblendet.</small>
-        <label class="chk"><input type="checkbox" id="alLogin"><span>auf der Anmeldeseite zeigen (auch für noch nicht Angemeldete)</span></label>
-        <label class="chk"><input type="checkbox" id="alHome"><span>nach dem Anmelden unten auf der Startseite zeigen</span></label>
+        <label class="chk"><input type="checkbox" class="wsw" id="alLogin"><span>auf der Anmeldeseite zeigen (auch für noch nicht Angemeldete)</span></label>
+        <label class="chk"><input type="checkbox" class="wsw" id="alHome"><span>nach dem Anmelden unten auf der Startseite zeigen</span></label>
         <label for="alTitle">Überschrift</label><input id="alTitle" maxlength="40">
         <div id="alItems"></div>
         <div class="alrow" id="alAdd"></div>
         <div id="alPv"></div>
         <input type="file" id="alFile" accept="image/*" hidden>
-        <button class="btn" id="alSave" disabled>Speichern</button>
+        <button class="btn" id="alSave" disabled data-why="Noch nichts geändert.">Speichern</button>
         <button class="btn sec" id="alReset" hidden>Änderungen verwerfen</button>
       </div></details>
       <details class="card setg" id="bkCard" data-k="bk" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg></i><span><b>Backup</b><small id="sgBk"></small></span></summary><div class="setb">
@@ -725,7 +725,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.63.0';
+const APP_VERSION = '1.64.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -771,7 +771,7 @@ $('themeBtn').addEventListener('click', () => {
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), on = () => applyTheme(); if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on); }
 applyTheme();
 function toast(m) { // Stapel: mehrere Meldungen übereinander, Tippen schließt; Erfolg zeichnet ein Häkchen
-  const t = $('toast'), bad = /fehler|fehlgeschlagen|nicht möglich|abgelehnt|keine berechtigung|nicht geladen/i.test(m); if (bad) restoreRows();
+  const t = $('toast'), bad = /fehler|fehlgeschlagen|nicht möglich|abgelehnt|keine berechtigung|nicht geladen|falsch|stimmt nicht/i.test(m); if (bad) restoreRows();
   const it = document.createElement('div'); it.className = 'ti'; it.setAttribute('role', bad ? 'alert' : 'status');
   if (!bad) it.insertAdjacentHTML('afterbegin', '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M7 12.5l3.2 3.2L17 9" pathLength="1"/></svg>');
   const sp = document.createElement('span'); sp.textContent = m; it.append(sp);
@@ -998,6 +998,7 @@ async function initFirebase() {
   try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
   catch (e) { db = F.getFirestore(app); }
   auth = F.getAuth(app);
+  if (window.wexHook) wexHook(F, db);   // WexBase: Ladekreis/Haken bei Speichern & Co.
   // Links zu anderen Apps: config/applinks ist laut Regeln auch vor der Anmeldung lesbar
   unsub.apps = F.onSnapshot(F.doc(db, 'config', 'applinks'), snap => {
     S.appLinks = snap.exists() ? snap.data() : null; renderAppLinks(); if (S.isSuper && S.view === 'adm' && admTab === 'cfg') renderAlEdit();
@@ -1307,7 +1308,7 @@ function renderMsgs() {
     sel.replaceChildren();
     (S.isSuper ? [] : [['super', superName()]]).concat((S.contacts || []).filter(c => c.uid !== S.user.uid && c.role !== 'super').map(c => [c.uid, c.name + ' (Stunden-Admin)'])).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; sel.append(o); });
     sel.value = [...sel.options].some(o => o.value === cur) ? cur : (sel.options[0] ? sel.options[0].value : '');
-    $('msgSend').disabled = !sel.options.length;
+    $('msgSend').disabled = !sel.options.length; $('msgSend').dataset.why = 'Es gibt noch niemanden, dem du schreiben kannst.';
   }
   const L = S.myMsgs.map(m => Object.assign({ toName: superName() }, m)).concat(S.myStdMsgs).sort((a, b) => b.t - a.t), nr = unreadReplies();
   // großer Knopf unten auf jeder Seite (wie in der Strichliste)
@@ -2642,7 +2643,7 @@ function renderAlEdit() {
     fl.append(alFieldInput('Link (https://…)', x.url, 300, (v, inp) => { x.url = v; inp.style.borderColor = v && !alOkUrl(v) ? 'var(--pen)' : ''; }, { inputMode: 'url', autocapitalize: 'off', spellcheck: false }));
     if (alIsSelf(x.url)) fl.append(el('div', 'alself', 'Das ist diese App – hier wird der Link ausgeblendet, in der Strichliste aber angezeigt.'));
     const r = el('div', 'alrow');
-    const mk = (t, fn, dis, cls) => { const b = el('button', 'btn sec' + (cls ? ' ' + cls : ''), t); b.disabled = !!dis; b.onclick = fn; r.append(b); };
+    const mk = (t, fn, dis, cls) => { const b = el('button', 'btn sec' + (cls ? ' ' + cls : ''), t); b.disabled = !!dis; if (t === '↑') b.dataset.why = 'Steht schon ganz oben.'; if (t === '↓') b.dataset.why = 'Steht schon ganz unten.'; b.onclick = fn; r.append(b); };
     mk('↑', () => { [L[i - 1], L[i]] = [L[i], L[i - 1]]; alChanged(); renderAlEdit(); }, i === 0);
     mk('↓', () => { [L[i + 1], L[i]] = [L[i], L[i + 1]]; alChanged(); renderAlEdit(); }, i === L.length - 1);
     mk('Entfernen', async () => { if (await ask('„' + (x.name || 'App') + '“ entfernen?', ['Entfernen', 'Abbrechen']) === 0) { L.splice(i, 1); alChanged(); renderAlEdit(); } }, false, 'dng');
@@ -3503,7 +3504,7 @@ function einsOpenTools(e) {
     l.append(c, el('span', null, u.name + nrSfx(u) + (o > 0 ? ' · fehlen ' + nf(o) + ' h' : ''))); box.append(l);
   });
   const sel = rec.filter(u => !st.off[u.id]);
-  const go = el('button', 'btn', '🔔 ' + sel.length + (sel.length === 1 ? ' Mitglied' : ' Mitglieder') + ' erinnern'); go.disabled = !sel.length || !String(st.text || '').trim();
+  const go = el('button', 'btn', '🔔 ' + sel.length + (sel.length === 1 ? ' Mitglied' : ' Mitglieder') + ' erinnern'); go.disabled = !sel.length || !String(st.text || '').trim(); go.dataset.why = !sel.length ? 'Wähle zuerst mindestens ein Mitglied aus.' : 'Schreib zuerst einen Text.';
   go.onclick = async () => {
     if (await ask(sel.length + ' Mitglieder in der App erinnern?', ['Senden', 'Abbrechen']) !== 0) return;
     const b = F.writeBatch(db), now = Date.now(), txt = String(st.text).trim().slice(0, 1000);
@@ -3559,7 +3560,7 @@ function einsAbr(e) {
     return [el('span', ok >= all ? 'okTxt' : 'mut', ok >= all ? '✓ abgerechnet' : ok + ' von ' + all + ' gutgeschrieben')];
   });
   const add = el('button', 'btn sec', '+ Weitere Person, die geholfen hat'); add.onclick = () => { eSub = 'plan'; toast('Im Plan hinzufügen, dann hier abrechnen.'); renderEins(); };
-  const go = el('button', 'btn', todo ? '✓ ' + todo + ' Gutschriften erstellen' : 'Nichts mehr gutzuschreiben'); go.disabled = !todo;
+  const go = el('button', 'btn', todo ? '✓ ' + todo + ' Gutschriften erstellen' : 'Nichts mehr gutzuschreiben'); go.disabled = !todo; go.dataset.why = 'Alle Stunden sind schon gutgeschrieben.';
   go.onclick = async () => {
     const list = [];
     (e.shifts || []).forEach(s => (e.plan[s.id] || []).forEach(uid => { const k = s.id + '|' + uid, d = A[k]; if (att[k] == null && d && d.on && !ownBlock(uid)) list.push({ s, uid, k, h: d.h }); }));
@@ -3726,7 +3727,7 @@ function einsForm() {
     const tf = el('input'); tf.type = 'time'; tf.value = s.from || ''; tf.oninput = () => { s.from = tf.value; };
     const tt = el('input'); tt.type = 'time'; tt.value = s.to || ''; tt.oninput = () => { s.to = tt.value; };
     const nn = el('input'); nn.inputMode = 'numeric'; nn.value = s.need; nn.setAttribute('aria-label', 'Personen'); nn.oninput = () => { s.need = Math.max(0, Math.min(50, parseInt(nn.value, 10) || 0)); };
-    const x = el('button', 'ic', '🗑'); x.setAttribute('aria-label', 'Schicht entfernen'); x.disabled = list.length < 2; x.onclick = () => { list.splice(list.indexOf(s), 1); renderEins(); };
+    const x = el('button', 'ic', '🗑'); x.setAttribute('aria-label', 'Schicht entfernen'); x.disabled = list.length < 2; x.dataset.why = 'Mindestens eine Schicht muss bleiben.'; x.onclick = () => { list.splice(list.indexOf(s), 1); renderEins(); };
     const top = el('div', 'eshrow'); top.append(tf, el('span', null, '–'), tt, el('span', 'mut', '👤'), nn, x);
     const no = el('input'); no.maxLength = 80; no.placeholder = 'Hinweis, z. B. inkl. Aufbau'; no.value = s.note || ''; no.oninput = () => { s.note = no.value; };
     r.append(top, no); return r;
@@ -4454,7 +4455,7 @@ function renderWeekly() {
   if (weekly === null) { weekly = {}; F.getDoc(F.doc(db, 'config', 'stdweekly')).then(s => { weekly = s.exists() ? s.data() : {}; renderWeekly(); }).catch(() => {}); }
   const days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], d = weekly.day == null ? 0 : +weekly.day;
   $('weeklyBody').innerHTML = '<small class="mut">Einmal pro Woche um 18 Uhr eine Push-Nachricht an dich: neue Stunden der letzten 7 Tage, wartende Genehmigungen, offene Nachrichten und Einsätze der nächsten 14 Tage mit freien Plätzen. Dafür muss Push auf deinem Handy aktiviert sein.</small>' +
-    '<label class="chk"><input type="checkbox" id="wkOn"' + (weekly.on === true ? ' checked' : '') + '><span>Wochenübersicht senden</span></label>' +
+    '<label class="chk"><input type="checkbox" class="wsw" id="wkOn"' + (weekly.on === true ? ' checked' : '') + '><span>Wochenübersicht senden</span></label>' +
     '<label for="wkDay">Wochentag</label><select id="wkDay">' + days.map((n, i) => '<option value="' + i + '"' + (i === d ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>';
   const save = () => { weekly = { on: $('wkOn').checked, day: +$('wkDay').value, t: Date.now() }; fire(F.setDoc(F.doc(db, 'config', 'stdweekly'), weekly), 'Wochenübersicht'); logAct('einstellung', 'Wochenübersicht ' + (weekly.on ? 'an (' + days[weekly.day] + ')' : 'aus')); toast(weekly.on ? 'Wochenübersicht jeden ' + days[weekly.day] + ' um 18 Uhr.' : 'Wochenübersicht aus.'); };
   $('wkOn').onchange = () => { save(); setgStatus(); }; $('wkDay').onchange = () => { save(); setgStatus(); };
@@ -4463,6 +4464,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.64.0', ['Knöpfe: Speichern & Co. zeigen einen Ladekreis und dann einen Haken, bei Fehlern wackelt der Knopf und betroffene Felder werden rot, Kopieren zeigt „Kopiert“, gesperrte Knöpfe sagen beim Antippen, warum, und Einstellungen sind federnde Schalter.']],
   ['1.63.0', ['Technik: Auch Hilfsfunktionen (Wespen, Haken, Mülleimer, Effekte, Wischgesten) und das zugehörige Design kommen jetzt aus der gemeinsamen Datei aller Wexhainer-Apps.']],
   ['1.62.0', ['Technik: Animationen, Gesten, Icons und Login-Intro kommen jetzt aus einer gemeinsamen Datei für alle Wexhainer-Apps.']],
   ['1.61.0', ['Folge-Wespe jetzt auch am Handy: Wer wild hin und her wischt, bekommt Besuch – sie folgt dem Finger.']],

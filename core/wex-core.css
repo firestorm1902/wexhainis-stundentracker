@@ -69,3 +69,43 @@ svg.wi.solo{margin-right:0;width:1.25em;height:1.25em}
 #vtBar{position:fixed;left:0;right:0;top:0;height:3px;z-index:200;pointer-events:none;background:var(--wy,#f5c400);transform-origin:0 50%;transform:scaleX(0);opacity:0}
 #vtBar.go{opacity:1;transform:scaleX(.7);transition:transform 260ms cubic-bezier(.22,1,.36,1),opacity 80ms}
 #vtBar.done{opacity:0;transform:scaleX(1);transition:transform 160ms ease-out,opacity 220ms 120ms}
+/* ---------- Button-Muster (Prompt 6) ---------- */
+/* 1 · Ladekreis, dann Haken / 7 · Kopiert: Text bleibt (Breite bleibt), wird nur unsichtbar */
+button.wb-on{color:transparent!important;text-shadow:none!important}
+button.wb-on>*:not(.wb-i){visibility:hidden}
+.wb-i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;font-weight:700;white-space:nowrap}
+.wb-i.spin::before{content:"";width:1.1em;height:1.1em;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;animation:spinr .7s linear infinite}
+.wb-i svg{flex:none}
+.wb-i .wb-ckp{stroke-dasharray:1;stroke-dashoffset:1;animation:ckd .32s .05s ease-out forwards}
+.wb-i.ok,.wb-i.cp{animation:wbIn .22s cubic-bezier(.34,1.56,.64,1)}
+@keyframes wbIn{from{transform:scale(.6);opacity:0}}
+button.wb-busy{cursor:progress}
+/* 4 · Wackeln bei Fehler */
+button.wb-err{box-shadow:0 0 0 2px oklch(.58 .2 27)!important}
+.wb-bad{border-color:oklch(.58 .2 27)!important;box-shadow:0 0 0 2px oklch(.58 .2 27 / .35)!important}
+.wb-msg{margin:8px 0 0;padding:8px 10px;border-radius:10px;font-size:.88rem;font-weight:600;color:oklch(.5 .19 27);background:oklch(.58 .2 27 / .1);animation:wbMsg .25s ease-out}
+:root[data-theme=dark] .wb-msg{color:oklch(.78 .13 27);background:oklch(.58 .2 27 / .18)}
+@keyframes wbMsg{from{opacity:0;transform:translateY(-4px)}}
+/* 8 · Grauer Knopf sagt, warum */
+button:disabled{cursor:help}
+.wb-tip{position:fixed;z-index:100002;padding:8px 12px;border-radius:10px;background:#141414;color:#fff;font-size:.86rem;font-weight:600;line-height:1.35;box-shadow:0 6px 20px rgb(0 0 0 / .25);pointer-events:none;animation:wbTip .2s cubic-bezier(.34,1.56,.64,1);transition:opacity .25s}
+.wb-tip::after{content:"";position:absolute;left:var(--ax,50%);bottom:-5px;width:10px;height:10px;margin-left:-5px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.wb-tip.dn::after{bottom:auto;top:-5px}
+.wb-tip.out{opacity:0}
+:root[data-theme=dark] .wb-tip{background:#f1ede2;color:#141414}
+@keyframes wbTip{from{opacity:0;transform:translateY(4px) scale(.96)}}
+/* 10 · Federnder Schalter (input.wsw; .swi der Strichliste federt mit) */
+input[type=checkbox].wsw{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;min-width:46px;border-radius:14px;margin:0 8px 0 0;padding:0;border:0;background:rgb(0 0 0 / .18);position:relative;cursor:pointer;vertical-align:middle;transition:background .2s;accent-color:auto}
+:root[data-theme=dark] input[type=checkbox].wsw{background:rgb(255 255 255 / .22)}
+input[type=checkbox].wsw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);transition:transform .45s cubic-bezier(.34,1.56,.64,1),width .18s ease-out}
+input[type=checkbox].wsw:checked{background:var(--wy,#f5c000)}
+input[type=checkbox].wsw:checked::after{transform:translateX(18px);background:#141414}
+input[type=checkbox].wsw:active::after{width:28px}
+input[type=checkbox].wsw:checked:active::after{transform:translateX(12px)}
+input[type=checkbox].wsw:focus-visible{outline:2px solid var(--ink,#141414);outline-offset:2px}
+input[type=checkbox].wsw:disabled{opacity:.45;cursor:not-allowed}
+input[type=checkbox].swi::after{transition:transform .45s cubic-bezier(.34,1.56,.64,1),width .18s ease-out}
+input[type=checkbox].swi:active::after{width:28px}
+html.fx-off input[type=checkbox]:is(.wsw,.swi)::after,html.fx-off .wb-i,html.fx-off .wb-tip,html.fx-off .wb-msg{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){input[type=checkbox]:is(.wsw,.swi)::after{transition:transform .01s}.wb-i,.wb-tip,.wb-msg{animation:none}}
+input[type=checkbox].swi:checked:active::after{transform:translateX(14px)}

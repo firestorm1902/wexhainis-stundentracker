@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.0.0';
+window.WEX_BASE_VERSION = '1.1.0';
 /* ---------- Bewegung ---------- */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) { return false; } };
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
@@ -590,3 +590,192 @@ function planeFly(b) {
   } catch (e) {}
 }
 const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } catch (e) { return ''; } };
+
+/* ---------- Button-Muster (Prompt-Sammlung, Prompt 6) ----------
+   1 Ladekreis, dann Haken: Speichern/Senden & Co. zeigen einen Ladekreis, bis Firestore die Änderung bestätigt hat
+     Nur wenn der Tipp wirklich etwas schreibt: Die App ruft nach dem Start wexHook(F, db) auf; das zählt Schreibvorgänge
+     (setDoc, updateDoc, addDoc, deleteDoc, Batch, Transaktion) und wartet mit waitForPendingWrites. Doppeltes Tippen ist
+     gesperrt, danach kurz ein Haken. Öffnet der Knopf erst eine Rückfrage oder zeichnet die App ihn neu, passiert nichts.
+     Abschalten je Knopf: data-nobusy.
+   4 Wackeln bei Fehler: Kommt kurz nach einem Tipp eine Fehlermeldung, wackelt der Knopf, betroffene Felder werden rot,
+     Fehler-Vibration, in Formularen steht die Meldung zusätzlich unter dem Knopf. Direkt aufrufbar: wexFail(el, msg).
+   7 „Kopiert“: Nach dem Kopieren in die Zwischenablage zeigt der Knopf kurz „✓ Kopiert“.
+   8 Grauer Knopf sagt, warum: Antippen eines gesperrten Knopfs zeigt den Grund (data-why, sonst title, sonst
+     leere Pflichtfelder darüber, sonst „läuft gerade“).
+   10 Federnder Schalter: input.wsw (und .swi der Strichliste) federn nach und vibrieren kurz. */
+(function () {
+  const R = document.documentElement;
+  const SAVE = /^(?:[✓💾📨📤➕+]\s*)?(Speichern|Sichern|Senden|Absenden|Abschicken|Eintragen|Anlegen|Erstellen|Hinzufügen|Übernehmen|Ändern|Aktualisieren|Registrieren|Einreichen|Beantragen|Bestellen|Mit dem Bus|Ich fahre selber|Fahre selber|Doch selber fahren|Doch mit dem Bus|Busplatz in der Tauschbörse freigeben|Freigabe zurückziehen)\b/i;
+  const NOBUSY = 'nav,.tabs,#nav,#navb,#sbar,[role=tablist],summary,.hold,[data-nobusy],.seg,.hseg,#ohFab';
+  const OVL = '#modal, #dlg, #sheet, #ovl, #fbOv, .modal, .fbov, [role=dialog], #egg';
+  const ERR = /fehler|fehlgeschlagen|nicht möglich|abgelehnt|keine berechtigung|falsch|stimmt nicht|ungültig|zu viele versuche|nicht gespeichert|nicht gesendet/i;
+  const vis = e => !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden';
+  const overlayOpen = b => [...document.querySelectorAll(OVL)].some(o => vis(o) && !o.contains(b));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const NS = 'http://www.w3.org/2000/svg';
+  const CK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="wb-ckp" d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/></svg>';
+  let last = { b: null, t: 0 };   // zuletzt angetippter Knopf (für Fehler und „Kopiert“)
+
+  /* Hilfsschicht im Knopf: Text wird unsichtbar (Breite bleibt), darüber Ladekreis, Haken oder Text */
+  function cover(b, cls, html) {
+    let i = b.querySelector(':scope > .wb-i');
+    if (!i) {
+      if (getComputedStyle(b).position === 'static') { b.style.position = 'relative'; b.dataset.wbPos = '1'; }
+      i = document.createElement('span'); i.setAttribute('aria-hidden', 'true'); b.appendChild(i);
+      i.style.color = getComputedStyle(b).color;
+    }
+    i.className = 'wb-i ' + cls; i.innerHTML = html || '';
+    b.classList.add('wb-on'); return i;
+  }
+  function uncover(b) {
+    const i = b.querySelector(':scope > .wb-i'); if (i) i.remove();
+    b.classList.remove('wb-on', 'wb-busy'); b.removeAttribute('aria-busy');
+    if (b.dataset.wbPos) { b.style.position = ''; delete b.dataset.wbPos; }
+  }
+
+  /* 4 · Wackeln bei Fehler */
+  function wexFail(el, msg, o) {
+    try {
+      if (!el || !el.isConnected) return;
+      hap([30, 60, 30]);
+      const box = el.closest('form, .card, .modal-in, .dlg-in, .dlg, .sheet-in, section, .box') || el.parentElement;
+      if (!RM()) el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' }], { duration: 420, easing: 'ease-out' });
+      el.classList.add('wb-err'); setTimeout(() => el.classList.remove('wb-err'), 1400);
+      /* betroffene Felder rot: bei Passwort-/E-Mail-Fehlern diese Felder, sonst leere Pflichtfelder */
+      if (box) {
+        let f = [];
+        if (/passwort/i.test(msg || '')) f = [...box.querySelectorAll('input[type=password]')];
+        if (/e-mail|mail/i.test(msg || '')) f = f.concat([...box.querySelectorAll('input[type=email]')]);
+        if (!f.length) f = [...box.querySelectorAll('input[required], select[required], textarea[required]')].filter(x => !x.value);
+        f.filter(vis).forEach(x => { x.classList.add('wb-bad'); x.setAttribute('aria-invalid', 'true'); x.addEventListener('input', () => { x.classList.remove('wb-bad'); x.removeAttribute('aria-invalid'); }, { once: true }); });
+        /* Meldung unter dem Knopf, aber nur in Formularen mit Eingabefeldern */
+        if (msg && !(o && o.noMsg) && box.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea')) {
+          box.querySelectorAll('.wb-msg').forEach(x => x.remove());
+          const m = document.createElement('div'); m.className = 'wb-msg'; m.setAttribute('role', 'alert'); m.textContent = String(msg).replace(/^[⚠️✗×\s]+/, '');
+          (el.closest('.btns, .row, .bar, .brow, .actions, .sh-btns') || el).insertAdjacentElement('afterend', m);
+          const bye = () => { m.remove(); box.removeEventListener('input', bye); };
+          box.addEventListener('input', bye); setTimeout(bye, 7000);
+        }
+      }
+    } catch (e) {}
+  }
+  window.wexFail = wexFail;
+
+  /* Fehlermeldungen (Toasts) beobachten: role=alert oder typischer Fehlertext */
+  let errT = 0, errMsg = '';
+  const onErr = (t) => {
+    errT = Date.now(); errMsg = t;
+    const b = last.b;
+    if (b && Date.now() - last.t < 4500 && !b.classList.contains('wb-busy')) wexFail(b, t);
+  };
+  new MutationObserver(ms => {
+    for (const m of ms) for (const n of m.addedNodes) {
+      if (n.nodeType !== 1 || !n.classList || !n.classList.contains('ti')) continue;
+      const t = (n.textContent || '').trim();
+      if (n.getAttribute('role') === 'alert' || ERR.test(t)) onErr(t);
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+
+  /* 1 · Ladekreis, dann Haken */
+  let W = 0, pendingFn = null;
+  window.wexHook = (F, db) => {
+    try {
+      if (!F || F.__wex) return; F.__wex = true;
+      ['setDoc', 'updateDoc', 'addDoc', 'deleteDoc', 'runTransaction'].forEach(k => { const f = F[k]; if (typeof f === 'function') F[k] = function () { W++; return f.apply(this, arguments); }; });
+      const wb = F.writeBatch; if (typeof wb === 'function') F.writeBatch = function () { const x = wb.apply(this, arguments), c = x.commit; x.commit = function () { W++; return c.apply(x, arguments); }; return x; };
+      if (typeof F.waitForPendingWrites === 'function') pendingFn = () => F.waitForPendingWrites(db);
+    } catch (e) {}
+  };
+  async function busy(b, t0, w0) {
+    for (const d of [60, 160, 300]) { await sleep(d); if (W > w0) break; }
+    if (W <= w0) return;                      // nichts geschrieben (z. B. nur ein Formular geöffnet)
+    if (!b.isConnected || b.disabled || b.dataset.busy || b.classList.contains('spin') || b.getAttribute('aria-busy') || b.classList.contains('wb-on')) return;
+    if (overlayOpen(b)) return;               // Rückfrage offen: deren OK-Knopf übernimmt
+    const w = pendingFn; if (typeof w !== 'function') return;
+    const wasDis = b.disabled;
+    b.classList.add('wb-busy'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+    cover(b, 'spin', '');
+    let ok = true;
+    try { await Promise.all([Promise.race([Promise.resolve().then(w), sleep(2500)]), sleep(450)]); } catch (e) { ok = false; }
+    if (errT > t0) ok = false;
+    if (!b.isConnected) return;              // App hat neu gezeichnet: sie zeigt selbst, was passiert ist
+    b.disabled = wasDis;
+    if (!ok) { uncover(b); wexFail(b, errMsg); return; }
+    if (RM()) { uncover(b); return; }
+    cover(b, 'ok', CK); hap(15);
+    setTimeout(() => { if (b.isConnected) uncover(b); }, 950);
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button'); if (!b) return;
+    last = { b, t: Date.now() }; b._wbT = last.t;
+    if (b.disabled || b.closest(NOBUSY)) return;
+    const t = (b.textContent || '').trim();
+    if (t.length > 44 || !SAVE.test(t)) return;
+    busy(b, Date.now(), W);
+  }, true);
+
+  /* 7 · „Kopiert“ */
+  try {
+    const cb = navigator.clipboard;
+    if (cb && cb.writeText && !cb.__wex) {
+      const orig = cb.writeText.bind(cb);
+      cb.writeText = function (txt) {
+        const b = last.b, t = last.t;
+        return orig(txt).then(r => {
+          if (b && b.isConnected && Date.now() - t < 2500 && !b.classList.contains('wb-on') && !/kopiert/i.test(b.textContent || '')) {
+            const narrow = b.offsetWidth < 92;
+            cover(b, 'cp', narrow ? CK : CK + '<span>Kopiert</span>'); hap(12);
+            setTimeout(() => { if (b.isConnected) uncover(b); }, 1500);
+          }
+          return r;
+        });
+      };
+      cb.__wex = true;
+    }
+  } catch (e) {}
+
+  /* 8 · Grauer Knopf sagt, warum */
+  function why(b) {
+    if (b.dataset.why) return b.dataset.why;
+    if (b.classList.contains('wb-busy') || b.dataset.busy || (b._wbT && Date.now() - b._wbT < 60000)) return 'Moment – das läuft gerade noch.';
+    const tl = b.getAttribute('title'); if (tl && tl.trim() && tl.trim() !== (b.textContent || '').trim()) return tl.trim();
+    const box = b.closest('form, .card, .modal-in, .dlg-in, .dlg, section');
+    if (box) {
+      const f = [...box.querySelectorAll('input[required], select[required], textarea[required]')].filter(x => vis(x) && !x.value);
+      if (f.length) {
+        const lab = x => { const l = x.labels && x.labels[0]; return ((l && l.textContent) || x.getAttribute('aria-label') || x.placeholder || '').trim().replace(/\s*\*$/, ''); };
+        f.forEach(x => { x.classList.add('wb-bad'); x.addEventListener('input', () => x.classList.remove('wb-bad'), { once: true }); });
+        const n = f.map(lab).filter(Boolean);
+        return n.length ? 'Bitte zuerst ausfüllen: ' + n.slice(0, 3).join(', ') : 'Bitte zuerst die Felder darüber ausfüllen.';
+      }
+    }
+    return /…|\.\.\.$/.test((b.textContent || '').trim()) ? 'Moment – das läuft gerade noch.' : 'Gerade nicht möglich.';
+  }
+  let tip = null, tipT = 0, pd = null;
+  function showTip(b) {
+    const txt = why(b); if (!txt) return;
+    if (tip) tip.remove(); clearTimeout(tipT);
+    tip = document.createElement('div'); tip.className = 'wb-tip'; tip.setAttribute('role', 'status'); tip.textContent = txt;
+    document.body.appendChild(tip);
+    const r = b.getBoundingClientRect(), w = Math.min(280, innerWidth - 20); tip.style.maxWidth = w + 'px';
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let x = Math.max(10, Math.min(innerWidth - tw - 10, r.left + r.width / 2 - tw / 2)), y = r.top - th - 10;
+    if (y < 8) { y = r.bottom + 10; tip.classList.add('dn'); }
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    tip.style.setProperty('--ax', Math.max(12, Math.min(tw - 12, r.left + r.width / 2 - x)) + 'px');
+    hap(8);
+    if (!RM()) { b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' }], { duration: 260 }); }
+    const t = tip; tipT = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 250); }, 2600);
+  }
+  const disBtn = e => { const b = e.target && e.target.closest && e.target.closest('button'); return b && b.disabled && !b.closest('[aria-hidden=true]') ? b : null; };
+  document.addEventListener('pointerdown', e => { const b = disBtn(e); pd = b ? { b, x: e.clientX, y: e.clientY, t: Date.now() } : null; }, true);
+  document.addEventListener('pointerup', e => {
+    if (!pd) return; const b = disBtn(e), p = pd; pd = null;
+    if (b !== p.b || Math.abs(e.clientX - p.x) > 12 || Math.abs(e.clientY - p.y) > 12 || Date.now() - p.t > 800) return;
+    showTip(b);
+  }, true);
+  addEventListener('scroll', () => { if (tip) { tip.remove(); tip = null; } }, { passive: true, capture: true });
+
+  /* 10 · Federnder Schalter: kurze Vibration beim Umschalten */
+  document.addEventListener('change', e => { const x = e.target; if (x && x.matches && x.matches('input.wsw, input.swi')) hap(10); }, true);
+})();
