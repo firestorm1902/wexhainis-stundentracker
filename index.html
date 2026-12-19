@@ -693,7 +693,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.43.1';
+const APP_VERSION = '1.43.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -878,7 +878,7 @@ function softReload() {
   addEventListener('touchstart', e => {
     act = false; pull = 0;
     if (e.touches.length !== 1 || window.scrollY > 2) return;
-    let n = e.target; if (n.closest && n.closest('input,textarea,select,dialog,.modal,#dlg,#modal,.fbov,[role=dialog],video,canvas,#map,#rlov')) return;
+    let n = e.target; if (n.closest && n.closest('input,textarea,select,dialog,.modal,#dlg,#modal,.fbov,[role=dialog],video,canvas,#map,#rlov,#ohFab,#ohTrash,.fab')) return;
     while (n && n !== document.body) { if (n.scrollTop > 0) return; n = n.parentElement; }
     sy = e.touches[0].clientY; act = true;
   }, { passive: true });
@@ -4600,6 +4600,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.43.2', ['Einhandmodus: Den Hand-Knopf verschieben oder in den Mülleimer ziehen lädt die Seite nicht mehr neu.']],
   ['1.43.1', ['Nachricht senden: Der Titel zerbricht jetzt genau dann, wenn die Wespe ihn erreicht.']],
   ['1.43.0', ['Nachricht senden: Die Wespe fliegt langsamer, kreist erst und fliegt dann durch den Titel, der dabei zerbricht.']],
   ['1.42.0', ['Knöpfe geben jetzt eine kurze Rückmeldung (Impuls am Knopf, bei Aktionen wie „Wieder öffnen“ zusätzlich eine Meldung unten).']],
