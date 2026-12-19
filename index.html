@@ -493,7 +493,7 @@ html.vt-out :is(main){opacity:0;transition:opacity 110ms ease-in}
   <div class="card acct" id="acctMini" hidden><div class="acctTop"><div><b id="miniName"></b><small class="mut" id="miniRole"></small></div><button type="button" class="ic" id="miniX" aria-label="Schließen">✕</button></div><button type="button" class="btn sec" id="miniOut" style="margin-top:10px;color:var(--pen)">Abmelden</button><small class="mut" style="display:block;margin-top:8px">Profilbild, Passwort, Ansicht und mehr: Reiter „Konto“.</small></div>
   <div class="card acct" id="acct" hidden>
     <div class="acctTop"><button type="button" class="avbtn" id="avBtn" aria-label="Profilbild ändern"><span id="acctAv"></span><i>Bild</i></button><div><b id="acctName"></b><small class="mut" id="acctRole"></small><small class="mut" id="acctMail"></small></div><button type="button" class="ic" id="acctX" aria-label="Schließen">✕</button></div>
-    <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z'/></svg>Foto aufnehmen</button><button type="button" class="btn sec" id="avPick"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 16l5-5 4 4 3-3 6 6M9 9h.01'/></svg>Bild wählen</button><button type="button" class="btn sec" id="avEdit" hidden><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'/></svg>Bild bearbeiten</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='9'/><path d='M12 3v18M12 3a9 9 0 010 18'/></svg>Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec" id="dsBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg>Datenschutz</button><button type="button" class="btn sec dng" id="acctOut">Abmelden</button></div>
+    <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z'/></svg>Foto aufnehmen</button><button type="button" class="btn sec" id="avPick"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 16l5-5 4 4 3-3 6 6M9 9h.01'/></svg>Bild wählen</button><button type="button" class="btn sec" id="avEdit" hidden><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'/></svg>Bild bearbeiten</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='9'/><path d='M12 3v18M12 3a9 9 0 010 18'/></svg>Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec" id="dsBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg>Datenschutz</button><button type="button" class="btn sec" id="acctOut">Abmelden</button></div>
     <small class="mut">Profilbild und Passwort gelten auch in der Getränke-Strichliste.</small>
     <div class="pushbox" id="pushChk" hidden></div>
     <input id="avIn" type="file" accept="image/*" hidden><input id="avCam" type="file" accept="image/*" capture="user" hidden>
@@ -767,7 +767,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.56.3';
+const APP_VERSION = '1.57.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1801,7 +1801,11 @@ function renderList() {
   $('sum').textContent = (canAll() && !m ? 'Alle Mitglieder: ' : 'Summe: ') + nf(tot) + ' Std. genehmigt' + (wait ? ' (+' + nf(wait) + ' wartend)' : '') + ' · ' + rows.length + (rows.length === 1 ? ' Eintrag' : ' Einträge');
   const box = $('list'); box.replaceChildren();
   if (canAll() && !S.rowsAll) { const b = el('button', 'btn sec', 'Einträge vor ' + rowsCutoff().slice(0, 4) + ' laden'); b.onclick = () => ensureAllRows().catch(() => toast('Ältere Einträge konnten nicht geladen werden.')); box.append(b); }
-  if (!rows.length) { box.append(el('p', 'mut', 'Noch keine Einträge.')); return; }
+  if (!rows.length) {
+    if (S.rows.length) { box.append(el('p', 'mut', 'Keine Einträge für diese Auswahl.')); return; }
+    box.append(el('p', 'mut', 'Noch keine Einträge. Trag deine Arbeitsstunden unter „Eintragen“ ein, sie erscheinen dann hier.'));
+    const go = el('button', 'btn', 'Stunden eintragen'); go.onclick = () => setView('new'); box.append(go); return;
+  }
   const sums = {}; rows.forEach(e => { const k = e.datum.slice(0, 7); sums[k] = (sums[k] || 0) + (isOk(e) ? e.stunden : 0); });
   let cur = '';
   rows.forEach(e => {
@@ -1852,7 +1856,7 @@ function renderMsgs() {
   fb.append(el('small', null, 'Frage, Fehler oder Idee? Schreib uns.'));
   $('fbMineBtn').hidden = !L.length; $('fbMineBtn').textContent = 'Meine Nachrichten (' + L.length + ')';
   const box = $('msgMine'); box.replaceChildren();
-  if (!L.length) { box.append(el('p', 'mut', 'Noch keine Nachrichten.')); return; }
+  if (!L.length) { box.append(el('p', 'mut', 'Noch keine Nachrichten. Wenn du eine Frage, einen Fehler oder eine Idee schickst, siehst du hier auch die Antwort.')); return; }
   const seen = msgSeen();
   L.slice(0, 20).forEach(m => {
     const c = el('div', 'msgi' + (m.replyAt && m.replyAt > seen ? ' new' : ''));
@@ -5026,6 +5030,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.57.0', ['Aktiven Reiter nochmal antippen scrollt weich nach oben. „Abmelden“ ist nicht mehr rot. Leere Liste und leere Nachrichten erklären jetzt, wie es weitergeht, mit Knopf „Stunden eintragen“.']],
   ['1.56.3', ['Zufällige Wespen warten, solange ein Easter-Egg-Popup oder ein anderes Fenster offen ist. Eine Rand-Wespe, die schon da sitzt, fliegt weg, sobald ein Fenster aufgeht.']],
   ['1.56.2', ['Nachricht senden: Die Papierflieger-Wespe fliegt wieder ab und zu zum Hell/Dunkel-Knopf und schaltet um, auch wenn die Tastatur die Seite verschoben hat.']],
   ['1.56.1', ['Nachricht senden: Die Wespe auf dem Papierflieger fliegt wieder in den Schriftzug, auch wenn die Tastatur die Seite beim Absenden verschoben hat.']],
@@ -5772,7 +5777,10 @@ if ('serviceWorker' in navigator) {
   document.addEventListener('click', e => {
     if (pass) return;
     const b = e.target.closest && e.target.closest(BTN); if (!b || b.disabled) return;
-    if (mode() === 'off' || b.classList.contains('on') || b.getAttribute('aria-current') === 'page') return;
+    const again = b.classList.contains('on') || b.getAttribute('aria-current') === 'page';
+    /* Aktiven Reiter nochmal antippen: erst weich nach oben scrollen; ist man schon oben, macht der Reiter wie bisher weiter (z. B. zurück zur Startseite des Bereichs) */
+    if (again) { if (window.scrollY > 4) { e.stopImmediatePropagation(); e.preventDefault(); try { window.scrollTo({ top: 0, behavior: mode() === 'full' ? 'smooth' : 'auto' }); } catch (x) { window.scrollTo(0, 0); } } return; }
+    if (mode() === 'off') return;
     e.stopImmediatePropagation(); e.preventDefault();
     clearTimeout(timer);
     /* Markierung sofort umsetzen, damit der Finger sofort eine Antwort sieht */
