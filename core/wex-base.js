@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.4.0';
+window.WEX_BASE_VERSION = '1.5.0';
 /* ---------- Bewegung ---------- */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) { return false; } };
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
@@ -49,7 +49,11 @@ function softReload() {
 }
 (function () {
   let f = false; try { f = sessionStorage.getItem('wex_rl') === '1'; sessionStorage.removeItem('wex_rl'); } catch (e) {}
-  if (!f || RM() || !document.body) return;
+  if (!f) return;
+  // nach jedem Neuladen (Update, Herunterziehen, „Update erzwingen“) in allen Apps: „Neu geladen“ mit grünem Haken
+  const say = () => setTimeout(() => { try { if (typeof window.toast === 'function') window.toast('Neu geladen'); } catch (e) {} }, 650);
+  if (document.readyState === 'complete') say(); else addEventListener('load', say);
+  if (RM() || !document.body) return;
   const o = rlOverlay(true), done = () => setTimeout(() => { o.style.opacity = '0'; setTimeout(() => o.remove(), 350); }, 250);
   if (document.readyState === 'complete') done(); else addEventListener('load', done);
   setTimeout(() => { if (o.isConnected) { o.style.opacity = '0'; setTimeout(() => o.remove(), 350); } }, 5000);
