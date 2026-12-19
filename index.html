@@ -753,7 +753,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.49.0';
+const APP_VERSION = '1.49.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -897,6 +897,7 @@ function checkPop(b) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.closest('.tabs, nav, #nav, #navb, #sbar, [role=tablist], summary') || b.hasAttribute('aria-expanded') || b.dataset.t) return; /* Reiter und Menüs sind keine Aktionen */
   const t = (b.textContent || '').trim();
   if (/^(✓\s*)?(Erledigt|Genehmigen|Annehmen|Freischalten|Freigeben|Gelesen|Bestätigen)/.test(t) || t === '✓' || /^Stundentracker freigeben/.test(t)) checkPop(b);
 }, true);
@@ -4931,6 +4932,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.49.1', ['Kein Haken mehr beim Antippen des Reiters „Genehmigen“ – der Haken kommt nur noch beim echten Genehmigen.']],
   ['1.49.0', ['Dialoge gleiten auf demselben Weg wieder hinaus, auf dem sie gekommen sind, der Inhalt dahinter tritt leicht zurück.', 'Wischen über eine Zeile: Die Zeile klebt am Finger, federt am Rand nach, ein schneller kurzer Wisch reicht.', 'Knöpfe reagieren schon beim Antippen, auch bei Effekte „Dezent“. Die untere Leiste ist durchscheinend.']],
   ['1.48.0', ['Verwaltung → Einstellungen aufgeräumt: aufklappbare Gruppen mit kurzer Statuszeile, es ist immer nur eine offen.']],
   ['1.47.0', ['Neue Animationen: Knöpfe reagieren beim Antippen spürbar, Karten blenden beim Scrollen sanft ein, die Kopfleiste wird beim Scrollen durchscheinend. Neuer Knopf „Nach oben“ bei langen Seiten. Richtet sich nach der Effekt-Einstellung (Normal / Dezent / Aus).']],
