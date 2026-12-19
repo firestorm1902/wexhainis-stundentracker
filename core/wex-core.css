@@ -138,3 +138,5 @@ html.a11y #wexUpd{font-size:1.05rem;padding:14px 22px}
 .wb-i.ok svg,.wb-i.cp svg{box-sizing:border-box;width:22px;height:22px;padding:3px;border-radius:50%;background:#2bb24c;stroke:#fff}
 /* Schließen-X oben rechts (Versionsverlauf u. a.) – wie in der Strichliste */
 .wcl-x{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid var(--ink,#222);background:var(--dlg,#fff);color:var(--ink,#222);font-size:1.3rem;line-height:1;cursor:pointer}
+/* Versionsverlauf: kein gelber Rand oben (wie Strichliste) – gilt nur für den Dialog mit dem Verlauf */
+#modal>div:has(.clv),.modal .card:has(.clv){border-top:2px solid var(--ink,#222)}
