@@ -1,5 +1,5 @@
 // Bei jeder Änderung der App hier VERSION und in index.html APP_VERSION hochzählen
-const VERSION = '1.59.0';
+const VERSION = '1.60.0';
 const C = 'stundentracker-' + VERSION;
 const HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=1.3.6', './icon.svg?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './maskable-192.png?v=5', './maskable-512.png?v=5', './apple-touch-icon.png?v=5', './favicon-32.png?v=5', './badge-96.png?v=1'];
@@ -117,5 +117,15 @@ async function wexRcpt(n, st) {
   } catch (e) {}
   return st ? undefined : wexRcptFlush();
 }
-self.addEventListener('message', e => { if (e.data === 'wex-flush') e.waitUntil(wexRcptFlush()); });
+// Signal „App geöffnet“ (höchstens alle 3 Min.): Der Server beendet damit das Nachsenden offener Meldungen an dieses Mitglied in dieser App
+async function wexOpenSignal() {
+  try {
+    const c = await caches.open('wex-diag'), sc = self.registration.scope, rr = await c.match(sc + '__renew'); if (!rr) return;
+    const g = await rr.json(); if (!g || !g.u || !g.d || !g.s || !g.p || !g.app) return;
+    const lr = await c.match(sc + '__open'), last = lr ? (+(await lr.text()) || 0) : 0; if (Date.now() - last < 3 * 60000) return;
+    await c.put(sc + '__open', new Response(String(Date.now())));
+    await fetch('https://europe-west3-' + g.p + '.cloudfunctions.net/pushReceipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ app: g.app, u: g.u, d: g.d, s: g.s, rid: 'open', g: Date.now() }) });
+  } catch (e) {}
+}
+self.addEventListener('message', e => { if (e.data === 'wex-flush') e.waitUntil(wexRcptFlush().then(wexOpenSignal)); });
 

@@ -772,7 +772,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.59.0';
+const APP_VERSION = '1.60.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -5069,6 +5069,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.60.0', ['Wichtige Meldungen (abgelehnte Stunden, neuer Einsatz) werden noch einmal gesendet, wenn sie nicht angekommen sind. Dafür meldet die App jetzt, dass sie geöffnet wurde.']],
   ['1.59.0', ['Kleinigkeit im Hintergrund: Wespen-Code für den Partymodus der Strichliste angeglichen.']],
   ['1.58.0', ['Neu: Ganz oben nach unten ziehen lädt die App neu. Auf Unterseiten im Konto geht es mit einem Wisch vom linken Rand zurück. Gelöschte Einträge lassen sich ein paar Sekunden lang mit „Rückgängig“ zurückholen. Im neuen Menü steckt „Daten“ (Excel-Export, Backup) jetzt im Konto unter „Daten und Export“, damit die Leiste höchstens 5 Reiter hat.']],
   ['1.57.0', ['Aktiven Reiter nochmal antippen scrollt weich nach oben. „Abmelden“ ist nicht mehr rot. Leere Liste und leere Nachrichten erklären jetzt, wie es weitergeht, mit Knopf „Stunden eintragen“.']],
