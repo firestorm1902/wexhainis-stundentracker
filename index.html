@@ -386,6 +386,20 @@ html.batw[data-theme=dark] .zw .bg,html.batw2 .zw .bg{display:inline}
 @keyframes crnS{0%,84%,100%{transform:rotate(-10deg) scale(1);filter:none}90%{transform:rotate(-4deg) scale(1.25);filter:brightness(1.6) drop-shadow(0 0 4px #ffd84a)}}
 html.fx-low .rank.r1 b::after,html.fx-off .rank.r1 b::after{animation:none}
 
+details.setg{padding:0}
+details.setg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px;min-height:56px;-webkit-tap-highlight-color:transparent}
+details.setg>summary::-webkit-details-marker{display:none}
+details.setg>summary>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+details.setg>summary b{font:700 1.05rem/1.2 Oswald,system-ui,sans-serif}
+details.setg>summary small{color:var(--mu);font-size:.8rem;overflow-wrap:anywhere}
+details.setg>summary::after{content:'';width:9px;height:9px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:-5px 6px 0;flex:none;transition:transform .2s}
+details.setg[open]>summary::after{transform:rotate(-135deg);margin-top:5px}
+details.setg>summary:focus-visible{outline:3px solid var(--wy);outline-offset:-3px;border-radius:14px}
+details.setg[open]{border-color:var(--wy)}details.setg.danger,details.setg.danger[open]{border-color:var(--pen)}details.setg.danger>summary b{color:var(--pen)}
+details.setg>.setb{padding:12px 14px 14px;border-top:1px solid var(--line)}
+.setb>label:first-child,.setb>small:first-child{margin-top:0}
+h3.sgh{font:700 .98rem/1.2 Oswald,system-ui,sans-serif;margin:18px 0 4px}.setb>h3.sgh:first-child{margin-top:0}
+html.fx-off details.setg>summary::after{transition:none}
 /* ---------- Bewegung 2 (v1.47.0): Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach oben ----------
    Gesteuert über Klassen am <html>, die das Skript „Bewegung 2" unten setzt (wfx-h, wfx-s, wfx-r, wfx-g).
    Einzeln ausschalten: im Skript in WFX den Wert auf 0 setzen. */
@@ -609,14 +623,13 @@ html.fx-off .wfx-top{transition:none}
     <div id="ml"></div>
     </div>
     <div id="admCfg" hidden>
-      <div class="card">
-        <h2>Pflichtstunden</h2>
+      <details class="card setg" data-k="pf"><summary><span><b>🧾 Pflichtstunden &amp; Rechnung</b><small id="sgPf"></small></span></summary><div class="setb">
         <div class="row">
           <div><label for="cfgSoll">Soll pro Jahr (Stunden)</label><input id="cfgSoll" type="text" inputmode="decimal"></div>
           <div><label for="cfgRate">€ je fehlender Stunde</label><input id="cfgRate" type="text" inputmode="decimal"></div>
         </div>
         <label for="cfgDays">Zahlungsfrist (Tage)</label><input id="cfgDays" type="text" inputmode="numeric">
-        <h2 style="margin-top:20px">Angaben auf der Rechnung</h2>
+        <h3 class="sgh">Angaben auf der Rechnung</h3>
         <label for="cfgName">Vereinsname</label><input id="cfgName" type="text">
         <label for="cfgAddr">Anschrift</label><textarea id="cfgAddr" placeholder="Straße Nr.&#10;PLZ Ort"></textarea>
         <label for="cfgIban">IBAN</label><input id="cfgIban" type="text" autocapitalize="characters" spellcheck="false">
@@ -627,30 +640,28 @@ html.fx-off .wfx-top{transition:none}
         <label for="cfgNote">Hinweistext auf der Rechnung (optional)</label><textarea id="cfgNote"></textarea>
         <button class="btn" id="cfgSave">Speichern</button>
         <small class="mut" style="display:block;margin-top:8px">Änderungen gelten für alle Jahre ohne individuelles Soll. Bereits erstellte Rechnungen bleiben unverändert.</small>
-      </div>
-      <div class="card" id="weeklyCard" hidden></div>
-      <div class="card" id="featCard" hidden>
-        <h2>Einsätze (Schichtplanung)</h2>
+      </div></details>
+      <details class="card setg" id="weeklyCard" data-k="wk" hidden><summary><span><b>📊 Wochenübersicht per Push</b><small id="sgWk"></small></span></summary><div class="setb"><div id="weeklyBody"></div></div></details>
+      <details class="card setg" id="featCard" data-k="feat" hidden><summary><span><b>📱 App &amp; Funktionen</b><small id="sgFeat"></small></span></summary><div class="setb">
+        <h3 class="sgh">Einsätze (Schichtplanung)</h3>
         <label class="chk"><input type="checkbox" id="featEins"><span>Einsatzverwaltung eingeschaltet</span></label>
         <small class="mut" id="featTxt"></small>
-        <h2 style="margin-top:18px">Versionsverlauf</h2>
+        <h3 class="sgh">Versionsverlauf</h3>
         <label class="chk"><input type="checkbox" id="featVer"><span>Versionsverlauf für Mitglieder anzeigen</span></label>
         <small class="mut">Die Versionsnummer unten sehen alle. Ist der Haken aus, lässt sie sich bei Mitgliedern nicht antippen – kein Verlauf, keine Details. Admins, Vorstand und du sehen den Verlauf immer.</small>
-      </div>
-      <div class="card" id="ctCard" hidden>
-        <h2>Kontakt</h2>
+        <div id="updCard" hidden>
+          <h3 class="sgh">App-Update</h3>
+          <small class="mut">Neue Versionen laden die Apps normalerweise von selbst. Mit diesem Knopf holen sich alle gerade offenen WexStunden-Apps sofort die neueste Version (wer gerade tippt, wird erst danach neu geladen).</small>
+        <button type="button" class="btn sec" id="updForce">⬆️ Update erzwingen</button>
+        </div>
+      </div></details>
+      <details class="card setg" id="ctCard" data-k="ct" hidden><summary><span><b>📇 Kontakt</b><small id="sgCt"></small></span></summary><div class="setb">
         <small class="mut">Gemeinsam mit der Getränke-Strichliste. Erscheint bei „wartet auf Freischaltung“, „gesperrt“ und unter Kontakt &amp; Feedback.</small>
         <label for="ctName">Ansprechpartner (Name)</label><input id="ctName" maxlength="40" placeholder="z. B. Jonas Maurer">
         <label for="ctTel">Telefon (optional)</label><input id="ctTel" maxlength="30" inputmode="tel" placeholder="z. B. 0170 1234567">
         <button type="button" class="btn sec" id="ctSave">Kontakt speichern</button>
-      </div>
-      <div class="card" id="updCard" hidden>
-        <h2>App-Update</h2>
-        <small class="mut">Neue Versionen laden die Apps normalerweise von selbst. Mit diesem Knopf holen sich alle gerade offenen WexStunden-Apps sofort die neueste Version (wer gerade tippt, wird erst danach neu geladen).</small>
-        <button type="button" class="btn sec" id="updForce">⬆️ Update erzwingen</button>
-      </div>
-      <div class="card" id="alCard" hidden>
-        <h2>Links zu anderen Apps</h2>
+      </div></details>
+      <details class="card setg" id="alCard" data-k="al" hidden><summary><span><b>🔗 Links zu anderen Apps</b><small id="sgAl"></small></span></summary><div class="setb">
         <div class="ewarn" id="alRo">Bearbeitet wird diese Liste in der Getränke-Strichliste (Admin → Einstellungen). Hier siehst du nur die Vorschau – so bleiben dort gesetzte Angaben wie „Coming soon“ erhalten.</div>
         <small class="mut" hidden>Kacheln mit Bild, die zu anderen Apps des Vereins führen. Dieselbe Liste erscheint auch in der Getränke-Strichliste; ein Link auf die gerade geöffnete App wird dort jeweils ausgeblendet.</small>
         <label class="chk"><input type="checkbox" id="alLogin"><span>auf der Anmeldeseite zeigen (auch für noch nicht Angemeldete)</span></label>
@@ -662,9 +673,8 @@ html.fx-off .wfx-top{transition:none}
         <input type="file" id="alFile" accept="image/*" hidden>
         <button class="btn" id="alSave" disabled>Speichern</button>
         <button class="btn sec" id="alReset" hidden>Änderungen verwerfen</button>
-      </div>
-      <div class="card" id="bkCard" hidden>
-        <h2>💾 Backup</h2>
+      </div></details>
+      <details class="card setg" id="bkCard" data-k="bk" hidden><summary><span><b>💾 Backup</b><small id="sgBk"></small></span></summary><div class="setb">
         <p class="bnote" id="bkDue" hidden><b>Zeit für ein Backup.</b></p>
         <small id="bkLast"></small>
         <small class="mut" style="display:block;margin-top:6px">Enthält Arbeitsstunden, Einstellungen, Soll, Erinnerungen, Rechnungen, Einsätze mit Meldungen, Nachrichten, Protokoll und Personen. Der Server sichert außerdem jede Nacht und nach jeder Einsatz-Abrechnung automatisch in den Firebase Storage (die letzten 30 je Art bleiben; ansehen und herunterladen in WexSuperAdmin unter „Backups“). Die Datei enthält persönliche Daten – sicher aufbewahren.</small>
@@ -672,9 +682,8 @@ html.fx-off .wfx-top{transition:none}
         <label for="bkEvery">Erinnern, wenn das letzte Backup länger her ist als … Tage (0 = nie)</label><input id="bkEvery" inputmode="numeric" style="max-width:110px">
         <div class="bkdanger"><b>⚠️ Vorsicht – kann nicht rückgängig gemacht werden</b><button type="button" class="btn sec" id="bkImp">Backup einspielen</button></div>
         <input type="file" id="bkFile" accept=".json,application/json" hidden>
-      </div>
-      <div class="card danger" id="delCard" hidden>
-        <h2>Daten löschen</h2>
+      </div></details>
+      <details class="card danger setg" id="delCard" data-k="del" hidden><summary><span><b>⚠️ Daten löschen</b><small id="sgDel"></small></span></summary><div class="setb">
         <small class="mut">Nur für den Super-Admin. Vorher wird dein Passwort abgefragt und automatisch ein Backup (JSON) heruntergeladen. Einsätze werden nach ihrem Datum dem Jahr zugeordnet. Konten und alle Daten der Getränke-Strichliste bleiben unberührt.</small>
         <label for="delYear">Zeitraum</label><select id="delYear"></select>
         <label class="chk"><input type="checkbox" id="delStd" checked><span>Arbeitsstunden</span></label>
@@ -685,7 +694,7 @@ html.fx-off .wfx-top{transition:none}
         <label class="chk"><input type="checkbox" id="delCfg"><span>Einstellungen (nur bei „Alle Jahre“)</span></label>
         <button class="btn sec" id="bakAll">Vollständiges Backup herunterladen</button>
         <button class="btn sec dng" id="delBtn">Ausgewählte Daten löschen …</button>
-      </div>
+      </div></details>
     </div>
   </section>
   <footer id="foot"><button type="button" class="btn sec fbbtn" id="fbBtn" hidden></button><div class="verline" id="ver"></div></footer>
@@ -730,7 +739,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.47.0';
+const APP_VERSION = '1.48.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -2336,7 +2345,7 @@ function renderAdm() {
   $('admOk').hidden = admTab !== 'ok'; $('admPf').hidden = admTab !== 'pf'; $('admMg').hidden = admTab !== 'mg'; $('admCfg').hidden = admTab !== 'cfg'; $('admMsg').hidden = admTab !== 'msg'; $('admLog').hidden = admTab !== 'log';
   if (admTab === 'msg') { renderInbox(); return; }
   if (admTab === 'log') { renderLog(); return; }
-  if (admTab === 'cfg') { renderAlEdit(); renderFeat(); renderWeekly(); renderBk(); }
+  if (admTab === 'cfg') { renderAlEdit(); renderFeat(); renderWeekly(); renderBk(); setgStatus(); }
   if (admTab === 'ok') renderOk(); else if (admTab === 'pf') renderPf(); else if (admTab === 'mg') renderMembers(); else { fillCfgForm(); renderDel(); }
 }
 function renderMembers() {
@@ -2826,6 +2835,24 @@ $('cfgSave').onclick = () => {
   cfgDirty = false; toast('Einstellungen gespeichert.');
 };
 
+/* --- Einstellungen als aufklappbare Gruppen (v1.48.0): Statuszeile je Gruppe, immer nur eine offen --- */
+function setgStatus() {
+  const put = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
+  try {
+    const c = cfg(); put('sgPf', 'Soll ' + nf(c.soll) + ' h · ' + nf(c.rate) + ' € je Stunde · Frist ' + c.days + ' Tage' + (c.iban ? '' : ' · IBAN fehlt'));
+    const W = ['sonntags', 'montags', 'dienstags', 'mittwochs', 'donnerstags', 'freitags', 'samstags'], w = weekly || {};
+    put('sgWk', w.on === true ? 'an · ' + W[w.day == null ? 0 : +w.day] + ' um 18 Uhr' : 'aus');
+    put('sgFeat', 'Einsätze ' + (einsOn() ? 'an' : 'aus') + ' · Versionsverlauf für Mitglieder ' + (S.feat && S.feat.ver === false ? 'aus' : 'an') + ' · Update erzwingen');
+    const k = S.contact || {}; put('sgCt', (k.name || 'kein Name') + ' · ' + (k.tel || 'keine Telefonnummer'));
+    put('sgAl', 'Vorschau – bearbeitet wird in der Getränke-Strichliste');
+    put('sgBk', 'Letztes Backup: ' + bkAgo() + (bkDue() ? ' · fällig' : ''));
+    put('sgDel', 'nur mit Passwort, vorher automatisch ein Backup');
+  } catch (e) {}
+}
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches || !d.matches('details.setg') || !d.open) return;
+  document.querySelectorAll('#admCfg details.setg[open]').forEach(x => { if (x !== d) x.open = false; });
+}, true);
 /* --- Daten löschen (nur Super-Admin) --- */
 function renderDel() {
   $('delCard').hidden = !S.isSuper;
@@ -4869,15 +4896,17 @@ function renderWeekly() {
   const c = $('weeklyCard'); c.hidden = !S.isSuper; if (c.hidden) return;
   if (weekly === null) { weekly = {}; F.getDoc(F.doc(db, 'config', 'stdweekly')).then(s => { weekly = s.exists() ? s.data() : {}; renderWeekly(); }).catch(() => {}); }
   const days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], d = weekly.day == null ? 0 : +weekly.day;
-  c.innerHTML = '<h2>📊 Wochenübersicht per Push</h2><small class="mut">Einmal pro Woche um 18 Uhr eine Push-Nachricht an dich: neue Stunden der letzten 7 Tage, wartende Genehmigungen, offene Nachrichten und Einsätze der nächsten 14 Tage mit freien Plätzen. Dafür muss Push auf deinem Handy aktiviert sein.</small>' +
+  $('weeklyBody').innerHTML = '<small class="mut">Einmal pro Woche um 18 Uhr eine Push-Nachricht an dich: neue Stunden der letzten 7 Tage, wartende Genehmigungen, offene Nachrichten und Einsätze der nächsten 14 Tage mit freien Plätzen. Dafür muss Push auf deinem Handy aktiviert sein.</small>' +
     '<label class="chk"><input type="checkbox" id="wkOn"' + (weekly.on === true ? ' checked' : '') + '><span>Wochenübersicht senden</span></label>' +
     '<label for="wkDay">Wochentag</label><select id="wkDay">' + days.map((n, i) => '<option value="' + i + '"' + (i === d ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>';
   const save = () => { weekly = { on: $('wkOn').checked, day: +$('wkDay').value, t: Date.now() }; fire(F.setDoc(F.doc(db, 'config', 'stdweekly'), weekly), 'Wochenübersicht'); logAct('einstellung', 'Wochenübersicht ' + (weekly.on ? 'an (' + days[weekly.day] + ')' : 'aus')); toast(weekly.on ? 'Wochenübersicht jeden ' + days[weekly.day] + ' um 18 Uhr.' : 'Wochenübersicht aus.'); };
-  $('wkOn').onchange = save; $('wkDay').onchange = save;
+  $('wkOn').onchange = () => { save(); setgStatus(); }; $('wkDay').onchange = () => { save(); setgStatus(); };
+  setgStatus();
 }
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.48.0', ['Verwaltung → Einstellungen aufgeräumt: aufklappbare Gruppen mit kurzer Statuszeile, es ist immer nur eine offen.']],
   ['1.47.0', ['Neue Animationen: Knöpfe reagieren beim Antippen spürbar, Karten blenden beim Scrollen sanft ein, die Kopfleiste wird beim Scrollen durchscheinend. Neuer Knopf „Nach oben“ bei langen Seiten. Richtet sich nach der Effekt-Einstellung (Normal / Dezent / Aus).']],
   ['1.46.4', ['Rand-Wespe im Dunkelmodus besser sichtbar.']],
   ['1.46.3', ['Schneeflocken im Dezember wieder entfernt.']],
