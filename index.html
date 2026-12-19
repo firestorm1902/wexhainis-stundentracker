@@ -772,7 +772,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.60.0';
+const APP_VERSION = '1.61.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1345,6 +1345,27 @@ new MutationObserver(() => {
         if (t - w0 > 8000) { w0 = t; dist = 0; }
         if (dist > 3000 && t > cool) { dist = 0; if (OK() && !busy() && Math.random() < .6) { cool = t + 180000; follow(pos.x, pos.y, pos); } else cool = t + 60000; }
       }, { passive: true });
+    }
+  } catch (e) {}
+  // Handy: wildes Hin-und-her-Wischen (viele Richtungswechsel, langer Weg – normales Scrollen zählt nicht) ruft die Folge-Wespe, sie folgt dann dem Finger
+  try {
+    if (matchMedia('(pointer:coarse)').matches) {
+      const pos = { x: 0, y: 0 }; let px = null, py = 0, dx0 = 0, dy0 = 0, dist = 0, rev = 0, w0 = Date.now(), cool = Date.now() + 30000;
+      addEventListener('touchmove', e => {
+        const tc = e.touches && e.touches[0]; if (!tc) return; const t = Date.now();
+        pos.x = tc.clientX; pos.y = tc.clientY;
+        if (t - w0 > 6000) { w0 = t; dist = 0; rev = 0; }
+        if (px !== null) {
+          const dx = pos.x - px, dy = pos.y - py;
+          if (Math.hypot(dx, dy) > 8) {
+            dist += Math.hypot(dx, dy);
+            if ((dx0 && dx && Math.sign(dx) !== Math.sign(dx0) && Math.abs(dx) > 8) || (dy0 && dy && Math.sign(dy) !== Math.sign(dy0) && Math.abs(dy) > 8)) rev++;
+            if (Math.abs(dx) > 8) dx0 = dx; if (Math.abs(dy) > 8) dy0 = dy; px = pos.x; py = pos.y;
+          }
+        } else { px = pos.x; py = pos.y; }
+        if (dist > 2400 && rev >= 10 && t > cool) { dist = 0; rev = 0; if (OK() && !busy() && Math.random() < .6) { cool = t + 180000; follow(pos.x, pos.y, pos); } else cool = t + 60000; }
+      }, { passive: true });
+      addEventListener('touchend', () => { px = null; dx0 = dy0 = 0; }, { passive: true });
     }
   } catch (e) {}
   // ---- Krone für Platz 1 in Ranglisten
@@ -5069,6 +5090,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.61.0', ['Folge-Wespe jetzt auch am Handy: Wer wild hin und her wischt, bekommt Besuch – sie folgt dem Finger.']],
   ['1.60.0', ['Wichtige Meldungen (abgelehnte Stunden, neuer Einsatz) werden noch einmal gesendet, wenn sie nicht angekommen sind. Dafür meldet die App jetzt, dass sie geöffnet wurde.']],
   ['1.59.0', ['Kleinigkeit im Hintergrund: Wespen-Code für den Partymodus der Strichliste angeglichen.']],
   ['1.58.0', ['Neu: Ganz oben nach unten ziehen lädt die App neu. Auf Unterseiten im Konto geht es mit einem Wisch vom linken Rand zurück. Gelöschte Einträge lassen sich ein paar Sekunden lang mit „Rückgängig“ zurückholen. Im neuen Menü steckt „Daten“ (Excel-Export, Backup) jetzt im Konto unter „Daten und Export“, damit die Leiste höchstens 5 Reiter hat.']],
