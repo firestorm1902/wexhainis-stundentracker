@@ -375,6 +375,10 @@ html.fx-off #rlov *,html.fx-off #rlov{animation:none!important}
 @keyframes zbr{50%{transform:scale(1.03,1.07)}}
 html.fx-low .zw .z{animation:none!important;opacity:.7}html.fx-low .zw .bd{animation:none!important}
 html.fx-off .zw .z{opacity:.7}
+#modal>div{border:2px solid var(--ink);border-top:6px solid var(--wy);border-radius:18px;padding:20px 18px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+#mh{font:700 1.3rem/1.15 Oswald,system-ui,sans-serif;margin:0 0 8px}#mh[hidden]{display:none}
+#mt{font-size:1rem;line-height:1.45;margin:0 0 8px}
+#mb{display:flex;flex-direction:row-reverse;gap:10px;margin-top:12px}#mb .btn{margin-top:0;flex:1 1 0;min-width:0;padding:12px 10px}#mb .btn.hold{background:var(--pen);color:#fff}
 </style>
 </head>
 <body>
@@ -665,7 +669,7 @@ html.fx-off .zw .z{opacity:.7}
 </div></div>
 
 <div class="modal fbov" id="ovl" hidden><div class="card"><div class="acctTop"><h2 id="ovlT" style="flex:1;margin:0"></h2><button type="button" class="ic" id="ovlX" aria-label="Schließen">✕</button></div><div id="ovlB" class="ovlb"></div></div></div>
-<div class="modal" id="modal" hidden><div><p id="mt" style="margin-top:0;white-space:pre-line"></p><input id="mi" hidden style="margin-bottom:10px"><textarea id="mta" hidden style="margin-bottom:10px;min-height:170px"></textarea><div id="mb"></div></div></div>
+<div class="modal" id="modal" hidden><div><h3 id="mh" hidden></h3><p id="mt" style="margin-top:0;white-space:pre-line"></p><input id="mi" hidden style="margin-bottom:10px"><textarea id="mta" hidden style="margin-bottom:10px;min-height:170px"></textarea><div id="mb"></div></div></div>
 <div id="toast" hidden></div>
 <div id="updBar" hidden><span>⬆️ Neue Version – lädt neu, sobald du fertig bist.</span><button type="button" id="updNow">Jetzt neu laden</button></div>
 
@@ -689,7 +693,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.40.0';
+const APP_VERSION = '1.41.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1107,10 +1111,10 @@ function navPill() {
 addEventListener('resize', () => { pillX = null; navPill(); });
 
 /* ---------- Dialoge ---------- */
-function ask(msg, btns) {
+function ask(msg, btns, title) {
   return new Promise(res => {
-    $('mt').textContent = msg; $('mi').hidden = true; $('mta').hidden = true;
-    const b = $('mb'); b.replaceChildren();
+    $('mt').textContent = msg; $('mi').hidden = true; $('mta').hidden = true; $('mh').hidden = !title; $('mh').textContent = title || '';
+    const b = $('mb'); b.replaceChildren(); b.style.flexDirection = btns.length > 2 ? 'column' : '';
     const row = lastRow, risky = /^(Löschen|Entfernen|Endgültig löschen|Zurückziehen|Ablehnen|Sperren|Zurücksetzen|Abmelden|Ersetzen|Überschreiben|Ja, überschreiben|Beenden|Ausschalten|Update erzwingen)/.test(btns[0] || '');
     btns.forEach((t, i) => {
       const x = el('button', i === 0 ? 'btn' : 'btn sec', t);
@@ -1132,6 +1136,7 @@ function ask(msg, btns) {
 }
 function askIn(msg, ph, val, type) {
   return new Promise(res => {
+    $('mh').hidden = true; $('mb').style.flexDirection = '';
     $('mt').textContent = msg; $('mta').hidden = true; const i = $('mi'); i.hidden = false; i.type = type || 'text'; i.value = val || ''; i.placeholder = ph || '';
     const b = $('mb'); b.replaceChildren();
     const ok = el('button', 'btn', 'OK'), no = el('button', 'btn sec', 'Abbrechen');
@@ -1142,6 +1147,7 @@ function askIn(msg, ph, val, type) {
 }
 function askText(msg, val) {
   return new Promise(res => {
+    $('mh').hidden = true; $('mb').style.flexDirection = '';
     $('mt').textContent = msg; $('mi').hidden = true; const t = $('mta'); t.hidden = false; t.value = val || '';
     const b = $('mb'); b.replaceChildren();
     const ok = el('button', 'btn', 'Senden'), no = el('button', 'btn sec', 'Abbrechen');
@@ -1791,7 +1797,7 @@ async function pushUnregister() {
   } catch (e) { console.warn('push abmelden', e); }
 }
 async function logout() { await byeAnim(myName(), async () => { hidePw(); S.view = 'new'; seenPing(false, true); seenLogin = false; try { await Promise.race([pushUnregister(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} await F.signOut(auth); }); }
-async function logoutAsk() { if (await ask('Wirklich abmelden? Du wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout(); }
+async function logoutAsk() { if (await ask('Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', ['Abmelden', 'Abbrechen'], 'Abmelden') === 0) logout(); }
 $('lo').onclick = logoutAsk; $('gOut').onclick = logoutAsk;
 $('whoami').onclick = async () => {
   if (!S.user) return;
@@ -1804,7 +1810,7 @@ $('miniX').onclick = () => { $('acctMini').hidden = true; };
 $('miniOut').onclick = () => { $('acctMini').hidden = true; $('acctOut').click(); };
 $('acctX').onclick = () => { $('acct').hidden = true; pwClear(); $('pwSec').hidden = true; };
 $('avBtn').onclick = () => { avBusyUntil = Date.now() + 120000; $('avIn').click(); };
-$('acctOut').onclick = async () => { if (await ask('Wirklich abmelden? Du wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) { $('acct').hidden = true; logout(); } };
+$('acctOut').onclick = async () => { if (await ask('Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', ['Abmelden', 'Abbrechen'], 'Abmelden') === 0) { $('acct').hidden = true; logout(); } };
 /* Ansicht (wie in der Strichliste, gleiche Schlüssel – gilt in beiden Apps auf diesem Handy) */
 const VM_KEYS = { simple: 'strichliste_simple', a11y: 'strichliste_a11y' };
 const vmOn = k => { try { return localStorage.getItem(VM_KEYS[k]) === '1'; } catch (e) { return false; } };
@@ -4547,6 +4553,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.41.0', ['Abfragen (z. B. Abmelden) sehen jetzt aus wie in der Getränke-Strichliste: Titel, gelber Rand, „Abbrechen“ links, rote Bestätigung rechts.']],
   ['1.40.0', ['Nachricht senden: Eine Wespe fliegt auf einem Papierflieger über den Bildschirm und oben hinaus.']],
   ['1.39.0', ['Neu: schlafende Wespe bei leeren Listen, kurzes Vibrieren bei Haken und Löschen, Wischgesten (links löschen, rechts erledigt/genehmigen – Rückfragen bleiben) und Konfetti, wenn dein Soll erfüllt ist.']],
   ['1.38.0', ['Beim Wechsel zwischen Bereichen blendet der Inhalt sanft ein und rutscht ein paar Pixel hoch.']],
