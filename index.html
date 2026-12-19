@@ -767,7 +767,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.54.1';
+const APP_VERSION = '1.55.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -5004,6 +5004,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.55.0', ['Weicherer Seitenwechsel: Die neue Seite baut sich Karte für Karte auf, die Karten gleiten nacheinander herein. Das gilt auch beim Wechsel der Reiter in der Verwaltung.']],
   ['1.54.1', ['Die winkende Rand-Wespe ruft jetzt „Dreh durch!“ statt „Narri!“.']],
   ['1.54.0', ['Super-Admin: Neuer Knopf „Wespen testen“ (Konto). Er zeigt jede Rand-Wespe (Kaffee, Fühler putzen, Bier, Narri-Winken, Strichliste, Schlafen), die fliegenden Wespen (Vorbeiflug, Batman, Papierflieger, Schwarm, Folge-Wespe, Mitternacht) und Extras einzeln.']],
   ['1.53.0', ['Die Rand-Wespe trägt die Mütze nur noch beim Schlafen und hat drei neue Auftritte: Bier trinken (ab 10 Uhr), winken mit „Narri!“ und Strichliste führen. Welcher kommt, ist zufällig.']],
@@ -5699,7 +5700,7 @@ if ('serviceWorker' in navigator) {
 <script>
 /* ---------- Weicher Menüwechsel (v1.52.0) ----------
    Tippen auf einen Menüpunkt: Inhalt blendet kurz aus (oben läuft eine dünne Ladeleiste),
-   umschalten passiert unsichtbar (auch der Sprung nach oben), dann gleitet der neue Inhalt weich herein.
+   umschalten passiert unsichtbar (auch der Sprung nach oben), dann baut sich die neue Seite gestaffelt auf (Karte für Karte).
    Effekte „Aus“: sofort wie bisher. „Dezent“ oder „Bewegung reduzieren“: nur Überblenden. */
 (function () {
   const BTN = '#nav button[data-v]', MAIN = 'main', HOLD = 130;
@@ -5713,13 +5714,35 @@ if ('serviceWorker' in navigator) {
     const m = mode();
     R.classList.remove('vt-out');
     bar.classList.remove('go'); bar.classList.add('done'); setTimeout(() => bar.classList.remove('done'), 420);
-    mains().forEach(el => {
-      try { el.getAnimations().forEach(a => { if (a.id === 'vt') a.cancel(); }); } catch (e) {}
-      const a = el.animate(m === 'full' ? [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }] : [{ opacity: 0 }, { opacity: 1 }],
-        { duration: m === 'full' ? 300 : 180, easing: 'cubic-bezier(.22,1,.36,1)' });
+    mains().forEach(el => { if (m === 'full') cascade(el); else fadeIn(el); });
+  }
+  /* Neue Seite baut sich gestaffelt auf: sichtbare Karten gleiten nacheinander weich herein */
+  const vis = el => !el.hidden && el.getClientRects().length && getComputedStyle(el).display !== 'none';
+  function blocks(root, skip) {
+    let list = [...root.children].filter(c => vis(c) && c !== skip && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(c.tagName));
+    for (let d = 0; d < 4 && list.length === 1 && list[0].children.length > 1 && list[0].getBoundingClientRect().height > innerHeight * .5; d++)
+      list = [...list[0].children].filter(c => vis(c) && c !== skip);
+    return list;
+  }
+  function stop(el) { try { el.getAnimations().forEach(a => { if (a.id === 'vt') a.cancel(); }); } catch (e) {} }
+  function fadeIn(el) { stop(el); const a = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); a.id = 'vt'; }
+  function cascade(root, skip) {
+    const H = innerHeight; let i = 0;
+    blocks(root, skip).forEach(b => {
+      stop(b);
+      const r = b.getBoundingClientRect(); if (r.bottom < 0 || r.top > H + 40) return;
+      const a = b.animate([{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }],
+        { duration: 460, delay: Math.min(i++, 7) * 55, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
       a.id = 'vt';
     });
   }
+  /* Unter-Reiter (ohne Ausblenden): Inhalt unter den Reitern baut sich neu auf */
+  const SUB = '#admTabs button[data-t]';
+  if (SUB) document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest(SUB); if (!b || b.disabled || mode() === 'off') return;
+    const bar = b.parentElement, root = bar && bar.parentElement; if (!root) return;
+    requestAnimationFrame(() => { if (mode() === 'full') cascade(root, bar); else { blocks(root, bar).forEach(fadeIn); } });
+  });
   document.addEventListener('click', e => {
     if (pass) return;
     const b = e.target.closest && e.target.closest(BTN); if (!b || b.disabled) return;
