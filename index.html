@@ -145,8 +145,6 @@ details.msg>summary::after{content:'▾';color:var(--mu);flex:none}details.msg[o
 .edots{display:flex;gap:4px}.edots span{flex:1;font-size:.66rem;text-align:center;padding-top:6px;border-top:4px solid var(--line);color:var(--mu)}.edots span.done{border-color:var(--wy);color:var(--ink)}.edots span.cur{border-color:var(--wy);color:var(--ink);font-weight:700}
 .ecand{margin-top:6px;align-items:center}.ecand small{margin-right:2px}.chip.dim{opacity:.55}.chip.in{font-weight:600}.eres{display:block;margin:10px 0}.evt{margin:4px 0 6px}.evt button{font-size:.85rem}.chipname{border:0;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer;text-align:left}.eperson{border-top:1px solid var(--line);padding:10px 0}.eperson.none b{color:var(--pen)}.eswap{border-top:1px solid var(--line);padding:8px 0}
 .ebar{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;align-items:center;margin:14px -14px -14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:2px solid var(--wy);border-radius:0 0 14px 14px;box-shadow:0 -6px 14px rgba(0,0,0,.12)}.ebar .btn{margin:0;width:auto;flex:none;padding-left:16px;padding-right:16px}.ebarst{flex:1;min-width:0;line-height:1.25}.elate{display:block;width:100%;text-align:left;border:2px solid var(--wy);background:var(--wy2);margin:10px 0}.ehint.late{border:2px solid var(--wy)}.tabs button .badge{margin-left:6px}.enach{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--wy2)}details.eopen>summary{font-weight:700;cursor:pointer}details.eopen textarea{width:100%;min-height:110px;margin-top:6px}.eshrow .grow{flex:1}
-body:has(.modal:not([hidden])) #updBar{display:none}
-#updBar{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:39;display:flex;gap:10px;align-items:center;background:var(--wy);color:#141414;padding:10px 12px;border-radius:12px;font-size:.88rem;box-shadow:0 4px 16px rgba(0,0,0,.25)}#updBar[hidden]{display:none}#updBar span{flex:1}#updBar button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:8px 10px;background:#141414;color:var(--wy)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:.9rem;z-index:40;max-width:90%;text-align:center}
 
 /* Stempeluhr */
@@ -257,8 +255,7 @@ html.nm.oh #admTabs button{background:var(--card);box-shadow:0 4px 14px rgba(0,0
 html.nm.oh #admTabs.open{box-shadow:0 0 0 100vmax rgba(0,0,0,.45);border-radius:14px}
 html.nm body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 html.nm .ebar{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
-html.nm #updBar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
-html.nm #toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+html.nm html.nm #toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 html.nm #admTabs{display:flex;flex-direction:column;flex-wrap:nowrap;gap:6px;margin:0 0 12px;padding:0;position:relative}
 html.nm #admTabs button{display:none;flex:none;width:100%;text-align:left;border-radius:12px;padding:12px 14px;font-size:1rem;font-weight:600;white-space:nowrap}
 html.nm #admTabs button.on{display:flex;justify-content:space-between;align-items:center;font-weight:700}
@@ -699,7 +696,6 @@ html:not(.nm) #dBack{display:none}
 <div class="modal fbov" id="ovl" hidden><div class="card"><div class="acctTop"><h2 id="ovlT" style="flex:1;margin:0"></h2><button type="button" class="ic" id="ovlX" aria-label="Schließen">✕</button></div><div id="ovlB" class="ovlb"></div></div></div>
 <div class="modal" id="modal" hidden><div><h3 id="mh" hidden></h3><p id="mt" style="margin-top:0;white-space:pre-line"></p><input id="mi" hidden style="margin-bottom:10px"><textarea id="mta" hidden style="margin-bottom:10px;min-height:170px"></textarea><div id="mb"></div></div></div>
 <div id="toast" hidden></div>
-<div id="updBar" hidden><span>⬆️ Neue Version – lädt neu, sobald du fertig bist.</span><button type="button" id="updNow">Jetzt neu laden</button></div>
 
 <script src="/wexhainis-stundentracker/core/wex-base.js"></script>
 <script type="module">
@@ -724,7 +720,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.65.0';
+const APP_VERSION = '1.66.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1068,7 +1064,7 @@ function syncRows() {
     const v = (snap.exists() && +snap.data().force) || 0;
     if (forceSeen === null) { forceSeen = v; return; }
     if (v === myForce) { forceSeen = v; return; }   // selbst angestoßen: diese App nicht neu laden
-    if (v > forceSeen) { forceSeen = v; toast('Neue Version wird geladen …'); const go = () => wantReload(); if (swReg) swReg.update().catch(() => {}).finally(() => setTimeout(go, 1500)); else go(); }
+    if (v > forceSeen) { forceSeen = v; UPD.check().finally(() => setTimeout(wantReload, 1500)); }
   }, quiet('App-Update'));
   startXL(); if (S.isSuper) bkListen();
   S.contacts = null;
@@ -4459,6 +4455,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.66.0', ['Neue Version: einheitlich in allen Wex-Apps – kurze Meldung „Neue Version wird geladen …“, dann lädt die App von selbst neu, sobald du gerade nichts eingibst (statt gelber Leiste).']],
   ['1.65.0', ['Hinweise wie „Bitte … eingeben“ zeigen ein gelbes Ausrufezeichen statt eines Hakens. Der Knopf wackelt, leere Felder werden markiert.', 'Versionsverlauf nur noch für den Super-Admin (Schalter in den Einstellungen entfällt).']],
   ['1.64.0', ['Knöpfe: Speichern & Co. zeigen einen Ladekreis und dann einen Haken, bei Fehlern wackelt der Knopf und betroffene Felder werden rot, Kopieren zeigt „Kopiert“, gesperrte Knöpfe sagen beim Antippen, warum, und Einstellungen sind federnde Schalter.']],
   ['1.63.0', ['Technik: Auch Hilfsfunktionen (Wespen, Haken, Mülleimer, Effekte, Wischgesten) und das zugehörige Design kommen jetzt aus der gemeinsamen Datei aller Wexhainer-Apps.']],
@@ -4783,7 +4780,7 @@ $('jahr').onchange = renderList; $('mf').onchange = renderList;
 setAuthMode('login'); resetForm(); render();
 initFirebase().catch(err => { console.error(err); $('vLoad').textContent = 'Firebase konnte nicht geladen werden. Bitte Internetverbindung prüfen und neu laden.'; });
 /* ---------- Updates: neue Version automatisch laden, aber nie mitten in einer Eingabe ---------- */
-let swReg = null, updPending = false, reloading = false, avBusyUntil = 0, myForce = 0;
+let avBusyUntil = 0, myForce = 0;
 function safeToReload() {
   if (document.hidden || Date.now() < avBusyUntil) return false;                  // z. B. Kamera / Fotoauswahl offen
   if (!$('modal').hidden || !$('fbOv').hidden || !$('ovl').hidden || document.getElementById('avEd')) return false;   // Dialog oder Bild-Editor offen
@@ -4798,9 +4795,9 @@ function safeToReload() {
   }
   return true;
 }
-function wantReload() { updPending = true; $('updBar').hidden = false; tryReload(); }
-function tryReload() { if (!updPending || reloading) return; if (safeToReload()) { reloading = true; softReload(); } else setTimeout(tryReload, 3000); }
-$('updNow').onclick = () => { reloading = true; softReload(); };
+// Neue Version: gemeinsamer Ablauf aller Wex-Apps (WexBase wexUpdate) – Meldung, dann neu laden, sobald niemand etwas eingibt
+const UPD = window.wexUpdate ? wexUpdate({ busy: () => !safeToReload() }) : { want: () => softReload(), check: () => Promise.resolve() };
+const wantReload = () => UPD.want();
 $('updForce').onclick = async () => {
   if (!S.isSuper || await ask('Alle gerade offenen WexStunden-Apps jetzt neu laden lassen? Wer gerade etwas eingibt, wird erst danach neu geladen.', ['Update erzwingen', 'Abbrechen']) !== 0) return;
   myForce = Date.now();
@@ -4809,15 +4806,7 @@ $('updForce').onclick = async () => {
   logAct('einstellung', 'erzwingt ein Update aller offenen Apps');
   toast('Update angestoßen – die anderen offenen Apps laden in den nächsten Sekunden neu.');
 };
-if ('serviceWorker' in navigator) {
-  const hadCtrl = !!navigator.serviceWorker.controller;
-  // neuer Service Worker hat übernommen → neue Version ist da (nicht beim allerersten Start)
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) wantReload(); });
-  window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').then(r => { swReg = r; }).catch(() => {}); });
-  // regelmäßig und beim Zurückkehren in die App nach einer neuen Version schauen
-  setInterval(() => { if (swReg && !document.hidden) swReg.update().catch(() => {}); }, 5 * 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) swReg.update().catch(() => {}); if (!document.hidden) tryReload(); });
-}
+if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
 </script>
 <script>
 /* Einstellungen für WexCore (gemeinsame Bausteine: Bewegung, App-Gefühl, Strich-Icons, Menüwechsel, Login-Intro, Gesten).

@@ -113,3 +113,12 @@ input[type=checkbox].swi:checked:active::after{transform:translateX(14px)}
 /* Hinweis-Meldung: gelbes „!“ statt Haken */
 .ti.hint .ck.hi{color:#e0a800}[data-theme=dark] .ti.hint .ck.hi,html.dark .ti.hint .ck.hi{color:#f5c400}
 .ti .ck.hi path{stroke-width:2.6}
+
+/* Neue Version wird geladen (wexUpdate) – in allen Wex-Apps gleich */
+#wexUpd{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:45;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 14px;border-radius:999px;background:#141414;color:#fff;border:1.5px solid #f5c400;box-shadow:0 8px 24px rgb(0 0 0 / .35);font:600 .9rem/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;animation:wuIn .32s cubic-bezier(.2,.9,.3,1.2) both}
+#wexUpd .wu-s{width:16px;height:16px;border-radius:50%;border:2.5px solid rgb(245 196 0 / .3);border-top-color:#f5c400;animation:wuSp .8s linear infinite}
+@keyframes wuIn{from{opacity:0;transform:translate(-50%,14px) scale(.96)}}
+@keyframes wuSp{to{transform:rotate(360deg)}}
+html.fx-off #wexUpd,html.fx-off #wexUpd .wu-s{animation:none}
+@media (prefers-reduced-motion:reduce){#wexUpd,#wexUpd .wu-s{animation:none}}
+html.a11y #wexUpd{font-size:1.05rem;padding:14px 22px}

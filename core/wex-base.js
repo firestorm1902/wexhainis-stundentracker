@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.2.0';
+window.WEX_BASE_VERSION = '1.3.0';
 /* ---------- Bewegung ---------- */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) { return false; } };
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
@@ -785,3 +785,34 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
   /* 10 · Federnder Schalter: kurze Vibration beim Umschalten */
   document.addEventListener('change', e => { const x = e.target; if (x && x.matches && x.matches('input.wsw, input.swi')) hap(10); }, true);
 })();
+
+/* ---------- Neue Version: für alle Wex-Apps gleich (wie WexUmzug) ----------
+   wexUpdate({ busy }) einmal in der App aufrufen. Der Service Worker der App muss skipWaiting + clients.claim nutzen.
+   Ablauf: alle 5 Minuten und beim Zurückkehren in die App nach einer neuen Version schauen → Meldung „Neue Version wird geladen …“
+   → neu laden, sobald gerade niemand etwas eingibt und kein Dialog offen ist (busy() der App sagt zusätzlich „warten“).
+   Rückgabe: { want() – jetzt neu laden wollen (z. B. „Update erzwingen“), check() – nach neuer Version schauen }. */
+window.wexUpdate = function (o) {
+  o = o || {};
+  if (window.__wexUpd) return window.__wexUpd;
+  let reg = null, pending = false, going = false;
+  const typing = () => { const ae = document.activeElement; return !!ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !/^(checkbox|radio|button|file|range)$/.test(ae.type || ''); };
+  const safe = () => { if (document.hidden || typing()) return false; try { if (o.busy && o.busy()) return false; } catch (e) {} return true; };
+  const tick = () => { if (!pending || going) return; if (safe()) { going = true; setTimeout(softReload, 900); } else setTimeout(tick, 3000); };
+  // Anzeige: in allen Apps dieselbe Leiste unten (Ladekreis + Text), bis neu geladen wird
+  const show = () => {
+    if (document.getElementById('wexUpd')) return;
+    const d = document.createElement('div'); d.id = 'wexUpd'; d.setAttribute('role', 'status');
+    d.innerHTML = '<i class="wu-s" aria-hidden="true"></i><span>Neue Version wird geladen …</span>';
+    document.body.appendChild(d); try { hap(10); } catch (e) {}
+  };
+  const want = () => { if (pending) return; pending = true; show(); tick(); };
+  const check = () => (reg ? reg.update().catch(() => {}) : Promise.resolve());
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) want(); });   // nicht beim allerersten Start
+    navigator.serviceWorker.ready.then(r => { reg = r; }).catch(() => {});
+    setInterval(() => { if (!document.hidden) check(); }, 5 * 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { check(); tick(); } });
+  }
+  return (window.__wexUpd = { want, check, pending: () => pending });
+};
