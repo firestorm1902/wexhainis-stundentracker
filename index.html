@@ -389,6 +389,7 @@ html.fx-low .rank.r1 b::after,html.fx-off .rank.r1 b::after{animation:none}
 details.setg{padding:0}
 details.setg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px;min-height:56px;-webkit-tap-highlight-color:transparent}
 details.setg>summary::-webkit-details-marker{display:none}
+.pspin{display:inline-block;width:.9em;height:.9em;margin-right:6px;vertical-align:-.12em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spinr .7s linear infinite}html.fx-off .pspin{animation:none}
 .gi{flex:none;width:34px;height:34px;border-radius:10px;background:var(--wy);color:#141414;display:inline-flex;align-items:center;justify-content:center;font-style:normal}.gi svg,.ti svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.gi svg{width:20px;height:20px}.ti{display:inline-flex;vertical-align:-3px;margin-right:6px}.ti svg{width:18px;height:18px}
 details.setg.danger .gi{background:var(--pen);color:#fff}
 details.setg>summary>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -766,7 +767,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.52.0';
+const APP_VERSION = '1.52.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4491,13 +4492,17 @@ async function pushCheck() {
   finally { r.busy = false; r.t = Date.now(); if (pushChk === r) pushBoxFill(); }
 }
 const pushMin = () => LS.get('wexstunden_pushmin') === '1';
+let pushHold = 0; /* „Neu prüfen“: Prüf-Zustand mindestens kurz sichtbar */
+const pushReDone = () => { const end = () => { const c = pushChk; toast(!c ? 'Prüfung nicht möglich.' : c.ok === true ? 'Geprüft: Benachrichtigungen sind aktiv.' : c.ok === false ? 'Geprüft: Benachrichtigungen sind nicht aktiv.' : 'Geprüft: Status unklar.'); };
+  const wait = () => { if (pushChk && pushChk.busy) return setTimeout(wait, 150); pushBoxFill(); end(); }; setTimeout(wait, 820); };
 function pushBoxFill() {
   const box = $('pushChk'); if (!box) return;
   const c = pushChk, min = pushMin();
-  const st = !c || c.busy ? '' : c.ok === true ? ' <span class="tag ok">aktiv</span>' : c.ok === false ? ' <span class="tag warn">nicht aktiv</span>' : '';
+  const busy = !c || c.busy || Date.now() < pushHold;
+  const st = busy ? '' : c.ok === true ? ' <span class="tag ok">aktiv</span>' : c.ok === false ? ' <span class="tag warn">nicht aktiv</span>' : '';
   let h = '<button type="button" class="pushhd" data-pa="min" aria-expanded="' + (!min) + '"><b>🔔 Benachrichtigungen</b>' + st + '<span aria-hidden="true">' + (min ? '▸' : '▾') + '</span></button>';
   if (!min) {
-    if (!c || c.busy) h += '<small class="mut">Wird geprüft …</small>';
+    if (busy) h += '<small class="mut"><span class="pspin" aria-hidden="true"></span>Wird geprüft …</small>';
     else {
       h += c.rows.map(x => '<div class="pushrow">' + (x[0] === true ? '✅' : x[0] === false ? '❌' : '➖') + ' ' + esc(x[1]) + '</div>').join('');
       if (c.ok === true) h += '<small class="mut">Du bekommst Meldungen auch, wenn die App geschlossen ist (z. B. Genehmigungen, Erinnerungen, Schichtpläne, Antworten).</small>';
@@ -4518,7 +4523,7 @@ $('pushChk').addEventListener('click', async e => {
   const a = b.dataset.pa;
   if (a === 'min') { LS.set('wexstunden_pushmin', pushMin() ? '0' : '1'); renderPushBox(); return; }
   if (a === 'help') { ovl('Push-Benachrichtigungen', pushHelpHTML()); return; }
-  if (a === 're') { pushChk = null; renderPushBox(); return; }
+  if (a === 're') { pushHold = Date.now() + 800; pushChk = null; renderPushBox(); pushReDone(); return; }
   if (a === 'test') {
     try { const reg = await navigator.serviceWorker.ready; await reg.showNotification('Testmeldung', { body: 'So sehen Meldungen aus. Diese hier kommt vom Handy selbst – ob Push vom Server ankommt, zeigt das Häkchen „angemeldet“.', tag: 'test', icon: 'icon-192.png?v=5', badge: 'badge-96.png?v=1' }); toast('Testmeldung gesendet – schau in die Mitteilungen.'); }
     catch (err) { toast('Testmeldung nicht möglich.'); }
@@ -4945,6 +4950,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.52.1', ['Benachrichtigungen → „Neu prüfen“ zeigt jetzt kurz „Wird geprüft …“ mit Ladekreis und danach das Ergebnis als Meldung.']],
   ['1.52.0', ['Weicher Wechsel zwischen den Menüpunkten: Der Inhalt blendet kurz aus, oben läuft eine dünne Ladeleiste, dann gleitet die neue Seite herein.']],
   ['1.51.0', ['Knöpfe, Überschriften und Hinweise zeigen Strich-Icons im Stil der unteren Leiste statt Emojis.']],
   ['1.50.0', ['Einstellungsgruppen mit Strich-Icons im Stil der unteren Leiste statt Emojis.']],
