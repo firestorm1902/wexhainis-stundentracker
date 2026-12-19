@@ -699,7 +699,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.46.1';
+const APP_VERSION = '1.46.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1140,6 +1140,18 @@ new MutationObserver(() => {
   }
   const sched = first => setTimeout(() => { edgeWasp(); sched(false); }, first ? R(45000, 90000) : R(120000, 300000));
   sched(true);
+  // Zählt App-Öffnungen (alle drei Apps zusammen): alle 3–6 Öffnungen sitzt die Wespe kurz nach dem Start am Rand
+  const opened = () => {
+    try {
+      let n = (+localStorage.getItem('wex_eg_n') || 0) + 1, t = +localStorage.getItem('wex_eg_t') || 0;
+      if (!t) t = 3 + Math.floor(Math.random() * 4);
+      if (n >= t) { n = 0; t = 3 + Math.floor(Math.random() * 4); setTimeout(() => edgeWasp(), R(6000, 14000)); }
+      localStorage.setItem('wex_eg_n', n); localStorage.setItem('wex_eg_t', t);
+    } catch (e) {}
+  };
+  opened();
+  let hid = 0;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hid = Date.now(); else if (hid && Date.now() - hid > 600000) { hid = 0; opened(); } });
   // ---- fliegende Wespe (Logo-Tipp, Schütteln, Cursor)
   function mini(w, bat) { const el = document.createElement('div'); el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;left:0;top:0;z-index:99991;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));will-change:transform'; el.innerHTML = wsp('fly', false, w || 70, bat === undefined ? batOn() : bat); document.body.appendChild(el); flap(el.querySelector('.wg'), 55); return el; }
   function cross(bat) {
@@ -4834,6 +4846,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.46.2', ['Die Rand-Wespe besucht dich jetzt auch öfter direkt nach dem Öffnen der App.']],
   ['1.46.1', ['Wespen-Flug: Der Titel bricht jetzt erst, wenn die Wespe dort ankommt.']],
   ['1.46.0', ['Neue kleine Überraschungen rund um die Wespe – schau mal genau hin.']],
   ['1.45.2', ['Wespen-Flug: Erst bricht der Untertitel, dann nimmt der Schriftzug Anlauf und zerbricht mit Rums und Staub.']],
