@@ -758,7 +758,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.73.0';
+const APP_VERSION = '1.73.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4592,6 +4592,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.73.1', ['Behoben: We(x) Chat und Stundentracker konnten sich auf demselben Handy gegenseitig die Push-Anmeldung löschen.']],
   ['1.73.0', ['Wer zu WexApps weitergeleitet wird und dort die Benachrichtigungen erlaubt hat, bekommt sie nur noch über WexApps, nicht mehr zusätzlich über den Stundentracker.']],
   ['1.72.0', ['Tritt ein Fehler auf, erscheint oben „Melden“: Die Meldung geht mit automatischem Screenshot an den Super-Admin. Auch von Hand über Kontakt & Feedback → Fehler → „Mit Screenshot melden“.']],
   ['1.71.1', ['iPhone: „Kontakt & Feedback“ in We(x) Chat, WexUmzug und WexApps bleibt beim Tippen über der Tastatur sichtbar (gemeinsamer Kern).']],

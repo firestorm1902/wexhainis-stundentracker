@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.15.0';
+window.WEX_BASE_VERSION = '1.16.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1191,6 +1191,27 @@ window.wexContact = function (o) {
   if (!o.silent) paint();
   wexErr.ui = { ok: () => !!me() && !ov, open: x => open('new', 'bug', x) };
   return { sync, open, report: t => { draft = String(t || ''); open('new', 'bug'); } };
+};
+
+/* ---------- Push-Kennung ohne Messaging-SDK ----------
+   Das SDK merkt sich je Adresse und appId nur EINE Kennung. Alle Wex-Apps liegen auf derselben Adresse, mehrere teilen sich die appId:
+   getToken() der einen App löscht dann die Kennung der anderen. Deshalb hier direkt: Push-Abo des eigenen Service Workers,
+   eigene Installation, Registrierung bei Google. last = { tok, ep, t } der letzten Anmeldung (nur übergeben, wenn der Server sie noch kennt);
+   sie wird 7 Tage weiterverwendet, solange das Abo gleich bleibt. Ergebnis: { tok, ep, t, fresh }. */
+window.wexPushTok = async (reg, cfg, vapid, last) => {
+  const s = vapid.replace(/-/g, '+').replace(/_/g, '/'), key = Uint8Array.from(atob(s + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+  const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  if (last && last.tok && last.ep === sub.endpoint && Date.now() - last.t < 7 * 864e5) return { tok: last.tok, ep: last.ep, t: last.t, fresh: true };
+  const j = sub.toJSON(), hd = { 'Content-Type': 'application/json', Accept: 'application/json', 'x-goog-api-key': cfg.apiKey }, P = cfg.projectId;
+  const fb = crypto.getRandomValues(new Uint8Array(17)); fb[0] = 0x70 | (fb[0] & 0x0f);
+  const fid = btoa(String.fromCharCode.apply(null, fb)).replace(/\+/g, '-').replace(/\//g, '_').slice(0, 22);
+  const ir = await fetch('https://firebaseinstallations.googleapis.com/v1/projects/' + P + '/installations', { method: 'POST', headers: hd, body: JSON.stringify({ fid, authVersion: 'FIS_v2', appId: cfg.appId, sdkVersion: 'w:0.6.18' }) });
+  if (!ir.ok) throw new Error('Installation ' + ir.status);
+  const at = (await ir.json()).authToken.token;
+  const fr = await fetch('https://fcmregistrations.googleapis.com/v1/projects/' + P + '/registrations', { method: 'POST', headers: Object.assign({ 'x-goog-firebase-installations-auth': 'FIS ' + at }, hd), body: JSON.stringify({ web: { endpoint: sub.endpoint, auth: j.keys.auth, p256dh: j.keys.p256dh, applicationPubKey: vapid } }) });
+  if (!fr.ok) throw new Error('Registrierung ' + fr.status);
+  const tok = (await fr.json()).token; if (!tok) throw new Error('keine Kennung erhalten');
+  return { tok, ep: sub.endpoint, t: Date.now(), fresh: false };
 };
 
 /* ---------- Weiterleitung zu WexApps ----------
