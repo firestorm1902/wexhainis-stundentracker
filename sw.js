@@ -1,5 +1,5 @@
 // Bei jeder Änderung der App hier VERSION und in index.html APP_VERSION hochzählen
-const VERSION = '1.70.0';
+const VERSION = '1.70.1';
 const C = 'stundentracker-' + VERSION;
 const HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=1.3.6', './icon.svg?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './maskable-192.png?v=5', './maskable-512.png?v=5', './apple-touch-icon.png?v=5', './favicon-32.png?v=5', './badge-96.png?v=1'];
@@ -24,8 +24,9 @@ self.addEventListener('fetch', e => {
     })));
     return;
   }
+  const core = u.origin === location.origin && u.pathname.startsWith('/wexhainis-stundentracker/core/');   // gemeinsame Bausteine immer frisch (sonst bis zu 10 Min. alter Stand)
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, core ? { cache: 'no-cache' } : undefined).then(r => {
       if (r && (r.ok || r.type === 'opaque')) { const k = r.clone(); caches.open(C).then(c => c.put(e.request, k)); }
       return r;
     }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))

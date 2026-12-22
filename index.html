@@ -755,7 +755,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.70.0';
+const APP_VERSION = '1.70.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4585,6 +4585,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.70.1', ['Gemeinsame Bausteine werden immer frisch geladen – Korrekturen wie gegen nicht angezeigte Bereiche wirken sofort statt erst nach bis zu 10 Minuten.']],
   ['1.70.0', ['Intro (Maske mit Trommelschlag) jetzt auch beim Öffnen der App, wenn man schon angemeldet ist – einmal pro Start, nicht nach Updates und nicht in WexApps eingebettet.']],
   ['1.69.1', ['Hell/Dunkel-Wechsel aus einer anderen App ohne Animation (behebt Absturz in WexApps beim Umschalten).']],
   ['1.69.0', ['PC-Ansicht: ab 1100 px Breite Menü als Seitenleiste links und breiterer Inhalt.', 'Einsatzplanung am PC: Einsatz über die volle Breite, Plan als Brett (Spalten = Kategorien, Zeilen = Zeiten, Aufgaben darunter) mit Personenliste rechts. Personen per Ziehen und Ablegen einteilen, verschieben oder austragen; beim Ziehen zeigen die Schichten Wunsch (grün), Ausweichen (gelb) und Zeitkonflikte (rot).']],
