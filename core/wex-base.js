@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.11.0';
+window.WEX_BASE_VERSION = '1.12.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1007,3 +1007,90 @@ window.wexChangelogHTML = function (list, cur) {
     patch(el, b, 0);
   };
 })();
+
+/* ---------- Kontakt & Feedback (Pflicht in jeder Wex-App) ----------
+   wexContact({ app, ver, F, db, user, name }) hängt den Knopf „Kontakt & Feedback“ über die Fußzeile (#foot) und liefert
+   { sync, open }. sync() bei jeder Änderung der Anmeldung aufrufen (am besten in footRender). Nachrichten landen in msgs/ und
+   damit im Posteingang der Admin-App; die Antwort kommt in der App an. info beginnt immer mit „{app} v{Version}“.
+   user() = angemeldeter Nutzer (Firebase) oder null, name() = Name genau wie im Profil (users/{uid}.name, prüfen die Regeln). */
+window.wexContact = function (o) {
+  const KIND = [['msg', 'Nachricht'], ['bug', 'Fehler melden'], ['idea', 'Idee']], LAB = { msg: '💬 Nachricht', bug: '🐞 Fehler', idea: '💡 Idee' };
+  const HINT = { msg: 'Deine Nachricht', bug: 'Was ist passiert? Was hast du davor gemacht?', idea: 'Was können wir besser machen?' };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const say = t => { try { if (window.toast) window.toast(t); } catch (e) {} };
+  const when = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  let uid = '', off = null, L = [], contact = null, ov = null, kind = 'msg', draft = '', back = null;
+  // „gelesen“ gilt für alle Wex-Apps: überall sind dieselben Nachrichten zu sehen
+  const keys = () => ['wexfb_seen_' + uid, 'wexstunden_msgseen_' + uid, 'strichliste_msgseen'];
+  const seen = () => { try { return Math.max(...keys().map(k => +localStorage.getItem(k) || 0)); } catch (e) { return 0; } };
+  const unread = () => L.filter(m => m.replyAt && m.replyAt > seen()).length;
+  const W = document.createElement('div'); W.className = 'wexfbW'; W.hidden = true;
+  W.innerHTML = '<button type="button" class="wexfbB"></button>';
+  const foot = document.getElementById('foot'); if (foot) foot.before(W); else document.body.append(W);
+  W.firstChild.onclick = () => open(unread() ? 'mine' : 'new');
+  function paint() {
+    const n = unread(); W.hidden = !uid;
+    W.firstChild.innerHTML = '<span>💬 Kontakt &amp; Feedback' + (n ? ' <b>' + n + ' neu</b>' : '') + '</span><small>Frage, Fehler oder Idee? Schreib uns.</small>';
+  }
+  function sync() {
+    const u = o.user(), id = (u && !u.isAnonymous && u.uid) || '';
+    if (id === uid) return; uid = id; L = []; draft = ''; if (off) { try { off(); } catch (e) {} off = null; } if (ov) close(); paint(); if (!id) return;
+    let first = true;
+    off = o.F.onSnapshot(o.F.query(o.F.collection(o.db, 'msgs'), o.F.where('uid', '==', id)), s => {
+      const n0 = unread(); L = s.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => b.t - a.t);
+      if (!first && unread() > n0 && !ov) say('Neue Antwort – unten bei „Kontakt & Feedback“'); first = false; paint(); if (ov && ov.dataset.v === 'mine') view('mine');
+    }, e => console.warn('Kontakt', e));
+  }
+  function close() { if (!ov) return; const x = ov; ov = null; document.removeEventListener('keydown', key, true); x.remove(); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
+  function key(e) { if (e.key === 'Escape' && ov) { e.stopPropagation(); close(); } }
+  function open(v, k) {
+    if (!uid) return say('Bitte zuerst anmelden.');
+    if (k) kind = k;
+    if (!ov) {
+      back = document.activeElement; ov = document.createElement('div'); ov.className = 'wexfbM'; ov.innerHTML = '<div class="wexfbC" role="dialog" aria-modal="true" aria-label="Kontakt &amp; Feedback"></div>';
+      ov.addEventListener('click', click); document.addEventListener('keydown', key, true); document.body.append(ov); document.documentElement.classList.add('wexfbO');
+      if (!contact) o.F.getDoc(o.F.doc(o.db, 'config', 'contact')).then(s => { contact = s.exists() ? s.data() : {}; if (ov && ov.dataset.v === 'new') tel(); }).catch(() => {});
+    }
+    view(v || 'new');
+  }
+  function tel() {
+    const el = ov.querySelector('.wexfbT'), c = contact || {}, t = String(c.tel || '').trim(); if (!el) return;
+    el.innerHTML = (c.name ? 'Geht an <b>' + esc(c.name) + '</b>. ' : 'Geht an den technischen Admin. ') + 'Die Antwort kommt hier in der App.' + (t ? '<br><a href="tel:' + esc(t.replace(/[^\d+]/g, '')) + '">📞 Anrufen: ' + esc(t) + '</a>' : '');
+  }
+  function view(v) {
+    const C = ov.firstChild; ov.dataset.v = v;
+    const head = t => '<div class="wexfbH"><h3>' + t + '</h3><button type="button" data-fb="x" aria-label="Schließen">✕</button></div>';
+    if (v === 'mine') {
+      const s0 = seen();
+      C.innerHTML = head('Meine Nachrichten') + (L.slice(0, 30).map(m => '<div class="wexfbI' + (m.replyAt > s0 ? ' neu' : '') + '"><small>' + (LAB[m.kind] || LAB.msg) + ' · ' + when(m.t) + (m.status === 'done' ? ' · erledigt' : m.reply ? '' : m.read ? ' · gelesen' : '') + '</small><p>' + esc(m.text) + '</p>' +
+        (m.reply ? '<div class="wexfbR"><b>' + esc(m.replyBy || 'Antwort') + '</b> <small>' + (m.replyAt ? when(m.replyAt) : '') + '</small><p>' + esc(m.reply) + '</p></div>' : '') + '</div>').join('') || '<p class="wexfbT">Noch keine Nachrichten.</p>') +
+        '<div class="wexfbF"><button type="button" data-fb="new" class="pri">Neue Nachricht</button></div>';
+      try { keys().forEach(k => localStorage.setItem(k, String(Date.now()))); } catch (e) {} paint(); return;
+    }
+    C.innerHTML = head('Kontakt &amp; Feedback') + '<p class="wexfbT"></p><div class="wexfbK" role="group" aria-label="Art">' + KIND.map(([k, t]) => '<button type="button" data-fbk="' + k + '" aria-pressed="' + (k === kind) + '">' + t + '</button>').join('') + '</div>' +
+      '<label class="wexfbL"><span>' + HINT[kind] + '</span><textarea rows="5" maxlength="1000"></textarea></label><label class="wexfbD"' + (kind === 'bug' ? '' : ' hidden') + '><input type="checkbox" checked> <span>Geräte-Infos mitsenden (Handy, Browser)</span></label>' +
+      '<div class="wexfbF">' + (L.length ? '<button type="button" data-fb="mine">Meine Nachrichten (' + L.length + ')</button>' : '') + '<button type="button" data-fb="send" class="pri">Senden</button></div>';
+    tel(); const t = C.querySelector('textarea'); t.value = draft; t.oninput = () => { draft = t.value; }; setTimeout(() => { if (t.isConnected) t.focus({ preventScroll: true }); }, 60);
+  }
+  function click(e) {
+    if (e.target === ov) return close();
+    const k = e.target.closest('[data-fbk]');
+    if (k) { kind = k.dataset.fbk; ov.querySelectorAll('[data-fbk]').forEach(b => b.setAttribute('aria-pressed', String(b === k))); ov.querySelector('.wexfbL span').textContent = HINT[kind]; ov.querySelector('.wexfbD').hidden = kind !== 'bug'; return; }
+    const b = e.target.closest('[data-fb]'); if (!b) return; const a = b.dataset.fb;
+    if (a === 'x') close(); else if (a === 'send') send(b); else view(a);
+  }
+  async function send(b) {
+    const text = draft.trim().slice(0, 1000), dev = kind === 'bug' && ov.querySelector('.wexfbD input').checked, k = kind, u = o.user();
+    if (text.toLowerCase().replace(/[^a-zäöüß]/g, '') === 'batman') { draft = ''; close(); try { wexEgg.batman(); } catch (e) {} return; }
+    if (text.length < 3) return say('Bitte etwas schreiben.');
+    b.disabled = true;
+    try {
+      const p = o.F.addDoc(o.F.collection(o.db, 'msgs'), { uid: u.uid, name: o.name(), email: String(u.email || '').toLowerCase(), kind: k, text, info: (o.app + ' v' + o.ver + (dev ? ' · ' + navigator.userAgent + ' · ' + screen.width + '×' + screen.height : '')).slice(0, 600), t: Date.now(), read: false, status: 'open' });
+      if (navigator.onLine === false) p.catch(e => console.warn('Kontakt', e)); else await p;
+      draft = ''; try { planeFly(b); } catch (e) {} close();
+      say(navigator.onLine === false ? 'Wird gesendet, sobald du wieder online bist.' : k === 'bug' ? 'Danke für die Meldung!' : k === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
+    } catch (e) { console.warn('Kontakt', e); b.disabled = false; say(e && e.code === 'permission-denied' ? 'Nicht gesendet: Dafür fehlt die Berechtigung.' : 'Nicht gesendet. Bitte noch einmal versuchen.'); }
+  }
+  paint();
+  return { sync, open };
+};
