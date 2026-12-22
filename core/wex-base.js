@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.8.0';
+window.WEX_BASE_VERSION = '1.9.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -24,6 +24,28 @@ window.WEX_BASE_VERSION = '1.8.0';
     if (e.origin !== location.origin || !e.data || typeof e.data.wexVis !== 'boolean' || e.data.wexVis === vis) return;
     vis = e.data.wexVis; document.dispatchEvent(new Event('visibilitychange'));
   });
+})();
+/* ---------- PC-Ansicht ----------
+   Ab 1100 px Breite bekommt <html> die Klasse wexpc (CSS in wex-core.css: Seitenleiste statt Menü unten, breiterer Inhalt).
+   --wexTop = Unterkante der Kopfzeile (header.top), damit die Seitenleiste darunter beginnt. Ohne sichtbares [data-wexnav] → Klasse wexpc-nonav.
+   Wechsel melden: Ereignis „wexpc“ auf window (detail = true/false). Abfrage: window.wexPC(). */
+(function () {
+  const mq = window.matchMedia ? matchMedia('(min-width: 1100px)') : null, R = document.documentElement;
+  const on = () => !!(mq && mq.matches);
+  window.wexPC = on;
+  const top = () => { const h = document.querySelector('header.top'); R.style.setProperty('--wexTop', h ? Math.max(0, Math.round(h.getBoundingClientRect().bottom)) + 'px' : '0px'); };
+  const nav = () => { const n = document.querySelector('[data-wexnav]'); R.classList.toggle('wexpc-nonav', !n || n.hidden); };
+  const apply = () => { R.classList.toggle('wexpc', on()); if (on()) { top(); nav(); } };
+  apply();
+  if (mq) (mq.addEventListener ? mq.addEventListener('change', () => { apply(); dispatchEvent(new CustomEvent('wexpc', { detail: on() })); }) : mq.addListener(apply));
+  const start = () => {
+    apply();
+    const h = document.querySelector('header.top');
+    if (h && window.ResizeObserver) new ResizeObserver(() => on() && top()).observe(h);
+    if (window.MutationObserver) new MutationObserver(() => on() && nav()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'], childList: true });
+    addEventListener('resize', () => on() && top());
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 /* ---------- Bewegung ---------- */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) { return false; } };

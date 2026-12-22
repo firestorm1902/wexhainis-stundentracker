@@ -410,6 +410,40 @@ html.vt-out :is(main){opacity:0;transition:opacity 110ms ease-in}
 /* Neues Menü: höchstens 5 Reiter – „Daten“ steckt im Konto */
 html.nm #nav button[data-v="data"]{display:none}
 html:not(.nm) #dBack{display:none}
+/* ---------- PC-Ansicht (html.wexpc aus core/wex-base.js) ---------- */
+html.wexpc .top nav button::after{display:none!important}
+html.wexpc .top nav button::before{flex:none}
+html.wexpc body::after{height:24px!important}
+html.wexpc .ebar{bottom:0!important}
+html.wexpc main{--wexW:880px}
+html.wexpc main:has(#vAuth:not([hidden])){--wexW:560px}
+html.wexpc.ewide main:has(#vEins:not([hidden])){--wexW:1560px}
+html.wexpc.ewide #vEins:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:0 16px;align-items:start}
+html.wexpc.ewide #vEins > *{grid-column:auto;margin-top:0}
+html.wexpc.ewide #vEins > .btn:first-child,html.wexpc.ewide #vEins > .eadm,html.wexpc.ewide #vEins > .ebanner{grid-column:1/-1}
+.ebcand summary{font-size:.8rem;color:var(--mu);cursor:pointer;padding:4px 0}.ebcand[open] summary{color:var(--ink)}
+/* Planungsbrett */
+.ebw{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;align-items:start;margin-top:10px}
+.ebgrid{display:grid;gap:8px;overflow-x:auto}
+.ebh{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--wy2);border:1px solid var(--wy);font-size:.95rem}
+.ebh:first-child{background:transparent;border:0}
+.ebt{white-space:pre-line;font-weight:700;font-size:.82rem;color:var(--mu);padding-top:10px;text-align:right}
+.ebc{display:flex;flex-direction:column;gap:8px;min-width:0}.ebc.empty{border:1px dashed var(--line);border-radius:10px;min-height:60px}
+.ebc .eshift,.ebtasks .eshift{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;margin:0;background:var(--card);transition:border-color .12s,background .12s,opacity .12s}
+.ebtasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
+.ebpool{position:sticky;top:calc(var(--wexTop,0px) + 10px);max-height:calc(100vh - var(--wexTop,0px) - 90px);display:flex;flex-direction:column;gap:6px;padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.ebpool input{margin:4px 0}
+.ebpl{overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px}
+.ebp{display:flex;flex-direction:column;padding:6px 9px;border:1px solid var(--line);border-radius:9px;cursor:grab;background:var(--bg)}
+.ebp.none{border-color:var(--wy);background:var(--wy2)}
+.ebp small{font-size:.74rem;line-height:1.25}
+.ebw [draggable=true]{cursor:grab}.ebw [draggable=true]:active{cursor:grabbing}
+.ebw.dragging .eshift.dw{border-color:#2bb24c;background:rgba(43,178,76,.10)}
+.ebw.dragging .eshift.da{border-color:var(--wy);background:var(--wy2)}
+.ebw.dragging .eshift.dn{opacity:.55}
+.ebw.dragging .eshift.dc{border-color:#e5484d;opacity:.7}
+.ebw.dragging .eshift.dc .eshtop::after{content:' ⏰ Zeitkonflikt';color:#e5484d;font-size:.75rem;font-weight:700}
+.ebw.dragging .eshift.dover,.ebw.dragging .ebpool.dover{outline:3px solid var(--ink);outline-offset:1px;opacity:1}
 </style>
 </head>
 <body>
@@ -421,7 +455,7 @@ html:not(.nm) #dBack{display:none}
     <div class="top-side"><button type="button" class="hb" id="helpBtn" aria-label="Hilfe und Infos">?</button><button type="button" class="hb" id="themeBtn" aria-label="Hell- oder Dunkelmodus"></button><span class="net" id="net">…</span></div>
   </div>
   <div class="acct-row"><button type="button" class="hb bell" id="bellBtn" hidden aria-label="Meldungen">🔔<em id="bellN"></em></button><button type="button" class="hb whoami" id="whoami" hidden aria-label="Mein Konto"></button></div>
-  <nav id="nav" hidden>
+  <nav id="nav" data-wexnav hidden>
   <button data-v="new" class="on">Eintragen</button>
   <button data-v="list">Liste</button>
   <button data-v="eins" id="neins" hidden>Einsätze</button>
@@ -462,7 +496,7 @@ html:not(.nm) #dBack{display:none}
   </div>
   </div>
 </header>
-<main>
+<main data-wexmain>
   <div id="bcBox"></div>
   <div class="mut" id="sum" hidden></div>
   <div class="err" id="err" hidden></div>
@@ -721,7 +755,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.68.3';
+const APP_VERSION = '1.69.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -2857,6 +2891,7 @@ function renderEinsHint() {
 
 /* --- Reiter Einsätze --- */
 function renderEins() { keepUI(renderEins0); }
+addEventListener('wexpc', () => { try { if (S.view === 'eins') renderEins(); } catch (e) {} });
 function renderEins0() {
   const v = $('vEins');
   const ae = document.activeElement;
@@ -2865,6 +2900,7 @@ function renderEins0() {
   if (eEdit) { v.append(einsForm()); return; }
   const e = S.einsSel && S.eins.find(x => x.id === S.einsSel);
   if (S.einsSel && !e) S.einsSel = null;
+  document.documentElement.classList.toggle('ewide', !!(e && canEins()));   // PC: Einsatz mit Planung über die volle Breite
   if (e) { v.append(einsDetail(e)); return; }
   if (canEins()) { const b = el('button', 'btn', '+ Neuer Einsatz'); b.onclick = () => { eEdit = newEins(); renderEins(); window.scrollTo(0, 0); }; v.append(b); }
   const up = S.eins.filter(e => !ePast(e)), past = S.eins.filter(ePast).reverse();
@@ -3228,6 +3264,73 @@ function catSections(e, tab, f, rowFn, sumFn, defOpen) {
     f.append(d);
   });
 }
+/* ---------- PC: Planungsbrett ----------
+   Spalten = Kategorien (z. B. Bar, Kasse, Küche), Zeilen = Zeiten, darunter die Aufgaben; rechts alle Gemeldeten.
+   Ziehen und Ablegen: Person aus der Liste rechts oder „Verfügbar“ in eine Schicht = eintragen, von Schicht zu Schicht = verschieben,
+   zurück in die Liste = austragen. Beim Ziehen zeigen die Schichten den Wunsch der Person (⭐ grün, ✓ gelb, sonst grau, ⏰ Zeitkonflikt). */
+const PCW = () => !!(window.wexPC && wexPC());
+const PQ = {};   // Suche in der Personenliste je Einsatz
+function einsBoard(e, plan, touch, shiftRow, catSum, gotOf, clashes) {
+  const y = e.date.slice(0, 4), wrap = el('div', 'ebw'), board = el('div', 'eboard'), real = realSh(e), tasks = (e.shifts || []).filter(isTask);
+  const cats = []; real.forEach(s => { const c = s.cat || ''; if (!cats.includes(c)) cats.push(c); });
+  const slots = []; real.forEach(s => { const k = s.from + '–' + s.to; if (!slots.includes(k)) slots.push(k); });
+  const g = el('div', 'ebgrid'); g.style.gridTemplateColumns = '84px repeat(' + cats.length + ', minmax(210px, 1fr))';
+  g.append(el('div', 'ebh'));
+  cats.forEach(c => { const h = el('div', 'ebh'); h.append(el('b', null, c || 'Schichten')); const sm = el('span', 'ecats'); catSum(real.filter(x => (x.cat || '') === c)).forEach(n => sm.append(n)); h.append(sm); g.append(h); });
+  slots.forEach(k => {
+    g.append(el('div', 'ebt', k.replace('–', '–\n') + ' Uhr'));
+    cats.forEach(c => { const sh = real.filter(x => (x.cat || '') === c && x.from + '–' + x.to === k); const cell = el('div', 'ebc'); sh.forEach(x => cell.append(shiftRow(x, true))); if (!sh.length) cell.classList.add('empty'); g.append(cell); });
+  });
+  if (real.length) board.append(g);
+  if (tasks.length) { board.append(el('h3', 'eh3', 'Aufgaben')); const tg = el('div', 'ebtasks'); tasks.forEach(x => tg.append(shiftRow(x, false))); board.append(tg); }
+  // Personenliste rechts
+  const pool = el('aside', 'ebpool'), q = el('input'); q.type = 'search'; q.placeholder = 'Person suchen …'; q.value = PQ[e.id] || '';
+  pool.append(el('b', null, '👥 Gemeldet'), el('small', 'mut', 'In eine Schicht ziehen = einteilen, hierher zurück = austragen. Beim Ziehen: grün = Wunsch ⭐, gelb = geht auch ✓, rot = Zeitkonflikt.'), q);
+  const list = el('div', 'ebpl'); pool.append(list);
+  const people = eMelds.filter(m => !isDecl(m)).map(m => ({ m, got: gotOf(m.uid), open: openFor(m.uid, y), wish: Object.keys(m.s || {}).length }));
+  const fill = () => {
+    const t = (q.value || '').trim().toLowerCase(); PQ[e.id] = q.value; list.replaceChildren();
+    people.filter(x => !t || String(x.m.name || '').toLowerCase().includes(t)).sort((a, b) => a.got.length - b.got.length || b.open - a.open || String(a.m.name).localeCompare(String(b.m.name), 'de')).forEach(x => {
+      const it = el('div', 'ebp' + (x.got.length ? '' : ' none')); it.draggable = true; it.dataset.uid = x.m.uid;
+      it.append(el('b', null, x.m.name || '?'), el('small', 'mut', (x.got.length ? x.got.length + (x.got.length === 1 ? ' Schicht' : ' Schichten') : 'noch nicht eingeteilt') + (x.m.max ? ' · max. ' + x.m.max : '') + ' · ' + x.wish + ' gewünscht' + (x.open > 0 ? ' · fehlen ' + nf(x.open) + ' h' : '')));
+      if (x.m.note) it.append(el('small', 'mxnote', x.m.note));
+      it.title = x.got.map(shLabel).join(', ');
+      list.append(it);
+    });
+    if (!list.children.length) list.append(el('small', 'mut', 'Niemand gefunden.'));
+  };
+  q.oninput = fill; fill();
+  wrap.append(board, pool);
+  // Ziehen und Ablegen
+  let drag = null;
+  const shiftBy = id => (e.shifts || []).find(x => x.id === id);
+  const mark = on => wrap.querySelectorAll('.eshift[data-sid]').forEach(r => {
+    r.classList.remove('dw', 'da', 'dn', 'dc', 'dover');
+    if (!on || !drag) return; const sx = shiftBy(r.dataset.sid), m = eMelds.find(x => x.uid === drag.uid), v = m && ((m.s || {})[sx.id] || ((m.nach || {})[sx.id] ? 'w' : ''));
+    if (sx.id === drag.from) return;
+    r.classList.add(plan[sx.id].includes(drag.uid) ? 'dn' : !isTask(sx) && clashes2(drag.uid, sx, drag.from) ? 'dc' : v === 'w' ? 'dw' : v === 'a' ? 'da' : 'dn');
+  });
+  const clashes2 = (uid, sx, from) => { const a = shSpan(sx); return !!a && gotOf(uid).some(o => o.id !== from && !isTask(o) && (b => b && a.a < b.b && b.a < a.b)(shSpan(o))); };
+  wrap.addEventListener('dragstart', ev => {
+    const t = ev.target.closest('[data-uid]'); if (!t) return;
+    drag = { uid: t.dataset.uid, from: t.dataset.from || '' }; ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', drag.uid); } catch (er) {}
+    wrap.classList.add('dragging'); setTimeout(() => mark(true), 0);
+  });
+  wrap.addEventListener('dragend', () => { drag = null; wrap.classList.remove('dragging'); mark(false); pool.classList.remove('dover'); });
+  wrap.addEventListener('dragover', ev => {
+    if (!drag) return; const r = ev.target.closest('.eshift[data-sid]'), p = ev.target.closest('.ebpool');
+    if (r || (p && drag.from)) { ev.preventDefault(); ev.dataTransfer.dropEffect = 'move'; }
+    wrap.querySelectorAll('.dover').forEach(x => { if (x !== r && x !== p) x.classList.remove('dover'); }); (r || p) && (r || p).classList.add('dover');
+  });
+  wrap.addEventListener('drop', ev => {
+    if (!drag) return; ev.preventDefault(); const r = ev.target.closest('.eshift[data-sid]'), p = ev.target.closest('.ebpool'), d = drag; drag = null;
+    const rm = sid => { const l = plan[sid]; const i = l.indexOf(d.uid); if (i >= 0) l.splice(i, 1); };
+    if (r) { const to = r.dataset.sid; if (to === d.from) return mark(false); if (plan[to].includes(d.uid)) { toast(uName(d.uid) + ' ist dort schon eingeteilt.'); return mark(false); } if (d.from) rm(d.from); plan[to].push(d.uid); hap(10); touch(); }
+    else if (p && d.from) { rm(d.from); hap(10); touch(); }
+    else mark(false);
+  });
+  return wrap;
+}
 /* Ansicht „Nach Personen“: wer hat welche Schichten, wer hat noch nichts, Wünsche mit einem Tipp eintragen */
 const PV = {};
 function einsPersons(e, plan, touch, chipMenu, gotOf, clashes) {
@@ -3388,8 +3491,7 @@ function einsPlan(e) {
       if (j < opts.length) { const x = opts[j]; plan[s.id].splice(plan[s.id].indexOf(uid), 1, x.u); const l = plan[x.o.id]; l.splice(l.indexOf(x.u), 1, uid); touch(); }
     } else if (i === 2) { plan[s.id].splice(plan[s.id].indexOf(uid), 1); touch(); }
   };
-  if (view === 'p') { f.append(einsPersons(e, plan, touch, chipMenu, gotOf, clashes)); }
-  else catSections(e, 'plan', f, (s, inCat) => {
+  const shiftRow = (s, inCat) => {
     const r = el('div', 'eshift'), list = plan[s.id], need = +s.need || 0, miss = need - list.length;
     const top = el('div', 'eshtop'); top.append(el('b', null, inCat ? shTime(s) : (isTask(s) ? '🎂 ' : '') + shLabel(s)),
       el('span', miss > 0 ? 'warnTxt' : 'okTxt', list.length + ' / ' + need + (miss > 0 ? ' · fehlt ' + miss : ' ✓')));
@@ -3428,11 +3530,29 @@ function einsPlan(e) {
       list.push(opts[i].uid); touch();
     };
     cw.append(more); r.append(cw);
+    if (PCW()) {   // PC: Personen per Ziehen und Ablegen einteilen, verschieben, entfernen
+      r.dataset.sid = s.id;
+      chips.querySelectorAll('.chip.in').forEach((c, i) => {
+        c.draggable = true; c.dataset.uid = list[i]; c.dataset.from = s.id;
+        // Chrome startet kein Ziehen auf <button> – Namen als Element mit Knopf-Rolle (Klick öffnet weiter das Menü)
+        const b = c.querySelector('button.chipname'); if (!b) return; const n = el('span', 'chipname'); n.setAttribute('role', 'button'); n.tabIndex = 0; n.append(...b.childNodes); n.onclick = b.onclick; n.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); b.onclick(); } }; b.replaceWith(n);
+      });
+      cw.querySelectorAll('.chip.add:not(.more)').forEach((b, i) => { const n = el('span', b.className); n.setAttribute('role', 'button'); n.tabIndex = 0; n.title = b.title; n.append(...b.childNodes); n.onclick = b.onclick; n.draggable = true; n.dataset.uid = cand[i].m.uid; b.replaceWith(n); });
+      // Vorschläge einklappen (rechts stehen ohnehin alle Gemeldeten); Zustand je Schicht merken
+      const ck = e.id + '|cand|' + s.id, d = el('details', 'ebcand'); d.open = !!CO[ck]; d.ontoggle = () => { CO[ck] = d.open; };
+      const fit = cand.filter(x => !x.clash && !x.full).length;
+      d.append(el('summary', null, cand.length ? (fit ? fit + ' verfügbar' : 'keiner frei') + (cand.length > fit ? ' · ' + (cand.length - fit) + ' mit Konflikt' : '') : 'weitere …'));
+      cw.replaceWith(d); d.append(cw); cw.querySelector(':scope > small')?.remove();
+    }
     return r;
-  }, list => {
+  };
+  const catSum = list => {
     const n = list.reduce((a, x) => a + plan[x.id].length, 0), need = list.reduce((a, x) => a + (+x.need || 0), 0), lt = LT.filter(x => list.includes(x.s)).length;
     return (lt ? [el('span', 'tag warn', '🙋 ' + lt)] : []).concat([el('span', n >= need ? 'okTxt' : 'warnTxt', n + ' / ' + need + (n >= need ? ' ✓' : ''))]);
-  }, list => list.some(x => plan[x.id].length < (+x.need || 0)));
+  };
+  if (view === 'p') { f.append(einsPersons(e, plan, touch, chipMenu, gotOf, clashes)); }
+  else if (PCW()) f.append(einsBoard(e, plan, touch, shiftRow, catSum, gotOf, clashes));
+  else catSections(e, 'plan', f, shiftRow, catSum, list => list.some(x => plan[x.id].length < (+x.need || 0)));
   const used = new Set([].concat(...Object.values(plan)));
   const res = eMelds.filter(m => !used.has(m.uid) && !isDecl(m)).map(m => m.name);
   if (res.length) f.append(el('small', 'mut eres', 'Gemeldet, aber nicht eingeteilt (Ersatz): ' + res.join(', ')));
@@ -4462,6 +4582,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.69.0', ['PC-Ansicht: ab 1100 px Breite Menü als Seitenleiste links und breiterer Inhalt.', 'Einsatzplanung am PC: Einsatz über die volle Breite, Plan als Brett (Spalten = Kategorien, Zeilen = Zeiten, Aufgaben darunter) mit Personenliste rechts. Personen per Ziehen und Ablegen einteilen, verschieben oder austragen; beim Ziehen zeigen die Schichten Wunsch (grün), Ausweichen (gelb) und Zeitkonflikte (rot).']],
   ['1.68.3', ['Kopfzeile: Schrift der Knöpfe wie in den anderen Wex-Apps (war zu dünn).', 'Hell/Dunkel: bisherige Einstellung wird einmalig für alle Wex-Apps übernommen.']],
   ['1.68.2', ['Hell/Dunkel gilt jetzt für alle Wex-Apps gemeinsam (auch in WexApps).']],
   ['1.68.1', ['Hell/Dunkel-Knopf: gleiche Symbole wie in allen Wex-Apps (Halbkreis = Auto, Sonne = Hell, Mond = Dunkel).']],

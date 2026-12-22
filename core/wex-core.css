@@ -140,3 +140,21 @@ html.a11y #wexUpd{font-size:1.05rem;padding:14px 22px}
 .wcl-x{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1.5px solid var(--ink,#222);background:var(--dlg,#fff);color:var(--ink,#222);font-size:1.3rem;line-height:1;cursor:pointer}
 /* Versionsverlauf: kein gelber Rand oben (wie Strichliste) – gilt nur für den Dialog mit dem Verlauf */
 #modal>div:has(.clv),.modal .card:has(.clv){border-top:2px solid var(--ink,#222)}
+
+/* ---------- PC-Ansicht (ab 1100 px Breite, Klasse html.wexpc aus wex-base.js) ----------
+   Die Apps markieren ihr Hauptmenü mit data-wexnav und den Inhaltsbereich mit data-wexmain.
+   Hauptmenü unten → Seitenleiste links (wie WexSuperAdmin), Kopfzeile über die ganze Breite, Inhalt breiter.
+   --wexTop = Höhe der Kopfzeile (setzt wex-base.js), --wexSide = Breite der Seitenleiste, --wexW = Inhaltsbreite (je App/Ansicht überschreibbar). */
+html.wexpc{--wexSide:220px;--wexW:1040px}
+html.wexpc header.top .top-in,html.wexpc header.top .acct-row,html.wexpc header.top .toppan{max-width:none!important;padding-left:28px!important;padding-right:28px!important}
+html.wexpc [data-wexnav]:not([hidden]){position:fixed!important;left:0!important;right:auto!important;top:var(--wexTop,0px)!important;bottom:0!important;width:var(--wexSide)!important;max-width:none!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;align-items:stretch!important;gap:3px!important;margin:0!important;padding:16px 12px!important;border:0!important;border-right:1px solid var(--line)!important;border-radius:0!important;background:var(--card,var(--white,#fff))!important;box-shadow:none!important;overflow-y:auto;z-index:25!important}
+html.wexpc [data-wexnav] > button{flex:0 0 auto!important;width:100%!important;display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:12px!important;min-height:44px!important;padding:8px 12px!important;border-radius:10px!important;font-size:.92rem!important;font-weight:600!important;text-align:left!important;color:var(--ink)!important;box-shadow:none!important;background:transparent!important}
+html.wexpc [data-wexnav] > button:hover{background:var(--wy2,rgba(245,192,0,.15))!important}
+html.wexpc [data-wexnav] > button.on{background:var(--wy)!important;color:#141414!important}
+html.wexpc [data-wexnav] > button .ic{width:26px!important;height:26px!important;background:transparent!important;flex:none}
+html.wexpc [data-wexnav] #navpill{display:none!important}
+html.wexpc [data-wexnav] .badge{margin-left:auto!important;position:static!important}
+html.wexpc [data-wexmain]{max-width:var(--wexW)!important;margin-left:max(calc(var(--wexSide) + 32px),calc((100% + var(--wexSide) - var(--wexW)) / 2))!important;margin-right:auto!important}
+html.wexpc.wexpc-nonav [data-wexmain]{margin-left:auto!important}
+html.wexpc #foot{margin-left:max(calc(var(--wexSide) + 32px),calc((100% + var(--wexSide) - var(--wexW)) / 2));margin-right:auto}
+html.wexpc.wexpc-nonav #foot{margin-left:auto}
