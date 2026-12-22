@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.16.0';
+window.WEX_BASE_VERSION = '1.16.1';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -835,8 +835,8 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
         if (/e-mail|mail/i.test(msg || '')) f = f.concat([...box.querySelectorAll('input[type=email]')]);
         if (!f.length) f = [...box.querySelectorAll('input[required], select[required], textarea[required]')].filter(x => !x.value);
         f.filter(vis).forEach(x => { x.classList.add('wb-bad'); x.setAttribute('aria-invalid', 'true'); x.addEventListener('input', () => { x.classList.remove('wb-bad'); x.removeAttribute('aria-invalid'); }, { once: true }); });
-        /* Meldung unter dem Knopf, aber nur in Formularen mit Eingabefeldern */
-        if (msg && !(o && o.noMsg) && box.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea')) {
+        /* Meldung unter dem Knopf, aber nur in Formularen mit Eingabefeldern (nicht in der Eingabezeile des Chats: dort würde sie das Feld zusammendrücken) */
+        if (msg && !(o && o.noMsg) && !el.closest('.cin, [data-nomsg]') && box.querySelector('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea')) {
           box.querySelectorAll('.wb-msg').forEach(x => x.remove());
           const m = document.createElement('div'); m.className = 'wb-msg'; m.setAttribute('role', 'alert'); m.textContent = String(msg).replace(/^[⚠️✗×\s]+/, '');
           (el.closest('.btns, .row, .bar, .brow, .actions, .sh-btns') || el).insertAdjacentElement('afterend', m);
