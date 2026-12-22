@@ -444,6 +444,8 @@ html.wexpc.ewide #vEins > .btn:first-child,html.wexpc.ewide #vEins > .eadm,html.
 .ebw.dragging .eshift.dc{border-color:#e5484d;opacity:.7}
 .ebw.dragging .eshift.dc .eshtop::after{content:' ⏰ Zeitkonflikt';color:#e5484d;font-size:.75rem;font-weight:700}
 .ebw.dragging .eshift.dover,.ebw.dragging .ebpool.dover{outline:3px solid var(--ink);outline-offset:1px;opacity:1}
+/* In WexApps eingebettet: kein Abstand für die Statusleiste (die Leiste von WexApps liegt schon darüber; Android meldet ihn dem Rahmen teils trotzdem → leerer Streifen über der Kopfzeile) */
+html.wex-emb .top{padding-top:0}
 </style>
 </head>
 <body>
@@ -755,7 +757,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.70.1';
+const APP_VERSION = '1.70.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4585,6 +4587,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.70.2', ['In WexApps kein leerer Streifen mehr über der Kopfzeile (Abstand für die Statusleiste nur außerhalb von WexApps).']],
   ['1.70.1', ['Gemeinsame Bausteine werden immer frisch geladen – Korrekturen wie gegen nicht angezeigte Bereiche wirken sofort statt erst nach bis zu 10 Minuten.']],
   ['1.70.0', ['Intro (Maske mit Trommelschlag) jetzt auch beim Öffnen der App, wenn man schon angemeldet ist – einmal pro Start, nicht nach Updates und nicht in WexApps eingebettet.']],
   ['1.69.1', ['Hell/Dunkel-Wechsel aus einer anderen App ohne Animation (behebt Absturz in WexApps beim Umschalten).']],
