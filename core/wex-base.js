@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.13.2';
+window.WEX_BASE_VERSION = '1.13.3';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -136,6 +136,8 @@ function softReload() {
   if (document.readyState === 'complete') done(); else addEventListener('load', done);
   setTimeout(() => { if (o.isConnected) { o.style.opacity = '0'; setTimeout(() => o.remove(), 350); } }, 5000);
 })();
+// Ziehbare Elemente (touch-action:none, z. B. App-Knopf, Hand-Knopf, Halte-Knöpfe) bekommen die Geste selbst: kein Herunterziehen, kein Neuladen
+window.wexDrag = n => { try { for (; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) if (getComputedStyle(n).touchAction === 'none') return true; } catch (e) {} return false; };
 // Herunterziehen zum Aktualisieren (nur in der installierten App; im Browser macht das der Browser selbst)
 (function () {
   let st = false; try { st = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
@@ -152,7 +154,8 @@ function softReload() {
   addEventListener('touchstart', e => {
     act = false; pull = 0;
     if (e.touches.length !== 1 || window.scrollY > 2) return;
-    let n = e.target; if (n.closest && n.closest('input,textarea,select,dialog,.modal,#dlg,#modal,.fbov,[role=dialog],video,canvas,#map,#rlov,#ohFab,#ohTrash,.fab')) return;
+    let n = e.target; if (n.closest && n.closest('input,textarea,select,dialog,.modal,#dlg,#modal,.fbov,[role=dialog],video,canvas,#map,#rlov,#ohFab,#ohTrash,#wfab,.fab')) return;
+    if (wexDrag(n)) return;
     while (n && n !== document.body) { if (n.scrollTop > 0) return; n = n.parentElement; }
     sy = e.touches[0].clientY; act = true;
   }, { passive: true });

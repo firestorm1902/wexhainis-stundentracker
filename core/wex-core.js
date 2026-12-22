@@ -528,7 +528,7 @@ try { (function (C) {
     document.body.appendChild(ind); return ind;
   }
   addEventListener('touchstart', e => {
-    t = null; if (e.touches.length !== 1 || open() || noGest(e.target)) return;
+    t = null; if (e.touches.length !== 1 || open() || noGest(e.target) || (window.wexDrag && wexDrag(e.target))) return;
     const x = e.touches[0].clientX, y = e.touches[0].clientY;
     if (x <= EDGE && BACK) {   // Zurück vom Rand
       const b = [...document.querySelectorAll(BACK)].find(vis), m = main();
