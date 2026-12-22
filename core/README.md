@@ -39,3 +39,7 @@ Regeln:
 
 ## Mülleimer (Pflicht beim Löschen)
 `binDrop(el)`, `collapseRow(el)` und neu `binFly(el)` (Element bleibt danach sichtbar). Sicherheitsnetz `wexBinAuto()`: WexBase merkt sich angetippte Lösch-Knöpfe; löscht die App danach über `deleteDoc` oder `writeBatch().delete` (eingehängt in `wexHook`) und kam in den letzten 2,5 s kein Mülleimer, fliegt die Zeile des Knopfs hinein. Jede App ruft den Mülleimer trotzdem selbst auf (siehe CLAUDE.md).
+
+
+## Sichtbarer Bereich / Tastatur (wexVV)
+`wexVV()` → `{ t, h, kb }`: sichtbarer Teil der Seite in eigenen Koordinaten, auch im WexApps-iframe (iOS verkleinert iframes bei offener Tastatur nicht; gerechnet wird mit `parent.visualViewport` und `frameElement`). `<html>` bekommt `wexkb` bei offener Tastatur, `--wexvvt`/`--wexvvh`, Ereignis `wexvv`. WexApps bekommt `frkb` (Tastatur in der App offen) und `frsab` (App hat selbst den Home-Balken-Abstand → `#frames` ohne eigenen Abstand). Bei offener Tastatur unten keinen `env(safe-area-inset-bottom)`-Abstand zeigen (`html.wexkb …`).

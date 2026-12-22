@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.9.0';
+window.WEX_BASE_VERSION = '1.10.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -24,6 +24,34 @@ window.WEX_BASE_VERSION = '1.9.0';
     if (e.origin !== location.origin || !e.data || typeof e.data.wexVis !== 'boolean' || e.data.wexVis === vis) return;
     vis = e.data.wexVis; document.dispatchEvent(new Event('visibilitychange'));
   });
+})();
+/* ---------- Sichtbarer Bereich + Bildschirmtastatur (auch in WexApps) ----------
+   iOS verkleinert ein iframe nicht, wenn die Tastatur aufgeht; das sieht nur die äußere Seite (WexApps).
+   wexVV() gibt den sichtbaren Teil dieser Seite in eigenen Koordinaten: { t, h } (Pixel ab oben, Höhe).
+   <html> bekommt die Klasse wexkb, solange die Tastatur offen ist (dann unten kein Abstand für den Home-Balken),
+   und --wexvvt/--wexvvh. Bei jeder Änderung: Ereignis „wexvv“ auf window.
+   Eingebettet: Hat das iframe selbst einen Home-Balken-Abstand (env), bekommt WexApps die Klasse frsab (kein doppelter Abstand). */
+(function () {
+  const R = document.documentElement, emb = !!window.WEX_EMBED;
+  let W = window; try { if (emb && window.parent.visualViewport && window.frameElement) W = window.parent; } catch (e) { W = window; }
+  const vv = W.visualViewport;
+  window.wexVV = () => {
+    if (!vv) return { t: 0, h: innerHeight, kb: false };
+    let t = vv.offsetTop, h = vv.height;
+    if (W !== window) { const r = window.frameElement.getBoundingClientRect(); const top = Math.max(0, t - r.top), bot = Math.min(r.height, t + h - r.top); t = top; h = Math.max(0, bot - top); }
+    const kb = (W.innerHeight - vv.height) > 120 && /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    return { t: Math.round(t), h: Math.round(h), kb };
+  };
+  let raf = 0;
+  const fit = () => { raf = 0; const v = wexVV(); R.style.setProperty('--wexvvt', v.t + 'px'); R.style.setProperty('--wexvvh', v.h + 'px'); R.classList.toggle('wexkb', v.kb); if (W !== window) try { W.document.documentElement.classList.toggle('frkb', v.kb); } catch (e) {} dispatchEvent(new CustomEvent('wexvv', { detail: v })); };
+  const q = () => { if (!raf) raf = requestAnimationFrame(fit); };
+  if (vv) { vv.addEventListener('resize', q); vv.addEventListener('scroll', q); }
+  addEventListener('resize', q); document.addEventListener('focusin', () => [0, 120, 350, 700].forEach(t => setTimeout(q, t))); document.addEventListener('focusout', () => setTimeout(q, 120));
+  q();
+  if (emb) {
+    const chk = () => { try { if (!document.body) return; const d = document.createElement('div'); d.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);width:1px;visibility:hidden;pointer-events:none'; document.body.appendChild(d); const v = d.getBoundingClientRect().height; d.remove(); window.parent.document.documentElement.classList.toggle('frsab', v > 0); } catch (e) {} };
+    if (document.body) chk(); else addEventListener('DOMContentLoaded', chk);
+  }
 })();
 /* ---------- PC-Ansicht ----------
    Ab 1100 px Breite bekommt <html> die Klasse wexpc (CSS in wex-core.css: Seitenleiste statt Menü unten, breiterer Inhalt).
