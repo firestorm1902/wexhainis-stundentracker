@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.12.0';
+window.WEX_BASE_VERSION = '1.13.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1094,3 +1094,25 @@ window.wexContact = function (o) {
   paint();
   return { sync, open };
 };
+
+/* ---------- Weiterleitung zu WexApps ----------
+   Der Super-Admin legt je Mitglied fest (Admin-App → Zugriffe): users/{uid}.apps = Zugang zu WexApps, .appsGo = wird aus den
+   anderen Apps dorthin weitergeleitet. Jede App ruft wexHubGo(users-Dokument) auf, sobald sie es kennt; WexApps ruft
+   wexHubFlag(…) auf. Der Merker wex_hubgo spart beim nächsten Start das Warten auf das Profil (WexApps hält ihn aktuell).
+   Nicht weitergeleitet wird: eingebettet in WexApps, offline, Admin-App, bei besonderen Links (QR-Codes, Gast, ?direkt=1). */
+(function () {
+  const K = 'wex_hubgo', APP = { 'wexhainis-strichliste': 'sl', 'wexhainis-stundentracker': 'st', 'wexhainis-umzug': 'um', 'wexhainis-chat': 'ch' };
+  const k = APP[location.pathname.split('/')[1]], q = new URLSearchParams(location.search);
+  const free = !!k && !window.WEX_EMBED && window.top === window && !location.hash && [...q.keys()].every(x => ['go', 'e', 'scan'].includes(x));
+  const on = u => !!(u && u.apps === true && u.appsGo === true && !u.blocked && !u.deleted && !u.pending);
+  let t0 = 0, gone = false;
+  function go() {
+    if (gone || !free || navigator.onLine === false) return false;
+    gone = true; location.replace('/wexhainis-apps/#' + k + (q.toString() ? '?' + q.toString() : '')); return true;
+  }
+  window.wexHubFlag = u => { try { if (on(u)) localStorage.setItem(K, '1'); else localStorage.removeItem(K); } catch (e) {} };
+  // Nur beim Öffnen weiterleiten (erste Sekunden), nicht mitten in der Benutzung, wenn die Einstellung gerade geändert wird
+  window.wexHubGo = u => { if (!u || !k) return false; if (!t0) t0 = Date.now(); window.wexHubFlag(u); return on(u) && Date.now() - t0 < 8000 ? go() : false; };
+  let f = false; try { f = localStorage.getItem(K) === '1'; } catch (e) {}
+  if (f) go();
+})();

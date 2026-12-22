@@ -757,7 +757,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.70.5';
+const APP_VERSION = '1.71.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1052,7 +1052,7 @@ async function initFirebase() {
     if (!u) { render(); return; }
     render();
     unsub.me = F.onSnapshot(F.doc(db, 'users', u.uid), snap => {
-      S.meDoc = snap.exists() ? snap.data() : null; S.meLoaded = true; render(); syncRows();
+      S.meDoc = snap.exists() ? snap.data() : null; if (window.wexHubGo && wexHubGo(S.meDoc)) return; S.meLoaded = true; render(); syncRows();
     }, fail('Profil'));
     // Super-Admin erkennen: das Lesen von supercheck/x erlauben die Regeln nur Super-Admins
     const ck = 'st_super_' + u.uid;
@@ -4588,6 +4588,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.71.0', ['Weiterleitung zu WexApps: Wen der Super-Admin dafür einstellt, der landet beim Öffnen automatisch in WexApps – dort ist diese App gleich offen.']],
   ['1.70.5', ['iPhone: Bildschirmtastatur wird sicherer erkannt (gemeinsamer Kern).']],
   ['1.70.4', ['iPhone in WexApps: unten kein doppelter Abstand mehr für den Home-Balken (gemeinsamer Kern).']],
   ['1.70.3', ['Einsatz löschen: die Einsatz-Karte fliegt in den Mülleimer. Mülleimer beim Löschen jetzt überall: kommt auch dann, wenn die gelöschte Zeile nicht erkannt wird (gemeinsamer Kern).']],
