@@ -564,6 +564,7 @@ new MutationObserver(() => {
   window.wexEgg = { beam, batman, batOn, edge: edgeWasp, cross, snow, shake: shakeEgg, midnight, follow, wsp, test };
 })();
 function binDrop(el) {
+  wexBinAt = Date.now();
   hap(28);
   if (FXL()) return;
   try {
@@ -590,6 +591,32 @@ function binDrop(el) {
       { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.12) rotate(14deg)', opacity: .2 }
     ], { duration: 650, delay: 120, easing: 'cubic-bezier(.45,0,.85,.55)', fill: 'both' }).onfinish = () => g.remove();
   } catch (e) { el.style.visibility = ''; }
+}
+/* Mülleimer IMMER beim Löschen (Regel für alle Wex-Apps):
+   Apps rufen beim Löschen/Entfernen collapseRow(zeile) bzw. binDrop/binFly auf. Als Sicherheitsnetz merkt sich WexBase die zuletzt
+   angetippten Lösch-Knöpfe (Text/Beschriftung „Löschen“, „Entfernen“, „Leeren“, ✕ …). Löscht die App danach (deleteDoc oder
+   writeBatch().delete, über wexHook) und kam in den letzten 2,5 s kein Mülleimer, fliegt die Zeile dieses Knopfs in den Mülleimer. */
+var wexBinAt = 0;
+const wexBinSrc = [];
+const WEX_BIN_TXT = /l(ö|oe)sch|entfern|papierkorb|m(ü|ue)lleimer|leeren|verwerf/i;
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('button,[role=button]') : null; if (!b) return;
+  const t = ((b.getAttribute('aria-label') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '')).trim();
+  if (WEX_BIN_TXT.test(t) || /^[✕×🗑]$/.test((b.textContent || '').trim())) { wexBinSrc.unshift({ b, t: Date.now() }); wexBinSrc.length = Math.min(wexBinSrc.length, 4); }
+}, true);
+// Mülleimer, ohne die Zeile zuzuklappen: bleibt das Element stehen (neu gezeichnet, „gelöscht“-Hinweis), wird es danach wieder sichtbar
+function binFly(el) {
+  if (!el || !el.isConnected) { hap(28); return; }
+  binDrop(el);
+  setTimeout(() => { if (el.isConnected) el.style.visibility = ''; }, 900);
+}
+function wexBinAuto() {
+  try {
+    const now = Date.now(); if (now - wexBinAt < 2500 || RM()) return;
+    const x = wexBinSrc.find(s => now - s.t < 12000 && s.b.isConnected && s.b.getClientRects().length); if (!x) return;
+    wexBinSrc.length = 0;
+    binFly(x.b.closest('.chip,tr,li,.it,.prow,.rep,.msg,.rw,.todo,article,.card,details') || x.b);
+  } catch (e) {}
 }
 function collapseRow(el) {
   if (!el || !el.isConnected || RM()) return;
@@ -745,8 +772,8 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
   window.wexHook = (F, db) => {
     try {
       if (!F || F.__wex) return; F.__wex = true;
-      ['setDoc', 'updateDoc', 'addDoc', 'deleteDoc', 'runTransaction'].forEach(k => { const f = F[k]; if (typeof f === 'function') F[k] = function () { W++; return f.apply(this, arguments); }; });
-      const wb = F.writeBatch; if (typeof wb === 'function') F.writeBatch = function () { const x = wb.apply(this, arguments), c = x.commit; x.commit = function () { W++; return c.apply(x, arguments); }; return x; };
+      ['setDoc', 'updateDoc', 'addDoc', 'deleteDoc', 'runTransaction'].forEach(k => { const f = F[k]; if (typeof f === 'function') F[k] = function () { W++; if (k === 'deleteDoc') wexBinAuto(); return f.apply(this, arguments); }; });
+      const wb = F.writeBatch; if (typeof wb === 'function') F.writeBatch = function () { const x = wb.apply(this, arguments), c = x.commit, dl = x.delete; let hasDel = false; if (typeof dl === 'function') x.delete = function () { hasDel = true; return dl.apply(x, arguments); }; x.commit = function () { W++; if (hasDel) wexBinAuto(); return c.apply(x, arguments); }; return x; };
       if (typeof F.waitForPendingWrites === 'function') pendingFn = () => F.waitForPendingWrites(db);
     } catch (e) {}
   };

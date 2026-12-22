@@ -35,3 +35,7 @@ Regeln:
 - **Abwärtskompatibel** ändern: Apps laden immer die neueste Datei. Nichts umbenennen oder entfernen, was eine App noch nutzt.
 - `WEX_BASE_VERSION` bzw. `WEX_CORE_VERSION` hochzählen. In den Apps muss dafür nichts geändert werden.
 - In den Apps keine dieser Namen neu mit `const`/`let` deklarieren (bricht die Seite).
+
+
+## Mülleimer (Pflicht beim Löschen)
+`binDrop(el)`, `collapseRow(el)` und neu `binFly(el)` (Element bleibt danach sichtbar). Sicherheitsnetz `wexBinAuto()`: WexBase merkt sich angetippte Lösch-Knöpfe; löscht die App danach über `deleteDoc` oder `writeBatch().delete` (eingehängt in `wexHook`) und kam in den letzten 2,5 s kein Mülleimer, fliegt die Zeile des Knopfs hinein. Jede App ruft den Mülleimer trotzdem selbst auf (siehe CLAUDE.md).

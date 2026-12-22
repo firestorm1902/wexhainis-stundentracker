@@ -757,7 +757,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.70.2';
+const APP_VERSION = '1.70.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3726,6 +3726,7 @@ function einsMore(e) {
   nm.append(cb, el('span', null, 'Mitglieder sehen die Namen der Gemeldeten und Eingeteilten (sonst nur die Anzahl)'));
   const del = el('button', 'btn sec dng', 'Einsatz löschen');
   del.onclick = async () => {
+    lastRow = ($('vEins') && $('vEins').querySelector('.card')) || del.closest('.card');   // Mülleimer: die Einsatz-Karte (Titel) fliegt hinein
     if (await ask('„' + e.title + '“ mit allen Meldungen löschen? Bereits gutgeschriebene Stunden bleiben erhalten.', ['Löschen', 'Abbrechen']) !== 0) return;
     const b = F.writeBatch(db); eMelds.forEach(m => b.delete(F.doc(db, 'einsatzMeld', m.id)));
     b.delete(F.doc(db, 'einsatzBoard', e.id)); b.delete(F.doc(db, 'einsaetze', e.id));
@@ -4587,6 +4588,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.70.3', ['Einsatz löschen: die Einsatz-Karte fliegt in den Mülleimer. Mülleimer beim Löschen jetzt überall: kommt auch dann, wenn die gelöschte Zeile nicht erkannt wird (gemeinsamer Kern).']],
   ['1.70.2', ['In WexApps kein leerer Streifen mehr über der Kopfzeile (Abstand für die Statusleiste nur außerhalb von WexApps).']],
   ['1.70.1', ['Gemeinsame Bausteine werden immer frisch geladen – Korrekturen wie gegen nicht angezeigte Bereiche wirken sofort statt erst nach bis zu 10 Minuten.']],
   ['1.70.0', ['Intro (Maske mit Trommelschlag) jetzt auch beim Öffnen der App, wenn man schon angemeldet ist – einmal pro Start, nicht nach Updates und nicht in WexApps eingebettet.']],
