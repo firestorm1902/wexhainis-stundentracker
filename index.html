@@ -11,7 +11,7 @@
 <script>
 /* Hell/Dunkel: Auto (folgt dem Handy), Hell oder Dunkel – gemerkt auf diesem Gerät */
 (function () {
-  var m = 'auto'; try { m = localStorage.getItem('stundentracker_theme') || 'auto'; } catch (e) {}
+  var m = 'auto'; try { m = (localStorage.getItem('wex_theme') || localStorage.getItem('stundentracker_theme')) || 'auto'; } catch (e) {}
   var dark = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   var r = document.documentElement; r.dataset.theme = dark ? 'dark' : 'light'; r.dataset.mode = m;
   try { if (localStorage.getItem('strichliste_a11y') === '1') r.classList.add('a11y'); if (localStorage.getItem('strichliste_simple') === '1') r.classList.add('simple'); if (localStorage.getItem('wex_menu') !== 'old') r.classList.add('nm'); } catch (e) { r.classList.add('nm'); }
@@ -720,7 +720,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.68.1';
+const APP_VERSION = '1.68.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -751,16 +751,18 @@ function themeSwap(cur, next, set) {
   R.classList.add('thx'); set(); setTimeout(function () { R.classList.remove('thx'); }, 500);
 }
 function applyTheme() {
-  let m = 'auto'; try { m = localStorage.getItem('stundentracker_theme') || 'auto'; } catch (e) {}
+  let m = 'auto'; try { m = (localStorage.getItem('wex_theme') || localStorage.getItem('stundentracker_theme')) || 'auto'; } catch (e) {}
   const dark = m === 'dark' || (m === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   const r = document.documentElement, nx = dark ? 'dark' : 'light'; themeSwap(r.dataset.theme, nx, function () { r.dataset.theme = nx; }); r.dataset.mode = m;
   const t = document.querySelector('meta[name=theme-color]'); if (t) t.content = dark ? '#121211' : '#f6f3ea';
   $('themeBtn').textContent = THEME_LABEL[m];
   $('themeBtn').title = m === 'auto' ? 'Automatisch (folgt dem Handy)' : m === 'light' ? 'Immer hell' : 'Immer dunkel';
 }
+// Hell/Dunkel gilt für alle Wex-Apps (wex_theme): Änderung in einer anderen App/einem anderen Tab übernehmen
+addEventListener('storage', e => { if (e.key === 'wex_theme') applyTheme(); });
 $('themeBtn').addEventListener('click', () => {
   const order = ['auto', 'light', 'dark'], m = document.documentElement.dataset.mode || 'auto', next = order[(order.indexOf(m) + 1) % 3];
-  try { localStorage.setItem('stundentracker_theme', next); } catch (e) {}
+  try { localStorage.setItem('wex_theme', next); } catch (e) {}
   applyTheme(); toast(next === 'auto' ? 'Automatisch: wie das Handy' : next === 'light' ? 'Heller Modus' : 'Dunkler Modus');
 });
 if (window.matchMedia) { const mq = matchMedia('(prefers-color-scheme: dark)'), on = () => applyTheme(); if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on); }
@@ -866,7 +868,7 @@ function themeFlip(btn) {
   try {
     const R = document.documentElement, nx = R.dataset.theme === 'dark' ? 'light' : 'dark';
     if (btn) { const b = btn.getBoundingClientRect(); thX = b.left + b.width / 2; thY = b.top + b.height / 2; }
-    try { localStorage.setItem('stundentracker_theme', nx); } catch (e) {}
+    try { localStorage.setItem('wex_theme', nx); } catch (e) {}
     applyTheme(); try { if (typeof renderThemeBtn === 'function') renderThemeBtn(); } catch (e) {}
     const zs = document.querySelectorAll('svg.zw'); zs.forEach(z => wakeZw(z, 3600));
     setTimeout(() => { R.classList.toggle('batw', nx === 'dark'); if (nx === 'dark') { try { wexEgg.beam(); } catch (e) {} } if (nx === 'dark') zs.forEach(z => { try { z.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.18) rotate(-4deg)', offset: .5 }, { transform: 'none' }], { duration: 600, easing: 'ease-out' }); } catch (e) {} }); }, 900);
@@ -4459,6 +4461,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.68.2', ['Hell/Dunkel gilt jetzt für alle Wex-Apps gemeinsam (auch in WexApps).']],
   ['1.68.1', ['Hell/Dunkel-Knopf: gleiche Symbole wie in allen Wex-Apps (Halbkreis = Auto, Sonne = Hell, Mond = Dunkel).']],
   ['1.68.0', ['Nach einer Aktion bleiben aufgeklappte Bereiche offen und du bleibst an derselben Stelle.']],
   ['1.67.0', ['Nach dem Neuladen erscheint „Neu geladen“ mit grünem Haken – in allen Wex-Apps gleich.']],
