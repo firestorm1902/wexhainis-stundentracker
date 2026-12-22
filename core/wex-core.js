@@ -4,7 +4,7 @@
    Jede App setzt vorher window.WEX_CORE = { motion, af, menu, intro, gest } (siehe README.md hier im Ordner).
    Änderungen wirken sofort in allen Apps – vorher in allen vier testen.
    Jeder Baustein läuft für sich: Fehler in einem legt die anderen nicht lahm. */
-window.WEX_CORE_VERSION = '1.0.0';
+window.WEX_CORE_VERSION = '1.0.1';
 try { (function (C) {
 /* ---------- Bewegung 2: Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach oben ----------
    Einzeln ausschalten: Wert in WFX auf 0 setzen. Richtet sich nach der Effekt-Einstellung der App
@@ -20,7 +20,7 @@ try { (function (C) {
   function sync() {
     R.classList.toggle('wfx-h', !!(WFX.hover && CFG.hover) && full());
     R.classList.toggle('wfx-s', !!(WFX.spot && CFG.spot) && full());
-    R.classList.toggle('wfx-r', !!(WFX.reveal && CFG.reveal) && full());
+    R.classList.toggle('wfx-r', !!(WFX.reveal && CFG.reveal) && full() && !window.WEX_EMBED);   // in WexApps eingebettet: kein Scroll-Reveal (blieb dort teils unsichtbar)
     R.classList.toggle('wfx-g', !!(WFX.glass && CFG.glass) && lvl() !== 'aus');
   }
   sync();
@@ -78,6 +78,11 @@ try { (function (C) {
       });
     };
     const queue = () => { if (!q) q = requestAnimationFrame(scan); };
+    // Absicherung: was im Bild ist, aber noch versteckt (Beobachter hat nicht ausgelöst, z. B. nach Hintergrund), sofort zeigen
+    const rescue = () => { const vh = innerHeight; watched.forEach(el => { const r = el.getBoundingClientRect(); if (r.height && r.top < vh && r.bottom > 0) { io.unobserve(el); watched.delete(el); done(el); } }); };
+    addEventListener('scroll', () => setTimeout(rescue, 900), { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(rescue, 300); });
+    setInterval(rescue, 2500);
     new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
     queue();
   }
