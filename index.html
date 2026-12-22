@@ -720,7 +720,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.68.0';
+const APP_VERSION = '1.68.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -729,7 +729,7 @@ const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + St
 const dfmt = s => s.slice(8, 10) + '.' + s.slice(5, 7) + '.' + s.slice(0, 4);
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 let toastT;
-const THEME_LABEL = { auto: '◐ Auto', light: '☀ Hell', dark: '☾ Dunkel' };
+const THEME_LABEL = { auto: '🌓 Auto', light: '☀ Hell', dark: '☾ Dunkel' };   // Strich-Icons aus WexCore: Halbkreis / Sonne / Mond – wie in allen Wex-Apps
 /* Hell/Dunkel-Wechsel: heller bzw. dunkler Kreis breitet sich von der Fingerstelle aus */
 var thX = null, thY = null;
 addEventListener('pointerdown', function (e) { thX = e.clientX; thY = e.clientY; }, true);
@@ -4459,6 +4459,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.68.1', ['Hell/Dunkel-Knopf: gleiche Symbole wie in allen Wex-Apps (Halbkreis = Auto, Sonne = Hell, Mond = Dunkel).']],
   ['1.68.0', ['Nach einer Aktion bleiben aufgeklappte Bereiche offen und du bleibst an derselben Stelle.']],
   ['1.67.0', ['Nach dem Neuladen erscheint „Neu geladen“ mit grünem Haken – in allen Wex-Apps gleich.']],
   ['1.66.1', ['Haken überall im gleichen Grün (auch im Knopf nach dem Ladekreis). Versionsverlauf sieht aus wie in der Strichliste.']],
