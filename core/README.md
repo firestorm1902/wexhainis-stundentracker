@@ -48,3 +48,6 @@ Regeln:
 
 ## Kontakt & Feedback (wexContact)
 `const ui = wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() })` setzt den Knopf über `#foot`. `ui.sync()` bei jeder Änderung der Anmeldung (in `footRender`), `ui.open('new' | 'mine')` öffnet das Fenster. Schreibt nach `msgs`, Antworten kommen aus dem Posteingang der Admin-App. CSS (`.wexfb…`) in `wex-core.css`.
+
+## Fehler melden mit Screenshot (wexErr, wexShot)
+`wexErr` fängt Programmfehler und Fehler-Hinweise im `#toast` ab und zeigt oben „Melden“ (je Fehler einmal am Tag, höchstens 3 je Start). `wexShot()` liefert den sichtbaren Bereich als JPEG-Data-URL (`html2canvas-pro.min.js`, lädt erst bei Bedarf); im Chat sind Texte und Bilder unkenntlich. `wexContact({ …, silent: true })` = nur das Fehlerformular, `ui.report(text)` öffnet es von Hand.

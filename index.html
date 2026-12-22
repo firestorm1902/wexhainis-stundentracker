@@ -724,6 +724,7 @@ html.wex-emb .top{padding-top:0}
     <div class="seg" id="msgKind" role="group" aria-label="Art"><button type="button" data-k="msg" class="on kw">Nachricht</button><button type="button" data-k="bug">Fehler melden</button><button type="button" data-k="idea">Feedback / Idee</button></div>
     <label for="msgText" id="msgHint">Deine Nachricht</label><textarea id="msgText" maxlength="1000" rows="6"></textarea>
     <label class="chk" id="msgInfoWrap" hidden><input type="checkbox" id="msgInfo" checked><span>Geräte-Infos mitsenden (App-Version, Handy, Browser)</span></label>
+    <button type="button" class="btn sec" id="msgShot" style="margin-top:8px" hidden>📷 Mit Screenshot melden</button>
     <button type="button" class="btn" id="msgSend">Senden</button>
     <button type="button" class="linkbtn" id="fbMineBtn" hidden></button>
   </div>
@@ -757,7 +758,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.71.1';
+const APP_VERSION = '1.72.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -842,6 +843,7 @@ function statusLine(e) {
   if (s === 'abgelehnt') return ['✗ abgelehnt von ' + (e.okByName || '?') + (e.okAt ? ' am ' + fmtTs(e.okAt) : '') + (e.grund ? ': ' + e.grund : ''), 'warn'];
   return [e.okByName ? '✓ genehmigt von ' + e.okByName + (e.okAt ? ' am ' + fmtTs(e.okAt) : '') : '✓ genehmigt', 'ok'];
 }
+let ERR_UI = null;   // Fehler melden mit Screenshot: wexContact({ silent: true })
 const myName = () => (S.meDoc && S.meDoc.name) || (S.user && S.user.email) || '';
 
 function access() {
@@ -1045,6 +1047,7 @@ async function initFirebase() {
   unsub.priv = F.onSnapshot(F.doc(db, 'config', 'privacy'), snap => { S.privacy = snap.exists() ? snap.data() : null; }, err => console.warn('privacy', err));
   let introTried = false;
   F.onAuthStateChanged(auth, async u => {
+    if (window.wexShot && window.wexContact) { ERR_UI = ERR_UI || wexContact({ app: 'WexStunden', ver: APP_VERSION, F, db, silent: true, user: () => S.user, name: () => myName() }); setTimeout(ERR_UI.sync, 800); }   // Fehler mit Screenshot melden (WexBase)
     if (u && !u.isAnonymous && !introTried) { introTried = true; try { if (window.wexIntro && wexIntro.auto) wexIntro.auto({ name: () => myName(), ready: () => S.meDoc, load: () => F.getDoc(F.doc(db, 'config', 'intro')).then(x => x.exists() ? x.data() : null), quiet: () => typeof dndOn === 'function' && dndOn() }); } catch (e) {} }   // Intro beim Öffnen der App
     stopL('me'); stopL('users'); DATA_L.forEach(stopL); stopEins(); rowsKey = '';
     Object.assign(S, { einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsSel: null });
@@ -1383,7 +1386,7 @@ $('fbX').onclick = fbClose; $('fbOv').onclick = e => { if (e.target === $('fbOv'
 $('fbMineBtn').onclick = () => fbOpen('mine'); $('fbNewBtn').onclick = () => fbOpen('new');
 {
 }
-$('msgKind').onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; $('msgKind').querySelectorAll('button').forEach(x => x.className = x === b ? 'on kw' : ''); $('msgInfoWrap').hidden = b.dataset.k !== 'bug'; $('msgHint').textContent = b.dataset.k === 'bug' ? 'Was ist passiert? Was hast du davor gemacht?' : b.dataset.k === 'idea' ? 'Was können wir besser machen?' : 'Deine Nachricht'; };
+$('msgKind').onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; $('msgKind').querySelectorAll('button').forEach(x => x.className = x === b ? 'on kw' : ''); $('msgInfoWrap').hidden = b.dataset.k !== 'bug'; $('msgShot').hidden = b.dataset.k !== 'bug' || !ERR_UI; $('msgHint').textContent = b.dataset.k === 'bug' ? 'Was ist passiert? Was hast du davor gemacht?' : b.dataset.k === 'idea' ? 'Was können wir besser machen?' : 'Deine Nachricht'; };
 // Wespe: summt aus dem Senden-Knopf nach oben rechts davon
 // Titel „bricht“: zwei Hälften trennen sich an einer Zickzack-Kante, fallen weg und der Titel kommt wieder
 function titleBreak(t1) {
@@ -1425,6 +1428,7 @@ function titleBreak(t1) {
     }, 640);
   } catch (e) { try { t1.style.visibility = ''; } catch (x) {} }
 }
+$('msgShot').onclick = () => { const t = $('msgText').value; $('msgText').value = ''; fbClose(); setTimeout(() => ERR_UI.report(t), 900); };   // geht immer an den Super-Admin
 $('msgSend').onclick = () => {
   if (($('msgText').value || '').toLowerCase().replace(/[^a-zäöüß]/g, '') === 'batman') { $('msgText').value = ''; fbClose(); try { wexEgg.batman(); } catch (e) {} return; } // Easter Egg: keine Nachricht
   if (!$('msgTo').value) { toast('Kein Empfänger verfügbar.'); return; }
@@ -4588,6 +4592,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.72.0', ['Tritt ein Fehler auf, erscheint oben „Melden“: Die Meldung geht mit automatischem Screenshot an den Super-Admin. Auch von Hand über Kontakt & Feedback → Fehler → „Mit Screenshot melden“.']],
   ['1.71.1', ['iPhone: „Kontakt & Feedback“ in We(x) Chat, WexUmzug und WexApps bleibt beim Tippen über der Tastatur sichtbar (gemeinsamer Kern).']],
   ['1.71.0', ['Weiterleitung zu WexApps: Wen der Super-Admin dafür einstellt, der landet beim Öffnen automatisch in WexApps – dort ist diese App gleich offen.']],
   ['1.70.5', ['iPhone: Bildschirmtastatur wird sicherer erkannt (gemeinsamer Kern).']],

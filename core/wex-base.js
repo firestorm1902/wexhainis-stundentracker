@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.13.3';
+window.WEX_BASE_VERSION = '1.14.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -62,6 +62,67 @@ window.WEX_BASE_VERSION = '1.13.3';
     const chk = () => { try { if (!document.body) return; const d = document.createElement('div'); d.style.cssText = 'position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);width:1px;visibility:hidden;pointer-events:none'; document.body.appendChild(d); const v = d.getBoundingClientRect().height; d.remove(); window.parent.document.documentElement.classList.toggle('frsab', v > 0); } catch (e) {} };
     if (document.body) chk(); else addEventListener('DOMContentLoaded', chk);
   }
+})();
+/* ---------- Fehler erkennen und melden (alle Wex-Apps) ----------
+   Fängt Programmfehler (error, unhandledrejection) und Fehler-Hinweise der App (#toast, „Fehler: …“) ab und bietet oben „Melden“ an.
+   Das Formular kommt aus wexContact (Apps mit eigenem Formular: wexContact({ …, silent: true })). Pro Fehler höchstens einmal am Tag,
+   höchstens 3 Hinweise je Start; nie ohne Anmeldung, nie im Übungsmodus, nicht bei Netzproblemen. Vor der Anmeldung: bleibt vorgemerkt.
+   Technische Details ohne E-Mails, Kennungen und Link-Parameter, weil sie über „An Claude geben“ öffentlich werden können. */
+(function () {
+  const K = 'wex_errs', E = window.wexErr = { ui: null, busy: false }, ring = [];
+  let q = null, n = 0, bar = null, tm = 0;
+  const scrub = t => String(t == null ? '' : t).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[E-Mail]').replace(/\?[^\s:)'"]+/g, '?…').split(location.origin).join('').replace(/\b(?=\w*\d)(?=\w*[A-Za-z])\w{18,}\b/g, '[ID]');
+  const txt = x => x && (x.code || x.message) ? [x.code, x.message].filter(Boolean).join(': ') : String(x);
+  ['warn', 'error'].forEach(k => { const o = console[k]; console[k] = function (...a) { try { ring.push(scrub(a.map(x => x && typeof x === 'object' ? x.message || x.code ? txt(x) : '{…}' : String(x)).join(' ')).slice(0, 160)); if (ring.length > 4) ring.shift(); } catch (e) {} return o.apply(this, a); }; });
+  const NOISE = /ResizeObserver|^Script error|AbortError|aborted|NotAllowedError|user denied|Failed to fetch|Load failed|NetworkError|network-request-failed|unavailable|client is offline|offline|Verbindung|Internet|timed? ?out|chrome-extension|webkit-masked|moz-extension|Failed to update a ServiceWorker|newestWorker|IndexedDB|Indexed Database|wrong-password|invalid-credential|invalid-email|user-not-found|popup-closed/i;
+  function add(kind, msg, stack) {
+    try {
+      msg = scrub(msg).trim().slice(0, 300); if (!msg || NOISE.test(msg) || NOISE.test(String(stack || '').slice(0, 200)) || window.__DEMO || E.busy || bar || navigator.onLine === false || n >= 3) return;
+      const sig = msg.replace(/\d+/g, '#').slice(0, 120), now = Date.now(); let L = {}; try { L = JSON.parse(localStorage.getItem(K) || '{}'); } catch (e) {}
+      Object.keys(L).forEach(k => { if (now - L[k] > 864e5) delete L[k]; }); if (L[sig] || (q && q.sig === sig)) return;
+      const d = [kind + ': ' + msg, scrub(stack || '').split('\n').map(l => l.trim()).filter(l => l && !msg.includes(l) && !l.endsWith(msg)).slice(0, 8).join('\n'), 'Seite: ' + location.pathname + (window.WEX_EMBED ? ' (in WexApps)' : '') + ' · Kern ' + WEX_BASE_VERSION, ring.length ? 'Davor: ' + ring.join(' | ') : ''].filter(Boolean).join('\n').slice(0, 1800);
+      q = { sig, msg, det: d, L, t: now }; offer();
+    } catch (e) {}
+  }
+  function offer() {
+    if (!q || bar || !E.ui || !E.ui.ok() || !document.body) return; if (Date.now() - q.t > 60e3) { q = null; return; }   // zu alt: Bildschirm passt nicht mehr dazu
+    const x = q; q = null; n++; x.L[x.sig] = Date.now(); try { localStorage.setItem(K, JSON.stringify(x.L)); } catch (e) {}
+    bar = document.createElement('div'); bar.id = 'wexErrB'; bar.setAttribute('role', 'alert');
+    bar.innerHTML = '<span><b>Da ist etwas schiefgelaufen.</b><small>Mit Screenshot an den Admin melden?</small></span><button type="button" class="go">Melden</button><button type="button" class="x" aria-label="Schließen">✕</button>';
+    const off = () => { clearTimeout(tm); if (bar) bar.remove(); bar = null; };
+    bar.querySelector('.go').onclick = () => { off(); E.ui.open({ msg: x.msg, det: x.det }); }; bar.querySelector('.x').onclick = off;
+    document.body.append(bar); tm = setTimeout(off, 20000);
+  }
+  E.ready = offer; E.add = add;
+  addEventListener('error', e => { if (e.message || e.error) add('Programmfehler', e.message || txt(e.error), (e.error && e.error.stack) || (e.filename ? e.filename + ':' + e.lineno + ':' + e.colno : '')); });
+  addEventListener('unhandledrejection', e => { const r = e.reason; add('Programmfehler', r && r.name === 'AbortError' ? 'AbortError' : txt(r), r && r.stack); });
+  const watch = () => { const t = document.getElementById('toast'); if (!t || !window.MutationObserver) return; let last = '', lt = 0;
+    new MutationObserver(() => { const m = [...(t.children.length ? t.children : [t])].map(c => c.textContent.trim()).find(s => /^\W*(Fehler\b|Nicht gesendet|Nicht gespeichert)|fehlgeschlagen|hat nicht geklappt/i.test(s)); if (!m || (m === last && Date.now() - lt < 5000)) return; last = m; lt = Date.now(); add('Hinweis in der App', m, ''); }).observe(t, { childList: true, characterData: true, subtree: true }); };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', watch); else watch();
+  /* wexShot(): Bild des sichtbaren Bereichs als JPEG (Data-URL). Browser dürfen den Bildschirm nicht selbst aufnehmen, darum zeichnet
+     html2canvas-pro (MIT, core/html2canvas-pro.min.js, lädt erst bei Bedarf) die Seite nach. Rahmen anderer Apps bleiben leer.
+     We(x) Chat: alle Texte und Bilder unkenntlich – private Chats darf auch der Super-Admin nicht lesen. Das nie lockern. */
+  const PRIV = location.pathname.split('/')[1] === 'wexhainis-chat';
+  const lim = (p, ms) => Promise.race([p, new Promise((a, b) => setTimeout(() => b(new Error('Zeit abgelaufen')), ms))]);
+  let lib = null;
+  const load = () => lib || (lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/wexhainis-stundentracker/core/html2canvas-pro.min.js'; s.onload = () => ok(window.html2canvas); s.onerror = () => { lib = null; no(new Error('Screenshot-Baustein fehlt')); }; document.head.append(s); }));
+  function mask(doc) {
+    const keep = 'header.top,#nav,#foot,.wexfbW,script,style', w = doc.createTreeWalker(doc.body, 4), T = []; while (w.nextNode()) T.push(w.currentNode);
+    T.forEach(t => { if (!t.parentElement || !t.parentElement.closest(keep)) t.data = t.data.replace(/[^\s]/g, '•'); });
+    doc.body.querySelectorAll('img,video,canvas,picture').forEach(i => { if (!i.closest(keep)) { i.removeAttribute('src'); i.removeAttribute('srcset'); i.style.visibility = 'hidden'; } });
+    doc.body.querySelectorAll('input,textarea').forEach(i => { i.removeAttribute('placeholder'); i.value = i.value ? '•••' : ''; i.setAttribute('value', i.value); if (i.tagName === 'TEXTAREA') i.textContent = i.value; });
+    doc.body.querySelectorAll('[style*="url("]').forEach(i => { i.style.backgroundImage = 'none'; });
+  }
+  window.wexShot = async () => {
+    const h2c = await lim(load(), 10000), bg = [document.body, document.documentElement].map(x => getComputedStyle(x).backgroundColor).find(c => c && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(c)) || '#fff';
+    const cv = await lim(h2c(document.body, { x: scrollX, y: scrollY, width: innerWidth, height: innerHeight, windowWidth: innerWidth, windowHeight: innerHeight, scale: Math.min(2, devicePixelRatio || 1, 1400 / innerWidth), logging: false, useCORS: true, imageTimeout: 3000, backgroundColor: bg,
+      ignoreElements: el => el.tagName === 'IFRAME' || el.id === 'wexErrB' || (el.classList && el.classList.contains('wexfbM')), onclone: d => { const s = d.createElement('style'); s.textContent = '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}body{min-height:100vh!important}'; d.head.append(s);   // Animationen am Ende zeigen; kurze Seiten: sonst fehlt die Leiste unten
+        if (PRIV) mask(d); } }), 15000);
+    let c = cv, d = '', k = .8; const enc = () => { d = c.toDataURL('image/jpeg', k); }; enc();
+    while (d.length > 450000 && k > .45) { k -= .12; enc(); }
+    if (d.length > 700000) { const s = document.createElement('canvas'); s.width = cv.width / 2; s.height = cv.height / 2; s.getContext('2d').drawImage(cv, 0, 0, s.width, s.height); c = s; k = .6; enc(); }
+    if (!d.startsWith('data:image/jpeg') || d.length > 700000) throw new Error('Screenshot zu groß'); return d;
+  };
 })();
 /* ---------- PC-Ansicht ----------
    Ab 1100 px Breite bekommt <html> die Klasse wexpc (CSS in wex-core.css: Seitenleiste statt Menü unten, breiterer Inhalt).
@@ -1017,6 +1078,7 @@ window.wexChangelogHTML = function (list, cur) {
    wexContact({ app, ver, F, db, user, name }) hängt den Knopf „Kontakt & Feedback“ über die Fußzeile (#foot) und liefert
    { sync, open }. sync() bei jeder Änderung der Anmeldung aufrufen (am besten in footRender). Nachrichten landen in msgs/ und
    damit im Posteingang der Admin-App; die Antwort kommt in der App an. info beginnt immer mit „{app} v{Version}“.
+   silent: true = ohne Knopf und Nachrichtenliste, nur das Fehlerformular mit Screenshot (Apps mit eigenem Formular); report(text) öffnet es von Hand.
    user() = angemeldeter Nutzer (Firebase) oder null, name() = Name genau wie im Profil (users/{uid}.name, prüfen die Regeln). */
 window.wexContact = function (o) {
   const KIND = [['msg', 'Nachricht'], ['bug', 'Fehler melden'], ['idea', 'Idee']], LAB = { msg: '💬 Nachricht', bug: '🐞 Fehler', idea: '💡 Idee' };
@@ -1024,7 +1086,7 @@ window.wexContact = function (o) {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const say = t => { try { if (window.toast) window.toast(t); } catch (e) {} };
   const when = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  let uid = '', off = null, L = [], contact = null, ov = null, kind = 'msg', draft = '', back = null, pos = null, vvk = '';
+  let uid = '', off = null, L = [], contact = null, ov = null, kind = 'msg', draft = '', back = null, pos = null, vvk = '', ec = null, shot = {}, shotOn = true;
   /* Tastatur offen: iOS schiebt die (äußere) Seite hoch, dann säße das Fenster zu weit oben. Seite an die Stelle vom Öffnen zurückholen
      und das Textfeld innerhalb der Karte in den sichtbaren Teil rollen (nur wenn sich der Platz geändert hat, sonst rollt der Nutzer selbst). */
   function hold(e) {
@@ -1041,26 +1103,38 @@ window.wexContact = function (o) {
   const unread = () => L.filter(m => m.replyAt && m.replyAt > seen()).length;
   const W = document.createElement('div'); W.className = 'wexfbW'; W.hidden = true;
   W.innerHTML = '<button type="button" class="wexfbB"></button>';
-  const foot = document.getElementById('foot'); if (foot) foot.before(W); else document.body.append(W);
+  const foot = document.getElementById('foot'); if (o.silent) W.hidden = true; else if (foot) foot.before(W); else document.body.append(W);
+  const me = () => { const u = o.user(); return (u && !u.isAnonymous && u.uid) || ''; };
   W.firstChild.onclick = () => open(unread() ? 'mine' : 'new');
   function paint() {
     const n = unread(); W.hidden = !uid;
     W.firstChild.innerHTML = '<span>💬 Kontakt &amp; Feedback' + (n ? ' <b>' + n + ' neu</b>' : '') + '</span><small>Frage, Fehler oder Idee? Schreib uns.</small>';
   }
   function sync() {
-    const u = o.user(), id = (u && !u.isAnonymous && u.uid) || '';
-    if (id === uid) return; uid = id; L = []; draft = ''; if (off) { try { off(); } catch (e) {} off = null; } if (ov) close(); paint(); if (!id) return;
+    const id = me(); if (o.silent) { uid = id; if (id) wexErr.ready(); return; }
+    if (id === uid) return; if (id) setTimeout(wexErr.ready, 500); uid = id; L = []; draft = ''; if (off) { try { off(); } catch (e) {} off = null; } if (ov) close(); paint(); if (!id) return;
     let first = true;
     off = o.F.onSnapshot(o.F.query(o.F.collection(o.db, 'msgs'), o.F.where('uid', '==', id)), s => {
       const n0 = unread(); L = s.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => b.t - a.t);
       if (!first && unread() > n0 && !ov) say('Neue Antwort – unten bei „Kontakt & Feedback“'); first = false; paint(); if (ov && ov.dataset.v === 'mine') view('mine');
     }, e => console.warn('Kontakt', e));
   }
-  function close() { if (!ov) return; const x = ov; ov = null; document.removeEventListener('keydown', key, true); removeEventListener('wexvv', hold); x.remove(); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
+  function close() { if (!ov) return; ec = null; shot = {}; wexErr.busy = false; const x = ov; ov = null; document.removeEventListener('keydown', key, true); removeEventListener('wexvv', hold); x.remove(); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
   function key(e) { if (e.key === 'Escape' && ov) { e.stopPropagation(); close(); } }
-  function open(v, k) {
+  // Screenshot der Seite hinter dem Formular; läuft im Hintergrund, das Formular ist sofort da
+  function snap() {
+    if (shot.p) return shotPaint(); const s = shot = { st: 'run' };
+    s.p = wexShot().then(d => { s.st = 'ok'; s.d = d; }, e => { s.st = 'fail'; console.warn('Screenshot', e); }).then(() => { if (shot === s) shotPaint(); }); shotPaint();
+  }
+  function shotPaint() {
+    const el = ov && ov.querySelector('.wexfbS'); if (!el) return; el.hidden = kind !== 'bug'; if (el.hidden) return;
+    el.querySelector('span').textContent = shot.st === 'ok' ? 'Screenshot mitsenden' : shot.st === 'fail' ? 'Screenshot nicht möglich' : 'Screenshot wird erstellt …';
+    const c = el.querySelector('input'), i = el.querySelector('img'); c.disabled = shot.st === 'fail'; c.checked = shot.st !== 'fail' && shotOn; i.hidden = shot.st !== 'ok'; if (shot.d && i.src !== shot.d) i.src = shot.d;
+  }
+  function open(v, k, x) {
+    if (o.silent) uid = me();
     if (!uid) return say('Bitte zuerst anmelden.');
-    if (k) kind = k;
+    if (k) kind = k; else if (!ov && kind === 'bug') kind = 'msg'; ec = x || null; wexErr.busy = true;
     if (!ov) {
       back = document.activeElement; ov = document.createElement('div'); ov.className = 'wexfbM'; ov.innerHTML = '<div class="wexfbC" role="dialog" aria-modal="true" aria-label="Kontakt &amp; Feedback"></div>';
       pos = wexScr(); vvk = ''; addEventListener('wexvv', hold);
@@ -1083,32 +1157,40 @@ window.wexContact = function (o) {
         '<div class="wexfbF"><button type="button" data-fb="new" class="pri">Neue Nachricht</button></div>';
       try { keys().forEach(k => localStorage.setItem(k, String(Date.now()))); } catch (e) {} paint(); return;
     }
-    C.innerHTML = head('Kontakt &amp; Feedback') + '<p class="wexfbT"></p><div class="wexfbK" role="group" aria-label="Art">' + KIND.map(([k, t]) => '<button type="button" data-fbk="' + k + '" aria-pressed="' + (k === kind) + '">' + t + '</button>').join('') + '</div>' +
-      '<label class="wexfbL"><span>' + HINT[kind] + '</span><textarea rows="5" maxlength="1000"></textarea></label><label class="wexfbD"' + (kind === 'bug' ? '' : ' hidden') + '><input type="checkbox" checked> <span>Geräte-Infos mitsenden (Handy, Browser)</span></label>' +
+    const solo = !!(o.silent || ec);
+    C.innerHTML = head(solo ? 'Fehler melden' : 'Kontakt &amp; Feedback') + '<p class="wexfbT"></p><div class="wexfbK" role="group" aria-label="Art"' + (solo ? ' hidden' : '') + '>' + KIND.map(([k, t]) => '<button type="button" data-fbk="' + k + '" aria-pressed="' + (k === kind) + '">' + t + '</button>').join('') + '</div>' +
+      '<label class="wexfbL"><span>' + (ec ? 'Was hast du gerade gemacht? (freiwillig)' : HINT[kind]) + '</span><textarea rows="5" maxlength="1000"></textarea></label><label class="wexfbD"' + (kind === 'bug' ? '' : ' hidden') + '><input type="checkbox" checked> <span>Geräte-Infos mitsenden (Handy, Browser)</span></label>' +
+      '<label class="wexfbD wexfbS" hidden><input type="checkbox" checked> <span></span><img alt="Vorschau des Screenshots" hidden></label>' +
       '<div class="wexfbF">' + (L.length ? '<button type="button" data-fb="mine">Meine Nachrichten (' + L.length + ')</button>' : '') + '<button type="button" data-fb="send" class="pri">Senden</button></div>';
-    tel(); const t = C.querySelector('textarea'); t.value = draft; t.oninput = () => { draft = t.value; }; setTimeout(() => { if (t.isConnected) t.focus({ preventScroll: true }); }, 60);
+    tel(); const t = C.querySelector('textarea'); t.value = draft; t.oninput = () => { draft = t.value; }; C.querySelector('.wexfbS input').onchange = e => { shotOn = e.target.checked; };
+    if (kind === 'bug') snap(); if (!ec) setTimeout(() => { if (t.isConnected) t.focus({ preventScroll: true }); }, 60);
   }
   function click(e) {
     if (e.target === ov) return close();
     const k = e.target.closest('[data-fbk]');
-    if (k) { kind = k.dataset.fbk; ov.querySelectorAll('[data-fbk]').forEach(b => b.setAttribute('aria-pressed', String(b === k))); ov.querySelector('.wexfbL span').textContent = HINT[kind]; ov.querySelector('.wexfbD').hidden = kind !== 'bug'; return; }
+    if (k) { kind = k.dataset.fbk; ov.querySelectorAll('[data-fbk]').forEach(b => b.setAttribute('aria-pressed', String(b === k))); ov.querySelector('.wexfbL span').textContent = HINT[kind]; ov.querySelector('.wexfbD').hidden = kind !== 'bug'; if (kind === 'bug') snap(); else shotPaint(); return; }
     const b = e.target.closest('[data-fb]'); if (!b) return; const a = b.dataset.fb;
     if (a === 'x') close(); else if (a === 'send') send(b); else view(a);
   }
   async function send(b) {
-    const text = draft.trim().slice(0, 1000), dev = kind === 'bug' && ov.querySelector('.wexfbD input').checked, k = kind, u = o.user();
+    const x = ec, text = draft.trim().slice(0, 1000) || (x ? 'Automatisch erkannter Fehler: ' + x.msg : ''), dev = kind === 'bug' && ov.querySelector('.wexfbD input').checked, k = kind, u = o.user();
     if (text.toLowerCase().replace(/[^a-zäöüß]/g, '') === 'batman') { draft = ''; close(); try { wexEgg.batman(); } catch (e) {} return; }
     if (text.length < 3) return say('Bitte etwas schreiben.');
     b.disabled = true;
     try {
-      const p = o.F.addDoc(o.F.collection(o.db, 'msgs'), { uid: u.uid, name: o.name(), email: String(u.email || '').toLowerCase(), kind: k, text, info: (o.app + ' v' + o.ver + (dev ? ' · ' + navigator.userAgent + ' · ' + screen.width + '×' + screen.height : '')).slice(0, 600), t: Date.now(), read: false, status: 'open' });
+      const s = shot; if (k === 'bug' && shotOn && s.p && s.st === 'run') { b.textContent = 'Screenshot …'; await s.p; b.textContent = 'Senden'; if (!ov) return; }
+      const m = { uid: u.uid, name: o.name(), email: String(u.email || '').toLowerCase(), kind: k, text, info: (o.app + ' v' + o.ver + (dev ? ' · ' + navigator.userAgent + ' · ' + screen.width + '×' + screen.height : '')).slice(0, 600), t: Date.now(), read: false, status: 'open' };
+      const F = o.F, ref = F.doc(F.collection(o.db, 'msgs')), img = k === 'bug' && shotOn && s.st === 'ok' ? s.d : '';
+      const put = full => { const w = F.writeBatch(o.db); w.set(ref, Object.assign({}, m, full && x ? { err: x.det } : {}, full && img ? { shot: true } : {})); if (full && img) w.set(F.doc(o.db, 'msgShots', ref.id), { uid: u.uid, img, t: m.t }); return w.commit(); };
+      const p = put(true).catch(e => { if (e && e.code === 'permission-denied' && (x || img)) { console.warn('Kontakt ohne Anhang', e); return put(false); } throw e; });   // Anhang abgelehnt: wenigstens die Meldung senden
       if (navigator.onLine === false) p.catch(e => console.warn('Kontakt', e)); else await p;
       draft = ''; try { planeFly(b); } catch (e) {} close();
       say(navigator.onLine === false ? 'Wird gesendet, sobald du wieder online bist.' : k === 'bug' ? 'Danke für die Meldung!' : k === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
     } catch (e) { console.warn('Kontakt', e); b.disabled = false; say(e && e.code === 'permission-denied' ? 'Nicht gesendet: Dafür fehlt die Berechtigung.' : 'Nicht gesendet. Bitte noch einmal versuchen.'); }
   }
-  paint();
-  return { sync, open };
+  if (!o.silent) paint();
+  wexErr.ui = { ok: () => !!me() && !ov, open: x => open('new', 'bug', x) };
+  return { sync, open, report: t => { draft = String(t || ''); open('new', 'bug'); } };
 };
 
 /* ---------- Weiterleitung zu WexApps ----------
