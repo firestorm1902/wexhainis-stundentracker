@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.13.0';
+window.WEX_BASE_VERSION = '1.13.1';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1108,6 +1108,8 @@ window.wexContact = function (o) {
   let t0 = 0, gone = false;
   function go() {
     if (gone || !free || navigator.onLine === false) return false;
+    // Aus einer installierten App: WexApps liegt dann außerhalb und kann sich dort nicht selbst installieren (Hinweis in WexApps)
+    try { if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) sessionStorage.setItem('wex_frompwa', '1'); } catch (e) {}
     gone = true; location.replace('/wexhainis-apps/#' + k + (q.toString() ? '?' + q.toString() : '')); return true;
   }
   window.wexHubFlag = u => { try { if (on(u)) localStorage.setItem(K, '1'); else localStorage.removeItem(K); } catch (e) {} };
