@@ -758,7 +758,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.73.1';
+const APP_VERSION = '1.74.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1197,12 +1197,15 @@ $('ovlB').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.i
   let asked = false, n = 0; const t0 = Date.now();
   const iv = setInterval(() => {
     if (asked || ++n > 400) { clearInterval(iv); return; }
-    if (!S.user || !S.meDoc || S.meDoc.deleted || S.meDoc.pending || S.meDoc.mnr || access() !== 'ok' || Date.now() - t0 < 5000) return;
+    if (wexOneAcct() || !S.user || !S.meDoc || S.meDoc.deleted || S.meDoc.pending || S.meDoc.mnr || access() !== 'ok' || Date.now() - t0 < 5000) return;
     if (!$('ovl').hidden || ![...document.querySelectorAll('.modal')].every(m => m.hidden)) return;
     asked = true; clearInterval(iv); mnrDialog(true);
   }, 1500);
 })();
+const oneAcct = () => wexOneAcct() && (menuNew() || wexHubRoute(S.meDoc));   // in WexApps: Konto nur auf der Startseite
 function renderKonto() {
+  if (oneAcct() && kSub && !(kSub === 'push' && !wexHubRoute(S.meDoc))) kSub = '';
+  { const t = oneAcct() ? 'Mehr' : 'Mein Konto'; [$('kBack'), $('dBack')].forEach(b => { if (b.lastChild.nodeValue !== t) b.lastChild.nodeValue = t; }); }
   const ac = $('acct'), hub = $('kHub');
   ac.dataset.ks = kSub; ac.hidden = !kSub; hub.hidden = !!kSub; $('kBack').hidden = !kSub;
   if (kSub) {
@@ -1211,6 +1214,11 @@ function renderKonto() {
     return;
   }
   const uid = S.user.uid;
+  if (oneAcct()) {
+    hub.innerHTML = wexAcctCard() + '<div class="kg">' + kRow('data', 'data', 'Daten und Export', 'Excel-Export, Backup, eigene Daten löschen') + (wexHubRoute(S.meDoc) ? '' : kRow('push', 'bell', 'Benachrichtigungen', 'Meldungen des Stundentrackers')) + '</div>' +
+      '<div class="kg">' + kRow('help', 'help', 'Hilfe und Infos', 'Anleitung, Version, Neuerungen') + kRow('priv', 'shield', 'Datenschutz', 'Was die App speichert, eigene Daten herunterladen') + (S.isSuper ? kRow('wsp', 'egg', 'Wespen testen', 'Nur Super-Admin: jede Wespe und den Papierflieger einzeln zeigen') : '') + '</div>';
+    return;
+  }
   hub.innerHTML = '<div class="kp"><span id="kpAv"></span><div class="kpt"><b>' + esc(myName()) + '</b><small>' + esc(roleLabel()) + '</small><small>' + esc(S.user.email || '') + '</small></div><button type="button" class="btn sec" data-ka="edit">Bearbeiten</button></div>' +
     '<div class="kg">' + kRow('mnr', 'user', 'Mitgliedsnummer', mnrOf() ? String(mnrOf()) : 'noch nicht eingetragen') + kRow('push', 'bell', 'Benachrichtigungen', 'Meldungen auch bei geschlossener App') + '</div>' +
     '<div class="kg">' + kRow('data', 'data', 'Daten und Export', 'Excel-Export, Backup, eigene Daten löschen') + '</div>' +
@@ -1268,6 +1276,8 @@ function render0() {
   { const ac = $('acct'); if (!acHome) acHome = { p: ac.parentNode, n: ac.nextSibling };
     if (ok && S.view === 'konto') { if (ac.parentNode !== $('vKonto')) $('vKonto').append(ac); renderKonto(); }
     else if (ac.parentNode === $('vKonto')) { acHome.p.insertBefore(ac, acHome.n); ac.hidden = true; } }
+  { const nk = $('nkonto'), t = oneAcct() ? 'Mehr' : 'Konto', w = document.createTreeWalker(nk, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) if (/^(Konto|Mehr)$/.test(x.nodeValue.trim()) && x.nodeValue !== t) x.nodeValue = t;
+    if (ok && oneAcct()) { if (menuNew()) $('whoami').hidden = true; if (S.view !== 'konto') $('acct').hidden = true; $('vData').firstElementChild.nextElementSibling.hidden = true; } }
   { const cv = S.view === 'data' && menuNew() ? 'konto' : S.view; document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === cv)); } navPill();
   $('err').hidden = !S.dbError; $('err').textContent = S.dbError;
   $('sum').hidden = !ok;
@@ -1734,6 +1744,7 @@ async function logoutAsk() { if (await ask('Wirklich abmelden?\nDu wirst meist a
 $('lo').onclick = logoutAsk; $('gOut').onclick = logoutAsk;
 $('whoami').onclick = async () => {
   if (!S.user) return;
+  if (access() === 'ok' && oneAcct()) { wexAcctGo(); return; }
   if (access() === 'ok' && menuNew()) { const m = $('acctMini'); m.hidden = !m.hidden; if (!m.hidden) { $('bellPanel').hidden = true; $('miniName').textContent = myName(); $('miniRole').textContent = roleLabel(); m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   if (access() === 'ok') { const a = $('acct'); a.hidden = !a.hidden; if (!a.hidden) { $('bellPanel').hidden = true; renderAcct(); a.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   const who = access() === 'ok' ? myName() + ' (' + roleLabel() + ')' : (S.user.email || '');
@@ -1750,7 +1761,7 @@ const vmOn = k => { try { return localStorage.getItem(VM_KEYS[k]) === '1'; } cat
 /* Hinweis beim ersten Öffnen mit neuem Design (einmal je Handy und App) */
 let ndTry = false;
 function ndNotice() {
-  if (ndTry || !S.user) return; ndTry = true;
+  if (ndTry || wexOneAcct() || !S.user) return; ndTry = true;
   try { if (localStorage.getItem('wex_nd_std')) return; localStorage.setItem('wex_nd_std', '1'); } catch (e) { return; }
   if (!menuNew()) return;
   setTimeout(() => { if (!$('ovl').hidden) return; ovl('Neues Design', '<ul><li><b>Untere Leiste</b> statt der Leiste oben.</li><li><b>Konto</b> als eigener Reiter: Profil, Passwort, Benachrichtigungen, Darstellung.</li><li><b>Bereichsauswahl</b> der Verwaltung als aufklappbare Liste.</li><li><b>Einhandmodus</b>: „Senden“ und die Auswahl sitzen unten rechts oder links.</li></ul><p>Zurückstellen: <b>Konto → Darstellung → „Neues Menü (unten)“</b> ausschalten. Gilt auch für Strichliste und Verwaltung.</p><div class="ok-btns"><button type="button" class="btn" data-nd="ok">Verstanden</button><button type="button" class="btn sec" data-nd="old">Altes Menü zurück</button></div>'); }, 1200);
@@ -1819,6 +1830,10 @@ $('viewBtn').addEventListener('click', handApply); handApply();
     setTimeout(() => { done = true; }, 1800);
   }, 300);
 })();
+// Einstellungen, die in WexApps oder einer anderen App geändert wurden, sofort übernehmen
+addEventListener('storage', e => { if (e.key === 'wex_menu' || e.key === VM_KEYS.simple || e.key === VM_KEYS.a11y) { vmApply(); render(); } else if (e.key === 'wex_hand') handApply(); else if (e.key === 'wex_fx') fxApply(); });
+addEventListener('wexav', e => { const d = e.detail || {}; if (!S.user || d.uid !== S.user.uid) return; setAvatarCache(d.uid, d.v); render(); });
+window.wexOut = () => pushUnregister();
 const menuNew = () => { try { return localStorage.getItem('wex_menu') !== 'old'; } catch (e) { return true; } };
 function vmApply() { const h = document.documentElement; h.classList.toggle('nm', menuNew()); h.classList.toggle('a11y', vmOn('a11y')); h.classList.toggle('simple', vmOn('simple')); }
 vmApply();
@@ -4474,6 +4489,7 @@ function privacyHTML() {
   if (S.user && access() === 'ok') {
     h += '<h3>Meine Daten</h3><button type="button" class="btn sec" data-ds="dl">⬇️ Meine Daten herunterladen (JSON)</button>';
     h += '<h3>Konto löschen</h3>' + (me.delreq ? '<p class="bnote">Du hast am ' + new Date(me.delreq).toLocaleDateString('de-DE') + ' die Löschung beantragt. ' + esc(superName() === 'technischer Admin' ? 'Der technische Admin' : superName()) + ' kümmert sich darum.</p>'
+      : wexOneAcct() ? '<p>Die Löschung beantragst du in WexApps auf der Startseite unter „Mein Konto“.</p><button type="button" class="btn sec" data-wexacct="del">Mein Konto öffnen</button>'
       : '<p>Damit beantragst du die Löschung deines Kontos – es gilt für WexStunden und die Getränke-Strichliste.</p><button type="button" class="btn sec dng" data-ds="del">Löschung meines Kontos beantragen</button>');
     if (me.dsgvo) h += '<p class="mut" style="font-size:.8rem">Zugestimmt am ' + new Date(me.dsgvo).toLocaleDateString('de-DE') + '.</p>';
   }
@@ -4592,6 +4608,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.74.0', ['In WexApps gibt es nur noch eine Kontoverwaltung auf der Startseite. Hier heißt der Reiter dort „Mehr“ und enthält nur noch, was zum Stundentracker gehört.']],
   ['1.73.1', ['Behoben: We(x) Chat und Stundentracker konnten sich auf demselben Handy gegenseitig die Push-Anmeldung löschen.']],
   ['1.73.0', ['Wer zu WexApps weitergeleitet wird und dort die Benachrichtigungen erlaubt hat, bekommt sie nur noch über WexApps, nicht mehr zusätzlich über den Stundentracker.']],
   ['1.72.0', ['Tritt ein Fehler auf, erscheint oben „Melden“: Die Meldung geht mit automatischem Screenshot an den Super-Admin. Auch von Hand über Kontakt & Feedback → Fehler → „Mit Screenshot melden“.']],

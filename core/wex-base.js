@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.16.1';
+window.WEX_BASE_VERSION = '1.17.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1214,6 +1214,20 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   return { tok, ep: sub.endpoint, t: Date.now(), fresh: false };
 };
 
+/* ---------- Eine Kontoverwaltung in WexApps ----------
+   Ist die App in WexApps eingebettet, gibt es Profilbild, Mitgliedsnummer, Passwort, Benachrichtigungen (bei Weiterleitung), Darstellung,
+   Konto löschen und Abmelden nur dort auf der Startseite. Die App zeigt statt „Konto“ den Reiter „Mehr“ mit dem, was nur sie betrifft.
+   wexOneAcct() = gilt das gerade? (nicht im Übungsmodus, nicht bei älterem WexApps) · wexAcctGo(bereich) öffnet das Konto in WexApps
+   wexAcctCard() = Knopf „Mein Konto“ als HTML · wexHubRoute(users-Dokument) = wird weitergeleitet, Push läuft über WexApps
+   WexApps meldet ein neues Profilbild mit dem Ereignis „wexav“ ({ uid, v: { img, t } | null }) auf window.
+   Vor dem Abmelden ruft WexApps in jeder offenen App window.wexOutWarn() (Text oder '') und window.wexOut() (Push dieses Geräts abmelden). */
+(function () {
+  window.wexOneAcct = () => { try { return !!(window.WEX_EMBED && !window.__DEMO && typeof window.parent.wexAcctOpen === 'function'); } catch (e) { return false; } };
+  window.wexAcctGo = sub => { if (!window.wexOneAcct()) return false; window.parent.wexAcctOpen(sub || ''); return true; };
+  window.wexAcctCard = () => '<button type="button" class="wexacct" data-wexacct><span><b>Mein Konto</b><small>Profilbild, Passwort, Benachrichtigungen, Darstellung und Abmelden: auf der Startseite von WexApps.</small></span></button>';
+  window.wexHubRoute = u => !!(u && u.apps === true && u.appsGo === true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wexacct]'); if (b) window.wexAcctGo(b.dataset.wexacct); });
+})();
 /* ---------- Weiterleitung zu WexApps ----------
    Der Super-Admin legt je Mitglied fest (Admin-App → Zugriffe): users/{uid}.apps = Zugang zu WexApps, .appsGo = wird aus den
    anderen Apps dorthin weitergeleitet. Jede App ruft wexHubGo(users-Dokument) auf, sobald sie es kennt; WexApps ruft

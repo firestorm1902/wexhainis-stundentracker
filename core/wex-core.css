@@ -182,3 +182,8 @@ html.oh .wexfbM{align-items:flex-end}html.wexfbO{overflow:hidden}html.wexfbO #to
 .wexfbI{border-top:1px solid var(--line);padding:10px 0}.wexfbI small{color:var(--mu)}.wexfbI p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}.wexfbI.neu{border-left:4px solid var(--wy);padding-left:10px}
 .wexfbR{background:var(--wy2);border-radius:10px;padding:8px 10px;margin-top:6px}
 .wexfbM :focus-visible,.wexfbB:focus-visible{outline:3px solid var(--wy);outline-offset:2px}
+
+/* „Mein Konto“ in eingebetteten Apps: führt zur Startseite von WexApps (wexAcctCard) */
+.wexacct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card,var(--dlg));border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px;cursor:pointer}
+.wexacct span{flex:1;min-width:0}.wexacct b{display:block}.wexacct small{display:block;color:var(--mu);font-size:.84rem;margin-top:2px}
+.wexacct::after{content:"";flex:none;width:9px;height:9px;border:solid var(--mu);border-width:2px 2px 0 0;transform:rotate(45deg)}
