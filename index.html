@@ -720,7 +720,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.67.0';
+const APP_VERSION = '1.68.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1198,7 +1198,10 @@ function fillSelect(sel, values, label) {
   values.forEach(x => { const o = el('option', null, x); o.value = x; sel.append(o); });
   sel.value = values.indexOf(v) > -1 ? v : '';
 }
-function render() {
+/* 1.68.0: Aufgeklapptes und Scrollposition beim Neuzeichnen behalten (WexBase wexKeepUI) */
+function keepUI(fn) { return window.wexKeepUI ? wexKeepUI(document.body, fn, S.view + '|' + kSub + '|' + (S.einsSel || '') + '|' + (() => { try { return eSub; } catch (e) { return ''; } })()) : fn(); }
+function render() { keepUI(render0); }
+function render0() {
   const a = access(), ok = a === 'ok';
   ckSync(ok);
   renderWho(); renderBell();
@@ -2850,7 +2853,8 @@ function renderEinsHint() {
 }
 
 /* --- Reiter Einsätze --- */
-function renderEins() {
+function renderEins() { keepUI(renderEins0); }
+function renderEins0() {
   const v = $('vEins');
   const ae = document.activeElement;
   if (ae && v.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.type !== 'checkbox') return; // Tippen nicht unterbrechen
@@ -4455,6 +4459,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.68.0', ['Nach einer Aktion bleiben aufgeklappte Bereiche offen und du bleibst an derselben Stelle.']],
   ['1.67.0', ['Nach dem Neuladen erscheint „Neu geladen“ mit grünem Haken – in allen Wex-Apps gleich.']],
   ['1.66.1', ['Haken überall im gleichen Grün (auch im Knopf nach dem Ladekreis). Versionsverlauf sieht aus wie in der Strichliste.']],
   ['1.66.0', ['Neue Version: einheitlich in allen Wex-Apps – kurze Meldung „Neue Version wird geladen …“, dann lädt die App von selbst neu, sobald du gerade nichts eingibst (statt gelber Leiste).']],

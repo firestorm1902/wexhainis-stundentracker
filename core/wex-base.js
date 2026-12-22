@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.5.0';
+window.WEX_BASE_VERSION = '1.6.0';
 /* ---------- Bewegung ---------- */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) { return false; } };
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
@@ -829,3 +829,64 @@ window.wexChangelogHTML = function (list, cur) {
   return '<div class="wcl-n">Nur für dich als Super-Admin sichtbar.</div>' + (list || []).map(x => '<div class="clv"><div class="clh"><b>v' + e(x.v) + '</b><small>' + [dt(x.d), x.v === cur ? 'aktuell' : ''].filter(Boolean).join(' · ') + '</small></div><ul>' +
     (x.i || []).map(t => '<li>' + e(t) + '</li>').join('') + '</ul></div>').join('');
 };
+
+/* ---------- Stelle behalten beim Neuzeichnen (1.6.0) ----------
+   Nach einer Aktion (Zahlung buchen, Aufforderung senden …) zeichnen die Apps neu. Dabei sollen aufgeklappte Bereiche
+   offen bleiben und man an derselben Stelle der Seite bleiben.
+   wexKeepUI(root, fn, sig): merkt sich vor fn() Auf/Zu aller <details> in root und die Scrollposition, stellt beides danach wieder her.
+     sig = Ansicht (z. B. Reiter). Wechselt sie, wird nichts wiederhergestellt (neue Seite beginnt normal).
+     Schlüssel eines <details>: data-k, sonst id, sonst Text der Überschrift ohne Zahlen (Zähler ändern sich).
+   wexPatch(el, html|node): gleicht den Inhalt ab statt ihn zu ersetzen – Unverändertes bleibt stehen (kein Flackern, Animationen laufen weiter).
+     Nur für Inhalt mit delegierten Klicks (kein el.onclick an einzelnen Knöpfen), sonst behalten alte Knöpfe alte Daten. */
+(function () {
+  const dkey = d => { if (d.dataset && d.dataset.k) return 'k:' + d.dataset.k; if (d.id) return '#' + d.id; const s = d.querySelector(':scope > summary'); return s ? 't:' + s.textContent.replace(/[\d.,€%()]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 80) : null; };
+  window.wexKeepUI = function (root, fn, sig) {
+    if (!root || depth) return fn(); // verschachtelt: der äußere Aufruf stellt wieder her
+    const same = sig === undefined || root.__wkSig === sig; root.__wkSig = sig;
+    // Ziel-Position: läuft schon eine Wiederherstellung (mehrere Zeichenschritte hintereinander), deren Ziel weiterverwenden
+    const st = {}, y0 = want ? want.y : window.scrollY;
+    if (same) root.querySelectorAll('details').forEach(d => { const k = dkey(d); if (k && !(k in st)) st[k] = d.open; });
+    let r; depth++; try { r = fn(); } finally { depth--; }
+    if (same) {
+      const seen = {};
+      root.querySelectorAll('details').forEach(d => { const k = dkey(d); if (!k || seen[k] || !(k in st)) return; seen[k] = 1; if (d.open !== st[k]) d.open = st[k]; });
+      if (Math.abs(window.scrollY - y0) > 1) {
+        go(y0);
+        // Seite war beim Zeichnen kurz zu kurz (Bereich erst im nächsten Schritt wieder da): vor dem nächsten Bild nochmal versuchen
+        if (Math.abs(window.scrollY - y0) > 1 && !want) { want = { y: y0 }; requestAnimationFrame(() => { const w = want; want = null; if (w && Math.abs(window.scrollY - w.y) > 1) go(w.y); }); }
+      }
+    }
+    return r;
+  };
+  let want = null, depth = 0;
+  const go = y => { try { window.scrollTo({ top: y, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); } };
+  // Nutzer scrollt selbst: kein Zurückholen mehr
+  ['touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => { want = null; }, { passive: true, capture: true }));
+  function patch(a, b, depth) {
+    const A = [...a.childNodes], B = [...b.childNodes];
+    if (A.length !== B.length || depth > 10) { a.replaceChildren(...B); return; }
+    for (let i = 0; i < A.length; i++) {
+      const x = A[i], y = B[i];
+      if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType !== 1 && x.nodeType !== 3)) { a.replaceChild(y, x); continue; }
+      if (x.nodeType === 3) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+      const src = y.outerHTML;
+      if (x._src === src || (x._src === undefined && x.outerHTML === src)) { x._src = src; continue; }
+      if (x.namespaceURI !== y.namespaceURI || x.nodeName === 'svg' || x.nodeName === 'CANVAS' || (x.nodeName === 'IMG' && x.getAttribute('src') !== y.getAttribute('src'))) { a.replaceChild(y, x); continue; }
+      [...x.attributes].forEach(t => { if (!y.hasAttribute(t.name) && !(t.name === 'open' && x.nodeName === 'DETAILS')) x.removeAttribute(t.name); });
+      [...y.attributes].forEach(t => { if (x.getAttribute(t.name) !== t.value) x.setAttribute(t.name, t.value); });
+      x._src = src;
+      if (x.nodeName === 'INPUT' || x.nodeName === 'TEXTAREA') {
+        if (x.type === 'checkbox' || x.type === 'radio') x.checked = y.checked;
+        else if (x !== document.activeElement && x.value !== y.value) x.value = y.value;
+        if (x.nodeName === 'INPUT') continue;
+      }
+      patch(x, y, depth + 1);
+      if (x.nodeName === 'SELECT' && x !== document.activeElement) x.value = y.value;
+    }
+  }
+  window.wexPatch = function (el, html) {
+    let b = html; if (typeof html === 'string') { b = document.createElement('div'); b.innerHTML = html; }
+    if (!el.firstChild) { el.replaceChildren(...b.childNodes); return; }
+    patch(el, b, 0);
+  };
+})();
