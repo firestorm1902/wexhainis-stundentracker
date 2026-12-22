@@ -757,7 +757,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.70.4';
+const APP_VERSION = '1.70.5';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4588,6 +4588,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.70.5', ['iPhone: Bildschirmtastatur wird sicherer erkannt (gemeinsamer Kern).']],
   ['1.70.4', ['iPhone in WexApps: unten kein doppelter Abstand mehr für den Home-Balken (gemeinsamer Kern).']],
   ['1.70.3', ['Einsatz löschen: die Einsatz-Karte fliegt in den Mülleimer. Mülleimer beim Löschen jetzt überall: kommt auch dann, wenn die gelöschte Zeile nicht erkannt wird (gemeinsamer Kern).']],
   ['1.70.2', ['In WexApps kein leerer Streifen mehr über der Kopfzeile (Abstand für die Statusleiste nur außerhalb von WexApps).']],

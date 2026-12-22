@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.10.0';
+window.WEX_BASE_VERSION = '1.11.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -35,11 +35,19 @@ window.WEX_BASE_VERSION = '1.10.0';
   const R = document.documentElement, emb = !!window.WEX_EMBED;
   let W = window; try { if (emb && window.parent.visualViewport && window.frameElement) W = window.parent; } catch (e) { W = window; }
   const vv = W.visualViewport;
+  /* Höhe ohne Tastatur: iOS verkleinert je nach Lage auch innerHeight, deshalb die größte je Breite gemessene Höhe merken */
+  let bw = 0, bh = 0;
+  const base = () => { const w = W.innerWidth, h = Math.max(W.innerHeight, W.document.documentElement.clientHeight); if (w !== bw) { bw = w; bh = 0; } return bh = Math.max(bh, h); };
+  /* wexUnpan(): iOS schiebt beim Antippen eines Felds die ganze (äußere) Seite nach oben, ohne dass getBoundingClientRect das zeigt.
+     Nur aufrufen, wenn die App das Feld selbst über der Tastatur hält (Chat) – sonst läge es dahinter. */
+  window.wexUnpan = () => { try { [W, window].forEach(x => { const v = x.visualViewport; if (x.scrollY || (v && (v.offsetTop > 0 || v.pageTop > 0))) x.scrollTo(0, 0); }); } catch (e) {} };
+  // Messwerte für die Fehlersuche (Tastatur auf fremden Geräten)
+  window.wexVVdbg = () => { try { const r = W !== window ? window.frameElement.getBoundingClientRect() : { top: 0, height: innerHeight }, v = wexVV(), n = Math.round; return [n(base()), n(W.innerHeight), n(vv.height), n(vv.offsetTop), n(vv.pageTop), n(W.scrollY), n(r.top), n(r.height), v.t, v.h, v.kb ? 1 : 0].join('/'); } catch (e) { return ''; } };
   window.wexVV = () => {
     if (!vv) return { t: 0, h: innerHeight, kb: false };
     let t = vv.offsetTop, h = vv.height;
     if (W !== window) { const r = window.frameElement.getBoundingClientRect(); const top = Math.max(0, t - r.top), bot = Math.min(r.height, t + h - r.top); t = top; h = Math.max(0, bot - top); }
-    const kb = (W.innerHeight - vv.height) > 120 && /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    const kb = (base() - vv.height * (vv.scale || 1)) > 120 && /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
     return { t: Math.round(t), h: Math.round(h), kb };
   };
   let raf = 0;

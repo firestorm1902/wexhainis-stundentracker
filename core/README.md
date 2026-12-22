@@ -43,3 +43,5 @@ Regeln:
 
 ## Sichtbarer Bereich / Tastatur (wexVV)
 `wexVV()` → `{ t, h, kb }`: sichtbarer Teil der Seite in eigenen Koordinaten, auch im WexApps-iframe (iOS verkleinert iframes bei offener Tastatur nicht; gerechnet wird mit `parent.visualViewport` und `frameElement`). `<html>` bekommt `wexkb` bei offener Tastatur, `--wexvvt`/`--wexvvh`, Ereignis `wexvv`. WexApps bekommt `frkb` (Tastatur in der App offen) und `frsab` (App hat selbst den Home-Balken-Abstand → `#frames` ohne eigenen Abstand). Bei offener Tastatur unten keinen `env(safe-area-inset-bottom)`-Abstand zeigen (`html.wexkb …`).
+
+`wexUnpan()` holt die von iOS nach oben geschobene (äußere) Seite zurück – nur aufrufen, wenn die App das Feld selbst über der Tastatur hält (Chat). `wexVVdbg()` liefert Messwerte: Grundhöhe/innerHeight/vv.height/offsetTop/pageTop/scrollY/Rahmen oben/Rahmen Höhe/t/h/kb.
