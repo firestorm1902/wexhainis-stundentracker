@@ -6,7 +6,25 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.7.1';
+window.WEX_BASE_VERSION = '1.8.0';
+/* ---------- In WexApps eingebettet (iframe der Start-App) ----------
+   WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
+   gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
+(function () {
+  let emb = false; try { emb = window.top !== window && window.parent.location.origin === location.origin; } catch (e) { emb = false; }
+  window.WEX_EMBED = emb; if (!emb) return;
+  document.documentElement.classList.add('wex-emb');
+  let vis = true;
+  const P = Document.prototype, dH = Object.getOwnPropertyDescriptor(P, 'hidden'), dV = Object.getOwnPropertyDescriptor(P, 'visibilityState');
+  try {
+    if (dH && dH.get) Object.defineProperty(document, 'hidden', { configurable: true, get: () => !vis || dH.get.call(document) });
+    if (dV && dV.get) Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => vis ? dV.get.call(document) : 'hidden' });
+  } catch (e) {}
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data || typeof e.data.wexVis !== 'boolean' || e.data.wexVis === vis) return;
+    vis = e.data.wexVis; document.dispatchEvent(new Event('visibilitychange'));
+  });
+})();
 /* ---------- Bewegung ---------- */
 const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches || fxMode() === 'aus'; } catch (e) { return false; } };
 // Zeile, auf deren Knopf zuletzt getippt wurde (für das Zusammenklappen nach „Löschen“)
