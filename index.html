@@ -758,7 +758,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.72.0';
+const APP_VERSION = '1.73.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3999,7 +3999,7 @@ var PUSH_VAPID = 'BFqUNbJQCfukqVMHkv-oUEIZM9eJTLNxw6nBfjCZlA1PvU0gT9z2OOXucGPe2q
 var PT_KEY = 'wexstunden_pushtok', pushStarted = '', pushChk = null, pushHealed = false, pushLastErr = ''; // Selbstheilung höchstens einmal je App-Start
 const pushKey = tok => String(tok).slice(-16).replace(/[^A-Za-z0-9_-]/g, '_');
 const pushSupported = () => 'Notification' in window && !!navigator.serviceWorker && 'PushManager' in window;
-function pushOn() { return !!(S.user && pushSupported() && Notification.permission === 'granted' && (LS.get(PT_KEY) || '').startsWith(S.user.uid + ':')); }
+function pushOn() { if (S.user && window.wexHubPush && wexHubPush(S.user.uid)) return true; /* kommt über WexApps */ return !!(S.user && pushSupported() && Notification.permission === 'granted' && (LS.get(PT_KEY) || '').startsWith(S.user.uid + ':')); }
 // Bezeichnung dieses Geräts für die Geräteliste in der Verwaltung (z. B. „Android · Chrome (App)“)
 let pushModel = '';
 // Gerätemodell (Android: über Client Hints bzw. Browser-Kennung; iOS gibt es nicht preis)
@@ -4592,6 +4592,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.73.0', ['Wer zu WexApps weitergeleitet wird und dort die Benachrichtigungen erlaubt hat, bekommt sie nur noch über WexApps, nicht mehr zusätzlich über den Stundentracker.']],
   ['1.72.0', ['Tritt ein Fehler auf, erscheint oben „Melden“: Die Meldung geht mit automatischem Screenshot an den Super-Admin. Auch von Hand über Kontakt & Feedback → Fehler → „Mit Screenshot melden“.']],
   ['1.71.1', ['iPhone: „Kontakt & Feedback“ in We(x) Chat, WexUmzug und WexApps bleibt beim Tippen über der Tastatur sichtbar (gemeinsamer Kern).']],
   ['1.71.0', ['Weiterleitung zu WexApps: Wen der Super-Admin dafür einstellt, der landet beim Öffnen automatisch in WexApps – dort ist diese App gleich offen.']],

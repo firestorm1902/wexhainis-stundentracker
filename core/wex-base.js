@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.14.0';
+window.WEX_BASE_VERSION = '1.15.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1213,6 +1213,8 @@ window.wexContact = function (o) {
   window.wexHubFlag = u => { try { if (on(u)) localStorage.setItem(K, '1'); else localStorage.removeItem(K); } catch (e) {} };
   // Nur beim Öffnen weiterleiten (erste Sekunden), nicht mitten in der Benutzung, wenn die Einstellung gerade geändert wird
   window.wexHubGo = u => { if (!u || !k) return false; if (!t0) t0 = Date.now(); window.wexHubFlag(u); return on(u) && Date.now() - t0 < 8000 ? go() : false; };
+  // Kommen die Push-Nachrichten auf diesem Gerät über WexApps? (weitergeleitet und dort angemeldet; Merker wexapps_push schreibt WexApps)
+  window.wexHubPush = uid => { try { const r = JSON.parse(localStorage.getItem('wexapps_push') || 'null'); return !!(uid && r && r.u === uid && localStorage.getItem(K) === '1' && Notification.permission === 'granted'); } catch (e) { return false; } };
   let f = false; try { f = localStorage.getItem(K) === '1'; } catch (e) {}
   if (f) go();
 })();
