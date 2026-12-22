@@ -4,7 +4,7 @@
    Jede App setzt vorher window.WEX_CORE = { motion, af, menu, intro, gest } (siehe README.md hier im Ordner).
    Änderungen wirken sofort in allen Apps – vorher in allen vier testen.
    Jeder Baustein läuft für sich: Fehler in einem legt die anderen nicht lahm. */
-window.WEX_CORE_VERSION = '1.0.1';
+window.WEX_CORE_VERSION = '1.1.0';
 try { (function (C) {
 /* ---------- Bewegung 2: Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach oben ----------
    Einzeln ausschalten: Wert in WFX auf 0 setzen. Richtet sich nach der Effekt-Einstellung der App
@@ -494,7 +494,13 @@ try { (function (C) {
     el.addEventListener('click', () => { if (performance.now() - t0 > 400) finish(true); });
     return true;
   }
-  window.wexIntro = { prime, play, store, cfg, DEF };
+  /* Beim Öffnen der App (schon angemeldet): Intro einmal pro Sitzung. Nicht in WexApps eingebettet (dort spielt es WexApps selbst),
+     nicht nach Neuladen wegen Update (sessionStorage überlebt das Neuladen, aber nicht das Schließen der App). */
+  function auto(o) {
+    try { if (window.WEX_EMBED || sessionStorage.getItem('wex_intro_s')) return false; sessionStorage.setItem('wex_intro_s', '1'); } catch (e) { return false; }
+    return play(o);
+  }
+  window.wexIntro = { prime, play, auto, store, cfg, DEF };
 })();
 })(window.WEX_CORE || {}); } catch (e) { try { console.warn('WexCore', e); } catch (_) {} }
 try { (function (C) {

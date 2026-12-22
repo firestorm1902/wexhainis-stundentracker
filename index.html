@@ -755,7 +755,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.69.1';
+const APP_VERSION = '1.70.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1041,7 +1041,9 @@ async function initFirebase() {
   unsub.contact = F.onSnapshot(F.doc(db, 'config', 'contact'), snap => { S.contact = snap.exists() ? snap.data() : null; render(); }, err => console.warn('contact', err));
   // Datenschutz-Angaben (gemeinsam mit der Strichliste): Verein, Zusatztext
   unsub.priv = F.onSnapshot(F.doc(db, 'config', 'privacy'), snap => { S.privacy = snap.exists() ? snap.data() : null; }, err => console.warn('privacy', err));
+  let introTried = false;
   F.onAuthStateChanged(auth, async u => {
+    if (u && !u.isAnonymous && !introTried) { introTried = true; try { if (window.wexIntro && wexIntro.auto) wexIntro.auto({ name: () => myName(), ready: () => S.meDoc, load: () => F.getDoc(F.doc(db, 'config', 'intro')).then(x => x.exists() ? x.data() : null), quiet: () => typeof dndOn === 'function' && dndOn() }); } catch (e) {} }   // Intro beim Öffnen der App
     stopL('me'); stopL('users'); DATA_L.forEach(stopL); stopEins(); rowsKey = '';
     Object.assign(S, { einsOk: null, eins: [], boards: {}, myMelds: [], allMelds: [], einsSel: null });
     Object.assign(S, { user: u, meDoc: null, meLoaded: false, roleChecked: false, isSuper: false, rows: [], users: [], cfg: null, soll: [], inv: [], rem: [], editId: null, dbError: '' });
@@ -4583,6 +4585,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.70.0', ['Intro (Maske mit Trommelschlag) jetzt auch beim Öffnen der App, wenn man schon angemeldet ist – einmal pro Start, nicht nach Updates und nicht in WexApps eingebettet.']],
   ['1.69.1', ['Hell/Dunkel-Wechsel aus einer anderen App ohne Animation (behebt Absturz in WexApps beim Umschalten).']],
   ['1.69.0', ['PC-Ansicht: ab 1100 px Breite Menü als Seitenleiste links und breiterer Inhalt.', 'Einsatzplanung am PC: Einsatz über die volle Breite, Plan als Brett (Spalten = Kategorien, Zeilen = Zeiten, Aufgaben darunter) mit Personenliste rechts. Personen per Ziehen und Ablegen einteilen, verschieben oder austragen; beim Ziehen zeigen die Schichten Wunsch (grün), Ausweichen (gelb) und Zeitkonflikte (rot).']],
   ['1.68.3', ['Kopfzeile: Schrift der Knöpfe wie in den anderen Wex-Apps (war zu dünn).', 'Hell/Dunkel: bisherige Einstellung wird einmalig für alle Wex-Apps übernommen.']],
