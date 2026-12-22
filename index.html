@@ -757,7 +757,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.71.0';
+const APP_VERSION = '1.71.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4588,6 +4588,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.71.1', ['iPhone: „Kontakt & Feedback“ in We(x) Chat, WexUmzug und WexApps bleibt beim Tippen über der Tastatur sichtbar (gemeinsamer Kern).']],
   ['1.71.0', ['Weiterleitung zu WexApps: Wen der Super-Admin dafür einstellt, der landet beim Öffnen automatisch in WexApps – dort ist diese App gleich offen.']],
   ['1.70.5', ['iPhone: Bildschirmtastatur wird sicherer erkannt (gemeinsamer Kern).']],
   ['1.70.4', ['iPhone in WexApps: unten kein doppelter Abstand mehr für den Home-Balken (gemeinsamer Kern).']],

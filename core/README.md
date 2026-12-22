@@ -44,7 +44,7 @@ Regeln:
 ## Sichtbarer Bereich / Tastatur (wexVV)
 `wexVV()` → `{ t, h, kb }`: sichtbarer Teil der Seite in eigenen Koordinaten, auch im WexApps-iframe (iOS verkleinert iframes bei offener Tastatur nicht; gerechnet wird mit `parent.visualViewport` und `frameElement`). `<html>` bekommt `wexkb` bei offener Tastatur, `--wexvvt`/`--wexvvh`, Ereignis `wexvv`. WexApps bekommt `frkb` (Tastatur in der App offen) und `frsab` (App hat selbst den Home-Balken-Abstand → `#frames` ohne eigenen Abstand). Bei offener Tastatur unten keinen `env(safe-area-inset-bottom)`-Abstand zeigen (`html.wexkb …`).
 
-`wexUnpan()` holt die von iOS nach oben geschobene (äußere) Seite zurück – nur aufrufen, wenn die App das Feld selbst über der Tastatur hält (Chat). `wexVVdbg()` liefert Messwerte: Grundhöhe/innerHeight/vv.height/offsetTop/pageTop/scrollY/Rahmen oben/Rahmen Höhe/t/h/kb.
+`wexUnpan()` holt die von iOS nach oben geschobene (äußere) Seite zurück – nur aufrufen, wenn die App das Feld selbst über der Tastatur hält (Chat, `wexContact`). Liegt das Fenster über einer gescrollten Seite: beim Öffnen `pos = wexScr()` merken und `wexUnpan(pos)` aufrufen, sonst springt sie an den Anfang. `wexVVdbg()` liefert Messwerte: Grundhöhe/innerHeight/vv.height/offsetTop/pageTop/scrollY/Rahmen oben/Rahmen Höhe/t/h/kb.
 
 ## Kontakt & Feedback (wexContact)
 `const ui = wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() })` setzt den Knopf über `#foot`. `ui.sync()` bei jeder Änderung der Anmeldung (in `footRender`), `ui.open('new' | 'mine')` öffnet das Fenster. Schreibt nach `msgs`, Antworten kommen aus dem Posteingang der Admin-App. CSS (`.wexfb…`) in `wex-core.css`.

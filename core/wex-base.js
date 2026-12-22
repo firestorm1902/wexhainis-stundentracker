@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.13.1';
+window.WEX_BASE_VERSION = '1.13.2';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -40,7 +40,9 @@ window.WEX_BASE_VERSION = '1.13.1';
   const base = () => { const w = W.innerWidth, h = Math.max(W.innerHeight, W.document.documentElement.clientHeight); if (w !== bw) { bw = w; bh = 0; } return bh = Math.max(bh, h); };
   /* wexUnpan(): iOS schiebt beim Antippen eines Felds die ganze (äußere) Seite nach oben, ohne dass getBoundingClientRect das zeigt.
      Nur aufrufen, wenn die App das Feld selbst über der Tastatur hält (Chat) – sonst läge es dahinter. */
-  window.wexUnpan = () => { try { [W, window].forEach(x => { const v = x.visualViewport; if (x.scrollY || (v && (v.offsetTop > 0 || v.pageTop > 0))) x.scrollTo(0, 0); }); } catch (e) {} };
+  /* wexUnpan(pos): statt an den Seitenanfang zurück an die mit wexScr() gemerkte Stelle (Fenster über einer gescrollten Seite) */
+  window.wexScr = () => { try { return [W.scrollY, window.scrollY]; } catch (e) { return [0, window.scrollY]; } };
+  window.wexUnpan = pos => { try { [W, window].forEach((x, i) => { const v = x.visualViewport, y = pos ? pos[i] : 0; if (Math.abs(x.scrollY - y) > 1 || (v && (v.offsetTop > 0 || v.pageTop > y + 1))) x.scrollTo(0, y); }); } catch (e) {} };
   // Messwerte für die Fehlersuche (Tastatur auf fremden Geräten)
   window.wexVVdbg = () => { try { const r = W !== window ? window.frameElement.getBoundingClientRect() : { top: 0, height: innerHeight }, v = wexVV(), n = Math.round; return [n(base()), n(W.innerHeight), n(vv.height), n(vv.offsetTop), n(vv.pageTop), n(W.scrollY), n(r.top), n(r.height), v.t, v.h, v.kb ? 1 : 0].join('/'); } catch (e) { return ''; } };
   window.wexVV = () => {
@@ -1019,7 +1021,17 @@ window.wexContact = function (o) {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const say = t => { try { if (window.toast) window.toast(t); } catch (e) {} };
   const when = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  let uid = '', off = null, L = [], contact = null, ov = null, kind = 'msg', draft = '', back = null;
+  let uid = '', off = null, L = [], contact = null, ov = null, kind = 'msg', draft = '', back = null, pos = null, vvk = '';
+  /* Tastatur offen: iOS schiebt die (äußere) Seite hoch, dann säße das Fenster zu weit oben. Seite an die Stelle vom Öffnen zurückholen
+     und das Textfeld innerhalb der Karte in den sichtbaren Teil rollen (nur wenn sich der Platz geändert hat, sonst rollt der Nutzer selbst). */
+  function hold(e) {
+    const v = e && e.detail, t = ov && document.activeElement; if (!v || !t || !ov.contains(t) || t.tagName !== 'TEXTAREA') return;
+    if (!v.kb) { vvk = ''; return; }
+    if (pos && !(window.visualViewport && visualViewport.scale > 1.05)) wexUnpan(pos);
+    const k = v.t + '/' + v.h; if (k === vvk) return; vvk = k;
+    const C = ov.firstChild, c = C.getBoundingClientRect(), r = t.getBoundingClientRect(), d = Math.min(r.bottom - c.bottom + 12, r.top - c.top - 28);
+    if (d > 0) C.scrollTop += d; else if (r.top < c.top) C.scrollTop -= c.top - r.top + 28;
+  }
   // „gelesen“ gilt für alle Wex-Apps: überall sind dieselben Nachrichten zu sehen
   const keys = () => ['wexfb_seen_' + uid, 'wexstunden_msgseen_' + uid, 'strichliste_msgseen'];
   const seen = () => { try { return Math.max(...keys().map(k => +localStorage.getItem(k) || 0)); } catch (e) { return 0; } };
@@ -1041,13 +1053,14 @@ window.wexContact = function (o) {
       if (!first && unread() > n0 && !ov) say('Neue Antwort – unten bei „Kontakt & Feedback“'); first = false; paint(); if (ov && ov.dataset.v === 'mine') view('mine');
     }, e => console.warn('Kontakt', e));
   }
-  function close() { if (!ov) return; const x = ov; ov = null; document.removeEventListener('keydown', key, true); x.remove(); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
+  function close() { if (!ov) return; const x = ov; ov = null; document.removeEventListener('keydown', key, true); removeEventListener('wexvv', hold); x.remove(); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
   function key(e) { if (e.key === 'Escape' && ov) { e.stopPropagation(); close(); } }
   function open(v, k) {
     if (!uid) return say('Bitte zuerst anmelden.');
     if (k) kind = k;
     if (!ov) {
       back = document.activeElement; ov = document.createElement('div'); ov.className = 'wexfbM'; ov.innerHTML = '<div class="wexfbC" role="dialog" aria-modal="true" aria-label="Kontakt &amp; Feedback"></div>';
+      pos = wexScr(); vvk = ''; addEventListener('wexvv', hold);
       ov.addEventListener('click', click); document.addEventListener('keydown', key, true); document.body.append(ov); document.documentElement.classList.add('wexfbO');
       if (!contact) o.F.getDoc(o.F.doc(o.db, 'config', 'contact')).then(s => { contact = s.exists() ? s.data() : {}; if (ov && ov.dataset.v === 'new') tel(); }).catch(() => {});
     }
