@@ -152,7 +152,7 @@ html.wexpc [data-wexnav] > button{flex:0 0 auto!important;width:100%!important;d
 html.wexpc [data-wexnav] > button:hover{background:var(--wy2,rgba(245,192,0,.15))!important}
 html.wexpc [data-wexnav] > button.on{background:var(--wy)!important;color:#141414!important}
 html.wexpc [data-wexnav] > button .ic{width:26px!important;height:26px!important;background:transparent!important;flex:none}
-html.wexpc [data-wexnav] #navpill{display:none!important}
+html.wexpc [data-wexnav] #navpill,html.wexpc [data-wexnav] #sbpill{display:none!important}
 html.wexpc [data-wexnav] .badge{margin-left:auto!important;position:static!important}
 html.wexpc [data-wexmain]{max-width:var(--wexW)!important;margin-left:max(calc(var(--wexSide) + 32px),calc((100% + var(--wexSide) - var(--wexW)) / 2))!important;margin-right:auto!important}
 html.wexpc.wexpc-nonav [data-wexmain]{margin-left:auto!important}
