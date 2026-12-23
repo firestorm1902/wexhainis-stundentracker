@@ -46,6 +46,9 @@ Regeln:
 
 `wexUnpan()` holt die von iOS nach oben geschobene (äußere) Seite zurück – nur aufrufen, wenn die App das Feld selbst über der Tastatur hält (Chat, `wexContact`). Liegt das Fenster über einer gescrollten Seite: beim Öffnen `pos = wexScr()` merken und `wexUnpan(pos)` aufrufen, sonst springt sie an den Anfang. `wexVVdbg()` liefert Messwerte: Grundhöhe/innerHeight/vv.height/offsetTop/pageTop/scrollY/Rahmen oben/Rahmen Höhe/t/h/kb.
 
+## Datenschutz (wexPriv, wexPrivacy)
+`wexPriv` enthält den Text (allgemein + Abschnitt je App) und die Prüfung `open(user, cfg, istSuper)` = noch nicht bestätigte Apps. `const pv = wexPrivacy({ app: 'um', F, db, user, me, isSuper, busy?, log?, changed? })` liefert `sync()`, `open()`, `todo()`. `sync()` nach jeder Änderung des Profils aufrufen: Fehlt eine Bestätigung, öffnet sich das Fenster höchstens einmal am Tag je Gerät, nicht in Übungen und nicht eingebettet in WexApps. Knöpfe mit `data-wexpriv` öffnen es. `wexAdm('priv')` bzw. `data-wexadm` öffnet eine Stelle in WexSuperAdmin.
+
 ## Kontakt & Feedback (wexContact)
 `const ui = wexContact({ app: 'WexUmzug', ver: APP_VERSION, F, db, user: () => S.user, name: () => myName() })` setzt den Knopf über `#foot`. `ui.sync()` bei jeder Änderung der Anmeldung (in `footRender`), `ui.open('new' | 'mine')` öffnet das Fenster. Schreibt nach `msgs`, Antworten kommen aus dem Posteingang der Admin-App. CSS (`.wexfb…`) in `wex-core.css`.
 

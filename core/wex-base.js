@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.18.0';
+window.WEX_BASE_VERSION = '1.19.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1079,6 +1079,7 @@ window.wexChangelogHTML = function (list, cur) {
    { sync, open }. sync() bei jeder Änderung der Anmeldung aufrufen (am besten in footRender). Nachrichten landen in msgs/ und
    damit im Posteingang der Admin-App; die Antwort kommt in der App an. info beginnt immer mit „{app} v{Version}“.
    silent: true = ohne Knopf und Nachrichtenliste, nur das Fehlerformular mit Screenshot (Apps mit eigenem Formular); report(text) öffnet es von Hand.
+   about() = [[Kürzel, Name, Kennung], …]: Auswahl „Worum geht es?“ (WexApps); steht dann in info hinter der App („· zu WexUmzug“).
    user() = angemeldeter Nutzer (Firebase) oder null, name() = Name genau wie im Profil (users/{uid}.name, prüfen die Regeln). */
 window.wexContact = function (o) {
   const KIND = [['msg', 'Nachricht'], ['bug', 'Fehler melden'], ['idea', 'Idee']], LAB = { msg: '💬 Nachricht', bug: '🐞 Fehler', idea: '💡 Idee' };
@@ -1086,7 +1087,7 @@ window.wexContact = function (o) {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const say = t => { try { if (window.toast) window.toast(t); } catch (e) {} };
   const when = t => new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-  let uid = '', off = null, L = [], contact = null, ov = null, kind = 'msg', draft = '', back = null, pos = null, vvk = '', ec = null, shot = {}, shotOn = true;
+  let uid = '', off = null, L = [], contact = null, ov = null, kind = 'msg', draft = '', about = '', back = null, pos = null, vvk = '', ec = null, shot = {}, shotOn = true;
   /* Tastatur offen: iOS schiebt die (äußere) Seite hoch, dann säße das Fenster zu weit oben. Seite an die Stelle vom Öffnen zurückholen
      und das Textfeld innerhalb der Karte in den sichtbaren Teil rollen (nur wenn sich der Platz geändert hat, sonst rollt der Nutzer selbst). */
   function hold(e) {
@@ -1107,7 +1108,7 @@ window.wexContact = function (o) {
   const me = () => { const u = o.user(); return (u && !u.isAnonymous && u.uid) || ''; };
   W.firstChild.onclick = () => open(unread() ? 'mine' : 'new');
   function paint() {
-    const n = unread(); W.hidden = !uid;
+    const n = unread(); W.hidden = !uid || window.wexOneAcct();   // in WexApps: ein Kontakt für alle Apps auf der Startseite
     W.firstChild.innerHTML = '<span>💬 Kontakt &amp; Feedback' + (n ? ' <b>' + n + ' neu</b>' : '') + '</span><small>Frage, Fehler oder Idee? Schreib uns.</small>';
   }
   function sync() {
@@ -1159,10 +1160,11 @@ window.wexContact = function (o) {
     }
     const solo = !!(o.silent || ec);
     C.innerHTML = head(solo ? 'Fehler melden' : 'Kontakt &amp; Feedback') + '<p class="wexfbT"></p><div class="wexfbK" role="group" aria-label="Art"' + (solo ? ' hidden' : '') + '>' + KIND.map(([k, t]) => '<button type="button" data-fbk="' + k + '" aria-pressed="' + (k === kind) + '">' + t + '</button>').join('') + '</div>' +
+      (o.about && !solo ? '<label class="wexfbA"><span>Worum geht es?</span><select>' + [['', 'Allgemein']].concat(o.about()).map(x => '<option value="' + x[0] + '"' + (x[0] === about ? ' selected' : '') + '>' + esc(x[1]) + '</option>').join('') + '</select></label>' : '') +
       '<label class="wexfbL"><span>' + (ec ? 'Was hast du gerade gemacht? (freiwillig)' : HINT[kind]) + '</span><textarea rows="5" maxlength="1000"></textarea></label><label class="wexfbD"' + (kind === 'bug' ? '' : ' hidden') + '><input type="checkbox" checked> <span>Geräte-Infos mitsenden (Handy, Browser)</span></label>' +
       '<label class="wexfbD wexfbS" hidden><input type="checkbox" checked> <span></span><img alt="Vorschau des Screenshots" hidden></label>' +
       '<div class="wexfbF">' + (L.length ? '<button type="button" data-fb="mine">Meine Nachrichten (' + L.length + ')</button>' : '') + '<button type="button" data-fb="send" class="pri">Senden</button></div>';
-    tel(); const t = C.querySelector('textarea'); t.value = draft; t.oninput = () => { draft = t.value; }; C.querySelector('.wexfbS input').onchange = e => { shotOn = e.target.checked; };
+    tel(); const t = C.querySelector('textarea'); { const s = C.querySelector('.wexfbA select'); if (s) s.onchange = () => { about = s.value; }; } t.value = draft; t.oninput = () => { draft = t.value; }; C.querySelector('.wexfbS input').onchange = e => { shotOn = e.target.checked; };
     if (kind === 'bug') snap(); if (!ec) setTimeout(() => { if (t.isConnected) t.focus({ preventScroll: true }); }, 60);
   }
   function click(e) {
@@ -1179,7 +1181,7 @@ window.wexContact = function (o) {
     b.disabled = true;
     try {
       const s = shot; if (k === 'bug' && shotOn && s.p && s.st === 'run') { b.textContent = 'Screenshot …'; await s.p; b.textContent = 'Senden'; if (!ov) return; }
-      const m = { uid: u.uid, name: o.name(), email: String(u.email || '').toLowerCase(), kind: k, text, info: (o.app + ' v' + o.ver + (dev ? ' · ' + navigator.userAgent + ' · ' + screen.width + '×' + screen.height : '')).slice(0, 600), t: Date.now(), read: false, status: 'open' };
+      const m = { uid: u.uid, name: o.name(), email: String(u.email || '').toLowerCase(), kind: k, text, info: (o.app + ' v' + o.ver + (o.about && !x && about ? ' · zu ' + ((o.about().find(y => y[0] === about) || [])[1] || about) : '') + (dev ? ' · ' + navigator.userAgent + ' · ' + screen.width + '×' + screen.height : '')).slice(0, 600), t: Date.now(), read: false, status: 'open' };
       const F = o.F, ref = F.doc(F.collection(o.db, 'msgs')), img = k === 'bug' && shotOn && s.st === 'ok' ? s.d : '';
       const put = full => { const w = F.writeBatch(o.db); w.set(ref, Object.assign({}, m, full && x ? { err: x.det } : {}, full && img ? { shot: true } : {})); if (full && img) w.set(F.doc(o.db, 'msgShots', ref.id), { uid: u.uid, img, t: m.t }); return w.commit(); };
       const p = put(true).catch(e => { if (e && e.code === 'permission-denied' && (x || img)) { console.warn('Kontakt ohne Anhang', e); return put(false); } throw e; });   // Anhang abgelehnt: wenigstens die Meldung senden
@@ -1190,7 +1192,7 @@ window.wexContact = function (o) {
   }
   if (!o.silent) paint();
   wexErr.ui = { ok: () => !!me() && !ov, open: x => open('new', 'bug', x) };
-  return { sync, open, report: t => { draft = String(t || ''); open('new', 'bug'); } };
+  return { sync, open: (v, k, x) => { if (typeof v === 'string' && v.startsWith('fb:')) { about = v.slice(3); v = 'new'; } else if (!ov) about = ''; open(v, k, x); }, report: t => { draft = String(t || ''); open('new', 'bug'); } };
 };
 
 /* ---------- Push-Kennung ohne Messaging-SDK ----------
@@ -1224,7 +1226,9 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
 (function () {
   window.wexOneAcct = () => { try { return !!(window.WEX_EMBED && !window.__DEMO && typeof window.parent.wexAcctOpen === 'function'); } catch (e) { return false; } };
   window.wexAcctGo = sub => { if (!window.wexOneAcct()) return false; window.parent.wexAcctOpen(sub || ''); return true; };
-  window.wexAcctCard = () => '<button type="button" class="wexacct" data-wexacct><span><b>Mein Konto</b><small>Profilbild, Passwort, Benachrichtigungen, Darstellung und Abmelden: auf der Startseite von WexApps.</small></span></button>';
+  window.wexAcctCard = () => { const k = ({ 'wexhainis-strichliste': 'sl', 'wexhainis-stundentracker': 'st', 'wexhainis-umzug': 'um', 'wexhainis-chat': 'ch' })[location.pathname.split('/')[1]] || '';
+    return '<button type="button" class="wexacct" data-wexacct><span><b>Mein Konto</b><small>Profilbild, Passwort, Benachrichtigungen, Darstellung und Abmelden: gilt für alle Apps, auf der Startseite von WexApps.</small></span></button>' +
+      '<div class="wexacct2"><button type="button" data-wexacct="ds">Datenschutz</button>' + (k === 'st' ? '' : '<button type="button" data-wexacct="fb:' + k + '">Kontakt &amp; Feedback</button>') + '</div>'; };
   window.wexHubRoute = u => !!(u && u.apps === true && u.appsGo === true);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wexacct]'); if (b) window.wexAcctGo(b.dataset.wexacct); });
 })();
@@ -1270,3 +1274,164 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   let f = false; try { f = localStorage.getItem(K) === '1'; } catch (e) {}
   if (f) go();
 })();
+/* ---------- Datenschutz für alle Wex-Apps ----------
+   Ein Text für alle Apps: allgemeiner Teil + je App ein Abschnitt. Gezeigt werden nur die Apps, für die die Person freigeschaltet ist.
+   Verwaltet wird alles in WexSuperAdmin → „Datenschutz“ (config/privacy, vor der Anmeldung lesbar):
+     { org, keep, extra, tx: { sl, st, um, ch }, ver, av: { sl, … }, t }   ver = neue Fassung für alle, av.{app} = neue Fassung nur dieser App (ms)
+   Bestätigung: users/{uid}.dsapps.{app} (ms), dazu dsgvo = letzte Bestätigung. Bei der Registrierung gilt dsgvo für die Strichliste;
+   jede weitere App wird nach der Freigabe einmal bestätigt. dsremind = Erinnerung aus WexSuperAdmin (Fenster kommt sofort wieder).
+   Neue App: Abschnitt in wexPriv.APPS ergänzen (on = Freigabe wie in WexApps) und wexPrivacy({ … }) in der App aufrufen.
+   Texte müssen zu dem passen, was die Apps wirklich speichern: Bei neuen Daten hier im selben Zug ergänzen.
+   wexPrivacy({ app, F, db, user, me, isSuper, busy?, log? }) → { sync, open }. sync() bei jeder Änderung des Profils aufrufen.
+   Knöpfe mit data-wexpriv öffnen das Fenster (eingebettet: das Fenster von WexApps). */
+window.wexPriv = (() => {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const DEF = { org: '1. Wexhainer Narrenzunft', keep: 'Buchungen bewahren wir auf, bis die Getränke der jeweiligen Saison abgerechnet und von der Kassenprüfung geprüft sind. Danach werden sie gelöscht. Dein Konto bleibt bestehen, bis du die Löschung beantragst oder nicht mehr Mitglied bist.', extra: '', tx: {}, av: {} };
+  const APPS = {
+    sl: { n: 'Strichliste', on: u => u.slBlock !== true,
+      what: ['<b>Buchungen:</b> welches Getränk, wann und an welchem Tag; Korrekturen und Rückfragen dazu.', '<b>Abrechnung:</b> Zahlungen, Buskosten, Zahlungsaufforderungen, Rechnungen und Belege.',
+        '<b>Jugendschutz:</b> ob du unter 18 bist – nur wenn ein Admin das einträgt, damit für dich kein Alkohol gebucht werden kann.',
+        '<b>Bus-Check-in:</b> dass und wann du im Bus eingecheckt hast. Bei „Ich bin im Bus“ wird einmal dein Standort ermittelt und mit dem des Bus-Leiters verglichen (der teilt seinen, solange der Check-in läuft). Standorte sehen nur Admins; sie werden gelöscht, wenn der Check-in beendet wird.',
+        '<b>Spiele und Extras:</b> Spielergebnisse, Easter Eggs und „Ich fahre heute“ (freiwillig, nur für den Tag).'],
+      who: ['<b>Getränke-Admins, Vorstand, Kassenwart, Super-Admin:</b> deine Buchungen und die Abrechnung.', '<b>Andere Mitglieder:</b> nichts von deinen Buchungen. Je nach Einstellung des Vereins Name, Profilbild und Gruppe bei gemeinsamen Hinweisen, in einer Bestenliste und bei Spielen.'] },
+    st: { n: 'Stundentracker', on: u => u.std === true && u.stdBlock !== true,
+      what: ['<b>Arbeitsstunden:</b> Datum, Tätigkeit, Stunden, Notiz und ob sie genehmigt wurden (von wem, wann).', '<b>Einsätze:</b> deine Meldungen (Wunsch- und Ausweichschichten, Höchstzahl, Kommentar), Absagen, Einteilung und abgegebene Schichten.',
+        '<b>Pflichtstunden:</b> Soll, Erinnerungen und ggf. Rechnungen über fehlende Stunden.', '<b>Lesebestätigungen</b> für „Nachricht an alle“.'],
+      who: ['<b>Vorstand, Stunden-Admins, Super-Admin:</b> die Stunden aller Mitglieder und die Meldungen zu Einsätzen.', '<b>Andere Mitglieder:</b> keine Stunden. Je nach Einsatz höchstens Name und Profilbild bei der Schichteinteilung.'] },
+    um: { n: 'WexUmzug', on: u => u.umz === true,
+      what: ['<b>Anmeldungen:</b> zu welchem Umzug du mitkommst, ob mit dem Bus oder selbst, und ob dein Platz in der Tauschbörse steht.', '<b>Absagen:</b> dass du bei einem Umzug nicht kannst.', '<b>Kalender-Abo (freiwillig):</b> ein geheimer Schlüssel für deine persönliche Kalender-Adresse. Wer die Adresse kennt, sieht die Termine und deinen Anmeldestand.'],
+      who: ['<b>Für WexUmzug Freigeschaltete:</b> wer angemeldet ist und wie er fährt.', '<b>Absagen:</b> nur Umzug-Admins, der Super-Admin und du selbst.'] },
+    ch: { n: 'We(x) Chat', on: u => u.chat === true,
+      what: ['<b>Nachrichten:</b> Texte, Fotos, Sprachnachrichten, Umfragen, Standorte (nur wenn du sie sendest), Reaktionen, dazu wer wann geschrieben und gelesen hat.', '<b>Deine Einstellungen:</b> stummgeschaltete und angeheftete Chats, Sperren, geplante Nachrichten.', '<b>Online-Status:</b> wann du zuletzt im Chat warst (abschaltbar).',
+        '<b>Link-Vorschau:</b> Enthält eine Nachricht einen Link, ruft unser Server die Seite ab, nicht dein Handy.', '<b>Meldungen:</b> Wird eine Nachricht gemeldet, bekommen die Moderatoren diese eine Nachricht.', '<b>Verschlüsselung:</b> bei der Übertragung und bei Google auf dem Server, aber nicht Ende-zu-Ende.'],
+      who: ['<b>Einzel- und Gruppenchats:</b> nur die Mitglieder des Chats. In den Apps kann sie auch der Super-Admin nicht lesen; wer die Datenbank bei Google verwaltet, hätte technisch Zugriff. In Backups stehen sie nicht.', '<b>Kanäle und Ankündigungen:</b> alle, die für den Kanal freigeschaltet sind.', '<b>Name und Gruppe:</b> alle Chat-Mitglieder.', '<b>Wen du sperrst:</b> sieht nur du und die gesperrte Person.'],
+      keep: 'Nachrichten bleiben, bis sie gelöscht werden oder die eingestellte Speicherzeit des Chats abläuft.' }
+  };
+  const cfg = c => { const x = Object.assign({}, DEF, c || {}); x.org = x.org || DEF.org; x.keep = x.keep || DEF.keep; x.tx = x.tx || {}; x.av = x.av || {}; return x; };
+  const live = u => !!u && u.pending !== true && u.blocked !== true && u.deleted !== true;
+  const apps = (u, sup) => Object.keys(APPS).filter(k => sup || (live(u) && APPS[k].on(u)));
+  const need = (c, k) => { c = cfg(c); return Math.max(+c.ver || 0, +c.av[k] || 0, 1); };
+  const at = (u, k) => Math.max(+((u && u.dsapps) || {})[k] || 0, k === 'sl' ? +(u && u.dsgvo) || 0 : 0);
+  const open = (u, c, sup) => apps(u, sup).filter(k => at(u, k) < need(c, k));
+  const li = a => '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>', nl = t => esc(t).replace(/\n/g, '<br>');
+  // o: { apps: [k], cfg, contact, open: [k] = noch zu bestätigen, show: [k] = aufgeklappt }
+  function html(o) {
+    const c = cfg(o.cfg), ct = o.contact || {}, op = o.open || [], L = o.apps || [];
+    return '<div class="wexpv"><p>Was die Wex-Apps über dich speichern und wer es sieht.' + (L.length ? ' Unten stehen ' + (o.mine ? 'die Apps, für die du freigeschaltet bist.' : 'die einzelnen Apps.') : '') + '</p>' +
+      '<h4>Wer ist verantwortlich?</h4><p>' + esc(c.org) + (ct.name ? '. Ansprechpartner: <b>' + esc(ct.name) + '</b>' : '') + (ct.tel ? ', Tel. <a href="tel:' + esc(String(ct.tel).replace(/[^\d+]/g, '')) + '">' + esc(ct.tel) + '</a>' : '') + '.</p>' +
+      '<h4>In allen Apps</h4>' + li([
+        '<b>Konto:</b> Name, E-Mail-Adresse, Mitgliedsnummer, Gruppe, Zeitpunkt der Registrierung, freigeschaltete Apps und deine Bestätigung dieses Hinweises. Dein Passwort sehen wir nicht, es liegt verschlüsselt bei Google Firebase.',
+        '<b>Profilbild</b> (freiwillig): sichtbar für freigeschaltete Mitglieder.',
+        '<b>Nutzung:</b> wann du eine App zuletzt geöffnet hast und mit welcher Version (sehen nur Admins).',
+        '<b>Benachrichtigungen</b> (freiwillig): eine Kennung deines Handys. Zugestellt wird über Google und den Hersteller deines Handys oder Browsers. Ein Verlauf der Meldungen aus Strichliste und Stundentracker bleibt 14 Tage für den Super-Admin sichtbar.',
+        '<b>Kontakt &amp; Feedback:</b> deine Nachricht mit Name und E-Mail, bei Fehlern auf Wunsch Geräte-Infos und ein Screenshot. Zur Behebung kann der Super-Admin den Text und die Geräte-Infos einer Fehlermeldung an GitHub (dort öffentlich lesbar) und an den KI-Dienst Claude von Anthropic geben, ohne Name, E-Mail und Screenshot.',
+        '<b>Protokoll und Backups:</b> Änderungen (wer, was, wann) zur Nachvollziehbarkeit und regelmäßige Sicherungen. Gelöschtes kann in älteren Backups noch eine Zeit lang enthalten sein. Beides sieht nur der Super-Admin.',
+        '<b>Auf deinem Handy:</b> Anmeldung, Einstellungen und Zwischenspeicher, damit die Apps offline funktionieren. Keine Werbe- oder Analyse-Cookies.']) +
+      L.map(k => { const a = APPS[k], isO = op.includes(k); return '<details data-pvk="' + k + '"' + (isO || (o.show || []).includes(k) ? ' open' : '') + '><summary>' + a.n + (isO ? '<em>neu</em>' : '') + '</summary><h5>Was wird gespeichert?</h5>' + li(a.what) + '<h5>Wer sieht was?</h5>' + li(a.who) + (a.keep ? '<h5>Wie lange?</h5><p>' + a.keep + '</p>' : '') + (c.tx[k] ? '<p>' + nl(c.tx[k]) + '</p>' : '') + '</details>'; }).join('') +
+      '<h4>Wofür?</h4><p>Für die Organisation des Vereins: Abrechnung, Arbeitsstunden, Ausfahrten und den Austausch untereinander. Rechtsgrundlage ist deine Mitgliedschaft im Verein; für freiwillige Angaben deine Einwilligung, die du jederzeit zurücknehmen kannst.</p>' +
+      '<h4>Wo liegen die Daten?</h4>' + li(['<b>Google Firebase:</b> Datenbank, Anmeldung, Dateien und Push.', '<b>GitHub Pages</b> stellt die Apps bereit; dabei wird wie bei jeder Webseite deine IP-Adresse verarbeitet.', '<b>Google Fonts</b> liefert die Schriftarten; dabei wird deine IP-Adresse an Google übertragen.', 'Die Anbieter sitzen teils in den USA, daher können Daten dorthin übertragen werden.']) +
+      '<h4>Wie lange?</h4><p>' + nl(c.keep) + '</p>' +
+      '<h4>Deine Rechte</h4><p>Du kannst Auskunft, Berichtigung und Löschung deiner Daten verlangen und freiwilligen Angaben widersprechen. Wende dich dazu an ' + (ct.name ? esc(ct.name) : 'den Vorstand') + '. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>' +
+      (c.extra ? '<p>' + nl(c.extra) + '</p>' : '') + '</div>';
+  }
+  return { APPS, DEF, cfg, apps, at, need, open, html };
+})();
+document.addEventListener('click', e => { if (!window.wexPriv.live && e.target.closest && e.target.closest('[data-wexpriv]')) window.wexPriv.want = Date.now(); });
+window.wexPrivacy = function (o) {
+  const P = window.wexPriv, esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const say = t => { try { if (window.toast) window.toast(t); } catch (e) {} };
+  const D = (c, i) => o.F.doc(o.db, c, i);
+  let cfg = null, contact = null, loaded = 0, ov = null, back = null, timer = 0, key = '', sure = false, msg = '';
+  const uid = () => { const u = o.user(); return (u && !u.isAnonymous && u.uid) || ''; };
+  const sup = () => !!(o.isSuper && o.isSuper());
+  const mine = () => uid() ? P.apps(o.me(), sup()) : [];
+  const todo = () => uid() && !window.__DEMO && o.me() && cfg !== null ? P.open(o.me(), cfg, sup()) : [];
+  async function load(force) {
+    if (!force && Date.now() - loaded < 10 * 60e3) return true;
+    try { const [a, b] = await Promise.all([o.F.getDoc(D('config', 'privacy')), o.F.getDoc(D('config', 'contact'))]); cfg = a.exists() ? a.data() : {}; contact = b.exists() ? b.data() : {}; loaded = Date.now(); return true; }
+    catch (e) { console.warn('Datenschutz', e); return false; }
+  }
+  const lsK = () => 'wexpriv_' + uid(), asked = () => { try { return +localStorage.getItem(lsK()) || 0; } catch (e) { return 0; } }, setAsked = () => { try { localStorage.setItem(lsK(), String(Date.now())); } catch (e) {} };
+  // Ist gerade etwas anderes offen oder tippt die Person? Dann später fragen
+  const busy = () => { const a = document.activeElement; return !!(ov || document.hidden || (o.busy && o.busy()) || document.getElementById('wexIntro') || document.documentElement.classList.contains('wexfbO') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || [...document.querySelectorAll('.modal,#modal,.wexfbM,#wsheet')].some(m => !m.hidden && m.getClientRects().length)); };
+  function sync() {
+    const m = o.me(), k = uid() && m ? uid() + JSON.stringify([m.dsapps, m.dsgvo, m.dsremind, m.std, m.stdBlock, m.umz, m.chat, m.slBlock, m.pending, m.blocked, m.deleted, sup()]) : '';
+    if (k === key) return; key = k; clearTimeout(timer); if (ov && k) paint(); if (!k || window.__DEMO || window.wexOneAcct() || m.pending || m.blocked || m.deleted) return;
+    const at = m.dsremind && m.dsremind > (m.dsgvo || 0) ? +m.dsremind : 0;
+    load().then(() => { const k0 = key; (function wait() {
+      if (key !== k0 || !todo().length) return; const a = asked();
+      if (Date.now() - a < 20 * 3600e3 && !(at > a)) return;
+      if (busy()) { timer = setTimeout(wait, 2500); return; }
+      setAsked(); open(true);
+    })(); if (o.changed) o.changed(); });
+  }
+  async function open(ask) {
+    if (!ov) {
+      back = document.activeElement; sure = false; msg = ''; ov = document.createElement('div'); ov.className = 'wexfbM wexpvM'; ov.innerHTML = '<div class="wexfbC" role="dialog" aria-modal="true" aria-label="Datenschutz"></div>';
+      ov.addEventListener('click', click); document.addEventListener('keydown', esKey, true); document.body.append(ov); document.documentElement.classList.add('wexfbO');
+    }
+    ov.dataset.ask = ask === true ? '1' : ''; paint(); const ok = await load(ask !== true); if (!ok && cfg === null) { cfg = null; msg = 'Aktuelle Angaben des Vereins konnten nicht geladen werden.'; } if (ov) paint();
+  }
+  function close() { if (!ov) return; const x = ov; ov = null; document.removeEventListener('keydown', esKey, true); x.remove(); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
+  function esKey(e) { if (e.key === 'Escape' && ov) { e.stopPropagation(); close(); } }
+  function paint() {
+    const C = ov.firstChild, top = C.scrollTop, m = o.me() || {}, u = uid(), T = todo(), L = u && m.pending !== true ? mine() : o.app === 'ap' ? Object.keys(P.APPS) : [o.app], st = [...C.querySelectorAll('details[data-pvk]')];
+    const nm = T.map(k => P.APPS[k].n).join(', '), show = st.length ? st.filter(d => d.open).map(d => d.dataset.pvk) : L.length === 1 ? L : L.includes(o.app) ? [o.app] : [];
+    const old = m.dsgvo || Object.keys(m.dsapps || {}).length, rem = +m.dsremind > (+m.dsgvo || 0);
+    C.innerHTML = '<div class="wexfbH"><h3>Datenschutz</h3><button type="button" data-pv="x" aria-label="Schließen">✕</button></div>' + (msg ? '<p class="wexfbT">' + esc(msg) + '</p>' : '') +
+      (T.length ? '<div class="wexpvN">' + (rem ? '<b>Erinnerung' + (contact && contact.name ? ' von ' + esc(contact.name) : '') + ':</b> ' : '') + (T.some(k => P.at(m, k)) ? 'Der Hinweis wurde aktualisiert. Bitte lies ihn und bestätige erneut: ' : old ? 'Bitte lies, was in diesen Apps gespeichert wird, und bestätige es: ' : 'Bitte lies kurz, was gespeichert wird, und bestätige es: ') + '<b>' + esc(nm) + '</b></div>' : '') +
+      P.html({ apps: L, mine: !!u, cfg, contact, open: T, show }) +
+      (u && !window.__DEMO ? '<div class="wexpv"><h4>Meine Daten</h4><p>Alles, was die Apps zu dir gespeichert haben, als Datei. Fotos und Sprachnachrichten aus dem Chat sind nicht dabei.</p><button type="button" class="wexpvB" data-pv="dl">Meine Daten herunterladen</button>' +
+        '<h4>Konto löschen</h4>' + (m.delreq ? '<p>Du hast am ' + new Date(m.delreq).toLocaleDateString('de-DE') + ' die Löschung beantragt. Der Verein kümmert sich darum.</p>' : '<p>Damit beantragst du die Löschung deines Kontos und deiner Daten in allen Wex-Apps. Offene Beträge müssen vorher abgerechnet sein.</p><button type="button" class="wexpvB dng" data-pv="del">' + (sure ? 'Wirklich beantragen?' : 'Löschung beantragen') + '</button>') +
+        (!T.length && old ? '<p><small>Zuletzt bestätigt am ' + new Date(Math.max(+m.dsgvo || 0, ...Object.values(m.dsapps || {}).map(Number))).toLocaleDateString('de-DE') + '.</small></p>' : '') + '</div>' : '') +
+      (T.length ? '<div class="wexfbF wexpvF"><button type="button" data-pv="x">Später</button><button type="button" class="pri" data-pv="ok">Gelesen und einverstanden</button></div>' : '');
+    C.scrollTop = top;
+  }
+  async function click(e) {
+    if (e.target === ov) return close();
+    const b = e.target.closest('[data-pv]'); if (!b) return; const a = b.dataset.pv;
+    if (a === 'x') return close();
+    if (a === 'ok') {
+      const T = todo(), t = Date.now(), up = { dsgvo: t }; if (!T.length) return close(); T.forEach(k => { up['dsapps.' + k] = t; }); b.disabled = true;
+      const p = o.F.updateDoc(D('users', uid()), up);
+      if (navigator.onLine !== false) { try { await p; } catch (x) { console.warn('Datenschutz', x); b.disabled = false; return say('Nicht gespeichert. Bitte später noch einmal versuchen.'); } } else p.catch(x => console.warn('Datenschutz', x));
+      if (o.log) o.log('bestätigt den Datenschutzhinweis (' + T.map(k => P.APPS[k].n).join(', ') + ')'); close(); say('Danke! Bestätigung gespeichert'); return;
+    }
+    if (a === 'del') {
+      if (!sure) { sure = true; b.textContent = 'Wirklich beantragen?'; return; }
+      b.disabled = true; try { await o.F.updateDoc(D('users', uid()), { delreq: Date.now() }); if (o.log) o.log('beantragt die Löschung des eigenen Kontos'); say('Löschung beantragt'); } catch (x) { b.disabled = false; say('Fehler: nicht gespeichert. Bitte später noch einmal versuchen.'); } sure = false; return;
+    }
+    if (a === 'dl') { b.disabled = true; b.textContent = 'Wird zusammengestellt …'; try { await dl(); } catch (x) { console.warn('Auskunft', x); say('Fehler: Die Datei konnte nicht erstellt werden.'); } if (b.isConnected) { b.disabled = false; b.textContent = 'Meine Daten herunterladen'; } }
+  }
+  // Auskunft: nur, was die Person laut Regeln selbst lesen darf
+  async function dl() {
+    const F = o.F, id = uid(), L = mine(), out = { exportiert: new Date().toISOString(), hinweis: 'Eigene Daten aus den Wexhainer Apps' }, miss = [];
+    const conv = v => v && typeof v === 'object' ? (typeof v.toMillis === 'function' ? new Date(v.toMillis()).toISOString() : Array.isArray(v) ? v.map(conv) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conv(x)]))) : v;
+    const one = async (g, n, c) => { try { const d = await F.getDoc(D(c, id)); if (d.exists()) (out[g] = out[g] || {})[n] = conv(d.data()); } catch (e) { miss.push(n); console.warn('Auskunft', c, e.code || e); } };
+    const many = async (g, n, c, f = 'uid') => { try { const s = await F.getDocs(F.query(F.collection(o.db, c), F.where(f, '==', id))); if (s.docs.length) (out[g] = out[g] || {})[n] = s.docs.map(d => conv(d.data())); } catch (e) { miss.push(n); console.warn('Auskunft', c, e.code || e); } };
+    const J = [one('konto', 'profil', 'users'), many('konto', 'nachrichtenAnDenVerein', 'msgs')];
+    if (L.includes('sl') || L.includes('st')) J.push(one('konto', 'profilbild', 'avatars'));
+    if (L.includes('sl')) J.push(many('strichliste', 'buchungen', 'scans'), many('strichliste', 'zahlungen', 'pays'), many('strichliste', 'antraegeAufBegleichung', 'payreq'), many('strichliste', 'buskosten', 'buscosts'), one('strichliste', 'zaehler', 'ustats'));
+    if (L.includes('st')) J.push(many('stundentracker', 'stunden', 'stunden'), many('stundentracker', 'einsatzMeldungen', 'einsatzMeld'), many('stundentracker', 'soll', 'stdsoll'), many('stundentracker', 'erinnerungen', 'stdrem'), many('stundentracker', 'rechnungen', 'stdinv'), many('stundentracker', 'nachrichtenAnStundenAdmins', 'stdmsgs'));
+    if (L.includes('um')) J.push(many('umzug', 'busplaetze', 'umzSeat'), many('umzug', 'selbstfahrer', 'umzSelf'), many('umzug', 'absagen', 'umzNo'));
+    if (L.includes('ch')) J.push(one('chat', 'einstellungen', 'chatState'), many('chat', 'geplanteNachrichten', 'chatSched', 'by'), (async () => {
+      try {
+        const G = [F.query(F.collection(o.db, 'chats'), F.where('members', 'array-contains', id))], cs = (await F.getDocs(G[0])).docs.map(d => [d.id, d.data().name || (d.data().type === 'dm' ? 'Einzelchat' : 'Gruppe')]);
+        cs.push(['all', 'Alle Mitglieder']); const g = (o.me() || {}).grp; if (g) cs.push(['g_' + g, 'Gruppenkanal']);
+        const R = await Promise.all(cs.map(async ([cid, n]) => { try { const s = await F.getDocs(F.query(F.collection(o.db, 'chats', cid, 'msgs'), F.where('by', '==', id))); return s.docs.map(d => { const x = d.data(); return { chat: n, zeit: conv(x.t), art: x.kind, text: x.text || '' }; }); } catch (e) { if (cid !== 'all' && !cid.startsWith('g_')) miss.push('Chat ' + n); return []; } }));
+        (out.chat = out.chat || {}).eigeneNachrichten = [].concat(...R);
+      } catch (e) { miss.push('Chat'); console.warn('Auskunft Chat', e); }
+    })());
+    await Promise.all(J); if (miss.length) out.nichtGeladen = miss;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })); a.download = 'Wex-Apps_Meine-Daten_' + new Date().toLocaleDateString('sv-SE') + '.json';
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    say(miss.length ? 'Fehler: Nicht alles konnte geladen werden (' + miss.join(', ') + ')' : 'Datei erstellt');
+  }
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wexpriv]'); if (!b) return; e.preventDefault(); if (!window.wexAcctGo('ds')) open(); });
+  if (Date.now() - (window.wexPriv.want || 0) < 15000) setTimeout(open, 0);   // schon vor dem Laden getippt
+  window.wexPriv.want = 0; window.wexPriv.live = true;
+  return { sync, open, close, todo };
+};
+/* WexSuperAdmin an einer Stelle öffnen (z. B. wexAdm('priv')): in WexApps dort, sonst als eigene Seite */
+window.wexAdm = to => { try { if (window.WEX_EMBED && typeof window.parent.wexHubOpen === 'function') return window.parent.wexHubOpen('adm', to); } catch (e) {} location.href = '/wexhainis-admin/' + (to ? '?go=' + encodeURIComponent(to) : ''); };
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wexadm]'); if (b) window.wexAdm(b.dataset.wexadm); });

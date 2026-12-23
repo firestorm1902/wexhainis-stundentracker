@@ -187,3 +187,17 @@ html.oh .wexfbM{align-items:flex-end}html.wexfbO{overflow:hidden}html.wexfbO #to
 .wexacct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card,var(--dlg));border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px;cursor:pointer}
 .wexacct span{flex:1;min-width:0}.wexacct b{display:block}.wexacct small{display:block;color:var(--mu);font-size:.84rem;margin-top:2px}
 .wexacct::after{content:"";flex:none;width:9px;height:9px;border:solid var(--mu);border-width:2px 2px 0 0;transform:rotate(45deg)}
+
+/* Datenschutz (wexPrivacy) und zentrale Knöpfe unter „Mehr“ */
+.wexpv{line-height:1.5;font-size:.94rem;overflow-wrap:anywhere}.wexpv p{margin:0 0 8px}.wexpv h4{margin:18px 0 4px;font:700 1.05rem Oswald,system-ui,sans-serif}.wexpv h5{margin:10px 0 2px;font:700 .92rem/1.4 inherit;font-family:inherit}
+.wexpv ul{margin:0 0 8px;padding-left:20px}.wexpv li{margin:0 0 5px}.wexpv a{color:var(--ink);font-weight:700}
+.wexpv details{border:1px solid var(--line);border-radius:12px;margin:8px 0 0;padding:0 12px}.wexpv summary{min-height:48px;display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;list-style:none}.wexpv summary::-webkit-details-marker{display:none}
+.wexpv summary::after{content:"";margin-left:auto;flex:none;width:8px;height:8px;border:solid var(--mu);border-width:0 2px 2px 0;transform:rotate(45deg)}.wexpv details[open] summary::after{transform:rotate(225deg)}
+.wexpv summary em{font-style:normal;font-size:.76rem;background:var(--wy);color:#141414;border-radius:9px;padding:1px 8px}
+.wexpvN{background:var(--wy2);border-radius:12px;padding:10px 12px;margin:0 0 12px;line-height:1.45}
+.wexpvB{min-height:46px;padding:8px 16px;border:2px solid var(--line);border-radius:12px;background:none;color:var(--ink);font:500 1rem Oswald,system-ui,sans-serif;cursor:pointer}.wexpvB.dng{color:var(--pen);border-color:var(--pen)}.wexpvB:disabled{opacity:.6}
+.wexpvM .wexfbC{max-width:640px}.wexpvF{position:sticky;bottom:-16px;margin:14px -16px -16px;padding:12px 16px 16px;background:var(--dlg);border-top:1px solid var(--line)}
+.wexpvM .wexpvF .pri{flex:2}
+.wexacct2{display:flex;gap:8px;margin:-4px 0 14px}.wexacct2 button{flex:1;min-height:48px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--dlg));color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.wexfbA{display:block;margin:0 0 12px}.wexfbA span{display:block;font-size:.88rem;margin:0 0 4px}.wexfbA select{width:100%;min-height:46px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.foot .fpv,.fpv{background:none;border:0;padding:8px 4px;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}

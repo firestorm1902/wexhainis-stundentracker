@@ -672,25 +672,7 @@ html.wex-emb .top{padding-top:0}
         <button type="button" class="btn sec" id="updForce">⬆️ Update erzwingen</button>
         </div>
       </div></details>
-      <details class="card setg" id="ctCard" data-k="ct" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 2v2M8 2v2M7 22v-2a2 2 0 012-2h6a2 2 0 012 2v2"/><circle cx="12" cy="11" r="3"/><rect x="3" y="4" width="18" height="18" rx="2"/></svg></i><span><b>Kontakt</b><small id="sgCt"></small></span></summary><div class="setb">
-        <small class="mut">Gemeinsam mit der Getränke-Strichliste. Erscheint bei „wartet auf Freischaltung“, „gesperrt“ und unter Kontakt &amp; Feedback.</small>
-        <label for="ctName">Ansprechpartner (Name)</label><input id="ctName" maxlength="40" placeholder="z. B. Jonas Maurer">
-        <label for="ctTel">Telefon (optional)</label><input id="ctTel" maxlength="30" inputmode="tel" placeholder="z. B. 0170 1234567">
-        <button type="button" class="btn sec" id="ctSave">Kontakt speichern</button>
-      </div></details>
-      <details class="card setg" id="alCard" data-k="al" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg></i><span><b>Links zu anderen Apps</b><small id="sgAl"></small></span></summary><div class="setb">
-        <div class="ewarn" id="alRo">Bearbeitet wird diese Liste in der Getränke-Strichliste (Admin → Einstellungen). Hier siehst du nur die Vorschau – so bleiben dort gesetzte Angaben wie „Coming soon“ erhalten.</div>
-        <small class="mut" hidden>Kacheln mit Bild, die zu anderen Apps des Vereins führen. Dieselbe Liste erscheint auch in der Getränke-Strichliste; ein Link auf die gerade geöffnete App wird dort jeweils ausgeblendet.</small>
-        <label class="chk"><input type="checkbox" class="wsw" id="alLogin"><span>auf der Anmeldeseite zeigen (auch für noch nicht Angemeldete)</span></label>
-        <label class="chk"><input type="checkbox" class="wsw" id="alHome"><span>nach dem Anmelden unten auf der Startseite zeigen</span></label>
-        <label for="alTitle">Überschrift</label><input id="alTitle" maxlength="40">
-        <div id="alItems"></div>
-        <div class="alrow" id="alAdd"></div>
-        <div id="alPv"></div>
-        <input type="file" id="alFile" accept="image/*" hidden>
-        <button class="btn" id="alSave" disabled data-why="Noch nichts geändert.">Speichern</button>
-        <button class="btn sec" id="alReset" hidden>Änderungen verwerfen</button>
-      </div></details>
+      <button type="button" class="wexacct" id="zentral" data-wexadm="verein" hidden><span><b>Kontakt, App-Links und Datenschutz</b><small>Gilt für alle Apps, deshalb an einer Stelle in WexSuperAdmin.</small></span></button>
       <details class="card setg" id="bkCard" data-k="bk" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg></i><span><b>Backup</b><small id="sgBk"></small></span></summary><div class="setb">
         <p class="bnote" id="bkDue" hidden><b>Zeit für ein Backup.</b></p>
         <small id="bkLast"></small>
@@ -760,7 +742,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.75.0';
+const APP_VERSION = '1.76.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1025,11 +1007,6 @@ function askText(msg, val) {
     b.append(ok, no); $('modal').hidden = false;
   });
 }
-const PRIVACY = 'Datenschutzhinweis (Platzhalter – bitte vom Verein prüfen und anpassen)\n\n'
-  + 'Gespeichert werden: Name, E-Mail-Adresse, Zeitpunkt der Zustimmung sowie deine Arbeitsstunden (Datum, Tätigkeit, Stunden, Notiz).\n\n'
-  + 'Wer sieht was: Du siehst deine eigenen Einträge. Der Vorstand, die Stunden-Admins und der Super-Admin sehen die Einträge aller Mitglieder. Admins können dir Erinnerungen und Rechnungen über nicht geleistete Pflichtstunden schicken; diese siehst nur du und die Admins bzw. der Vorstand.\n\n'
-  + 'Wo: Die Daten liegen bei Google Firebase (Authentication und Firestore). Zum Löschen deiner Daten wende dich an den technischen Admin.';
-
 /* ---------- Firebase ---------- */
 async function initFirebase() {
   const [appM, authM, fsM] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
@@ -1041,12 +1018,11 @@ async function initFirebase() {
   if (window.wexHook) wexHook(F, db);   // WexBase: Ladekreis/Haken bei Speichern & Co.
   // Links zu anderen Apps: config/applinks ist laut Regeln auch vor der Anmeldung lesbar
   unsub.apps = F.onSnapshot(F.doc(db, 'config', 'applinks'), snap => {
-    S.appLinks = snap.exists() ? snap.data() : null; renderAppLinks(); if (S.isSuper && S.view === 'adm' && admTab === 'cfg') renderAlEdit();
+    S.appLinks = snap.exists() ? snap.data() : null; renderAppLinks();
   }, err => console.warn('applinks', err));
   // Kontakt (gemeinsam mit der Strichliste, vor der Anmeldung lesbar): Name und Telefon des Ansprechpartners
   unsub.contact = F.onSnapshot(F.doc(db, 'config', 'contact'), snap => { S.contact = snap.exists() ? snap.data() : null; render(); }, err => console.warn('contact', err));
   // Datenschutz-Angaben (gemeinsam mit der Strichliste): Verein, Zusatztext
-  unsub.priv = F.onSnapshot(F.doc(db, 'config', 'privacy'), snap => { S.privacy = snap.exists() ? snap.data() : null; }, err => console.warn('privacy', err));
   let introTried = false;
   F.onAuthStateChanged(auth, async u => {
     if (window.wexShot && window.wexContact) { ERR_UI = ERR_UI || wexContact({ app: 'WexStunden', ver: APP_VERSION, F, db, silent: true, user: () => S.user, name: () => myName() }); setTimeout(ERR_UI.sync, 800); }   // Fehler mit Screenshot melden (WexBase)
@@ -1260,7 +1236,7 @@ function render0() {
   const a = access(), ok = a === 'ok';
   ckSync(ok);
   renderWho(); renderBell();
-  renderAppLinks(); renderX(ok);
+  renderAppLinks(); renderX(ok); dsSync();
   const nOk = ok && canEditAll() ? S.rows.filter(e => stOf(e) === 'offen' && canDecide(e)).length : 0;
   const badge = (b, t) => { b.textContent = t; if (nOk) b.append(el('span', 'badge', nOk > 99 ? '99+' : String(nOk))); };
   badge($('nadm'), 'Verwaltung'); badge($('tabOk'), 'Genehmigen');
@@ -1695,7 +1671,7 @@ const authMsg = code => ({
   'auth/requires-recent-login': 'Bitte einmal ab- und wieder anmelden und es dann erneut versuchen.',
   'auth/network-request-failed': 'Keine Verbindung. Für die Anmeldung wird Internet benötigt.', 'auth/operation-not-allowed': 'E-Mail/Passwort ist in Firebase noch nicht aktiviert.'
 }[code] || 'Fehler: ' + code);
-$('aDsOpen').onclick = e => { e.preventDefault(); ask(PRIVACY, ['Schließen']); };
+$('aDsOpen').onclick = e => { e.preventDefault(); dsOpen(); };
 $('aBtn').onclick = async () => {
   const mail = $('aMail').value.trim(), pw = $('aPw').value, btn = $('aBtn');
   if (!navigator.onLine) { toast('Für die Anmeldung wird Internet benötigt'); return; }
@@ -1960,7 +1936,7 @@ function renderAdm() {
   $('admOk').hidden = admTab !== 'ok'; $('admPf').hidden = admTab !== 'pf'; $('admMg').hidden = admTab !== 'mg'; $('admCfg').hidden = admTab !== 'cfg'; $('admMsg').hidden = admTab !== 'msg'; $('admLog').hidden = admTab !== 'log';
   if (admTab === 'msg') { renderInbox(); return; }
   if (admTab === 'log') { renderLog(); return; }
-  if (admTab === 'cfg') { renderAlEdit(); renderFeat(); renderWeekly(); renderBk(); setgStatus(); }
+  if (admTab === 'cfg') { renderFeat(); renderWeekly(); renderBk(); setgStatus(); }
   if (admTab === 'ok') renderOk(); else if (admTab === 'pf') renderPf(); else if (admTab === 'mg') renderMembers(); else { fillCfgForm(); renderDel(); }
 }
 function renderMembers() {
@@ -2466,8 +2442,6 @@ function setgStatus() {
     const W = ['sonntags', 'montags', 'dienstags', 'mittwochs', 'donnerstags', 'freitags', 'samstags'], w = weekly || {};
     put('sgWk', w.on === true ? 'an · ' + W[w.day == null ? 0 : +w.day] + ' um 18 Uhr' : 'aus');
     put('sgFeat', 'Einsätze ' + (einsOn() ? 'an' : 'aus') + ' · Versionsverlauf nur für dich · Update erzwingen');
-    const k = S.contact || {}; put('sgCt', (k.name || 'kein Name') + ' · ' + (k.tel || 'keine Telefonnummer'));
-    put('sgAl', 'Vorschau – bearbeitet wird in der Getränke-Strichliste');
     put('sgBk', 'Letztes Backup: ' + bkAgo() + (bkDue() ? ' · fällig' : ''));
     put('sgDel', 'nur mit Passwort, vorher automatisch ein Backup');
   } catch (e) {}
@@ -2595,13 +2569,8 @@ async function invPdf(r) {
 
 /* ---------- Links zu anderen Apps ----------
    config/applinks = { login: bool, home: bool, title, items: [{ name, desc, url, img }], t }
-   Gleiches Format wie in der Getränke-Strichliste. Vor der Anmeldung lesbar, ändern nur der Super-Admin.
+   Vor der Anmeldung lesbar, bearbeitet in WexSuperAdmin → Verein & Kontakt.
    Ein Eintrag, der auf diese App selbst zeigt, wird hier ausgeblendet. */
-const AL_PRESETS = [
-  { name: 'WexStrichliste', desc: 'Getränke per Scan buchen', url: 'https://firestorm1902.github.io/wexhainis-strichliste/', img: 'https://firestorm1902.github.io/wexhainis-strichliste/icons/icon-192.png' },
-  { name: 'WexStunden', desc: 'Arbeitsstunden für den Verein erfassen', url: 'https://firestorm1902.github.io/wexhainis-stundentracker/', img: 'https://firestorm1902.github.io/wexhainis-stundentracker/icon-192.png' }
-];
-let alDraft = null, alDirty = false, alImgFor = -1;
 const alCfg = () => Object.assign({ login: true, home: true, title: 'Weitere Apps vom Verein', items: [] }, S.appLinks || {});
 const alOkUrl = u => /^https:\/\/[^\s"'<>]+$/i.test(String(u || ''));
 const alImgOk = u => /^data:image\/(jpeg|png|webp);base64,/.test(String(u || '')) || alOkUrl(u);
@@ -2636,110 +2605,18 @@ function renderAppLinks() {
   if (key !== alKey) { alKey = key; [A, M].forEach(b => { b.replaceChildren(); const x = alBlock(c); if (x) b.append(x); }); }
   const has = !!A.firstChild, acc = access();
   A.hidden = !(acc === 'auth' && c.login && has);
-  M.hidden = !(acc === 'ok' && c.home && has);
-}
-async function alImage(file) { // quadratisch zuschneiden, 192 px, möglichst klein (PNG mit Transparenz, sonst JPEG)
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Bild konnte nicht gelesen werden')); i.src = url; });
-    const w = img.naturalWidth, h = img.naturalHeight, side = Math.min(w, h), N = 192;
-    const cv = document.createElement('canvas'); cv.width = cv.height = N;
-    cv.getContext('2d').drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, N, N);
-    let data = cv.toDataURL('image/png');
-    if (data.length > 60000) {
-      const c2 = document.createElement('canvas'); c2.width = c2.height = N; const x = c2.getContext('2d');
-      x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); x.drawImage(cv, 0, 0);
-      let q = .85; data = c2.toDataURL('image/jpeg', q); while (data.length > 60000 && q > .4) { q -= .1; data = c2.toDataURL('image/jpeg', q); }
-    }
-    return data;
-  } finally { URL.revokeObjectURL(url); }
-}
-function alFieldInput(label, val, max, onIn, opts) {
-  const w = document.createDocumentFragment(), l = el('label', null, label), i = el('input');
-  i.value = val || ''; if (max) i.maxLength = max;
-  Object.assign(i, opts || {}); i.oninput = () => { onIn(i.value.trim(), i); alChanged(); };
-  w.append(l, i); return w;
-}
-function alChanged() {
-  alDirty = true; $('alSave').disabled = false; $('alReset').hidden = false;
-  const pv = $('alPv'); pv.replaceChildren(); const b = alBlock(alDraft);
-  if (b) { pv.append(el('label', null, 'Vorschau (so sehen es die Mitglieder in dieser App)')); const d = el('div', 'applinks'); d.style.margin = '0'; d.append(b); pv.append(d); }
+  M.hidden = !(acc === 'ok' && c.home && has) || window.wexOneAcct();   // in WexApps: Wechseln über die Leiste
 }
 function renderFeat() {
-  $('featCard').hidden = !S.isSuper; $('updCard').hidden = !S.isSuper; $('ctCard').hidden = !S.isSuper; if (!S.isSuper) return;
-  const ae = document.activeElement;
-  if (!(ae && (ae.id === 'ctName' || ae.id === 'ctTel'))) { $('ctName').value = (S.contact || {}).name || ''; $('ctTel').value = (S.contact || {}).tel || ''; }
+  $('featCard').hidden = !S.isSuper; $('updCard').hidden = !S.isSuper; $('zentral').hidden = !S.isSuper; if (!S.isSuper) return;
   $('featEins').checked = einsOn();
   $('featTxt').textContent = einsOn() ? 'Der Reiter „Einsätze“ ist für alle Freigegebenen sichtbar.' : 'Ausgeschaltet: Der Reiter „Einsätze“, die Hinweise auf der Startseite und Einsatz-Nachrichten sind für niemanden sichtbar. Die Daten bleiben erhalten.';
 }
-$('ctSave').onclick = () => {
-  const c = { name: $('ctName').value.trim().slice(0, 40), tel: $('ctTel').value.trim().slice(0, 30), t: Date.now() };
-  // merge: weitere Felder der Strichliste (z. B. Weiterleitung) bleiben erhalten
-  fire(F.setDoc(F.doc(db, 'config', 'contact'), c, { merge: true }), 'Kontakt speichern'); toast('Kontakt gespeichert – gilt auch für die Strichliste.');
-};
 $('featEins').onchange = async () => {
   const on = $('featEins').checked;
   if (!on && await ask('Einsatzverwaltung ausschalten? Der Reiter „Einsätze“ verschwindet für alle. Einsätze, Meldungen und Pläne bleiben gespeichert und sind nach dem Einschalten wieder da.', ['Ausschalten', 'Abbrechen']) !== 0) { $('featEins').checked = true; return; }
   fire(F.setDoc(F.doc(db, 'config', 'stdfeat'), { eins: on, t: Date.now(), by: myName().slice(0, 40) }, { merge: true }), 'Einsätze schalten'); logAct('einstellung', 'schaltet die Einsatzverwaltung ' + (on ? 'ein' : 'aus'));
   toast(on ? 'Einsatzverwaltung eingeschaltet.' : 'Einsatzverwaltung ausgeschaltet.');
-};
-const AL_READONLY = true;   // Bearbeiten nur noch in der Strichliste (ab v2.19.2)
-function renderAlEdit() {
-  const card = $('alCard'); card.hidden = !S.isSuper; if (!S.isSuper) return;
-  if (AL_READONLY) {
-    card.querySelectorAll('label.chk, label[for=alTitle], #alTitle, #alItems, #alAdd, #alSave, #alReset').forEach(n => { n.hidden = true; });
-    const pv = $('alPv'); pv.replaceChildren(); const b = alBlock(alCfg());
-    pv.append(el('label', null, 'Vorschau (so sehen es die Mitglieder in dieser App)'));
-    if (b) { const d = el('div', 'applinks'); d.style.margin = '0'; d.append(b); pv.append(d); } else pv.append(el('small', 'mut', 'Keine Apps eingetragen.'));
-    return;
-  }
-  if (!alDraft) { alDraft = JSON.parse(JSON.stringify(alCfg())); alDraft.items = alDraft.items || []; alDirty = false; }
-  const d = alDraft, L = d.items, box = $('alItems');
-  if (document.activeElement && card.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox' && alDirty) return; // Tippen nicht unterbrechen
-  $('alLogin').checked = !!d.login; $('alHome').checked = !!d.home; $('alTitle').value = d.title || '';
-  box.replaceChildren();
-  L.forEach((x, i) => {
-    const row = el('div', 'aledit'), pv = el('div', 'alprev'), fl = el('div', 'alfields');
-    const bi = el('button', 'btn sec', '🖼 Bild …'); bi.onclick = () => { alImgFor = i; $('alFile').click(); };
-    pv.append(alIcon(x), bi);
-    if (x.img) { const bn = el('button', 'btn sec', 'Bild weg'); bn.onclick = () => { x.img = ''; alChanged(); renderAlEdit(); }; pv.append(bn); }
-    fl.append(alFieldInput('Name', x.name, 30, v => { x.name = v; }));
-    fl.append(alFieldInput('Kurzbeschreibung', x.desc, 60, v => { x.desc = v; }));
-    fl.append(alFieldInput('Link (https://…)', x.url, 300, (v, inp) => { x.url = v; inp.style.borderColor = v && !alOkUrl(v) ? 'var(--pen)' : ''; }, { inputMode: 'url', autocapitalize: 'off', spellcheck: false }));
-    if (alIsSelf(x.url)) fl.append(el('div', 'alself', 'Das ist diese App – hier wird der Link ausgeblendet, in der Strichliste aber angezeigt.'));
-    const r = el('div', 'alrow');
-    const mk = (t, fn, dis, cls) => { const b = el('button', 'btn sec' + (cls ? ' ' + cls : ''), t); b.disabled = !!dis; if (t === '↑') b.dataset.why = 'Steht schon ganz oben.'; if (t === '↓') b.dataset.why = 'Steht schon ganz unten.'; b.onclick = fn; r.append(b); };
-    mk('↑', () => { [L[i - 1], L[i]] = [L[i], L[i - 1]]; alChanged(); renderAlEdit(); }, i === 0);
-    mk('↓', () => { [L[i + 1], L[i]] = [L[i], L[i + 1]]; alChanged(); renderAlEdit(); }, i === L.length - 1);
-    mk('Entfernen', async () => { if (await ask('„' + (x.name || 'App') + '“ entfernen?', ['Entfernen', 'Abbrechen']) === 0) { L.splice(i, 1); alChanged(); renderAlEdit(); } }, false, 'dng');
-    fl.append(r); row.append(pv, fl); box.append(row);
-  });
-  const add = $('alAdd'); add.replaceChildren();
-  const ab = el('button', 'btn sec', '+ App hinzufügen'); ab.onclick = () => { L.push({ name: '', desc: '', url: 'https://', img: '' }); alChanged(); renderAlEdit(); }; add.append(ab);
-  AL_PRESETS.filter(p => !L.some(x => alNorm(x.url) === alNorm(p.url))).forEach(p => {
-    const b = el('button', 'btn sec', '+ ' + p.name); b.onclick = () => { L.push(Object.assign({}, p)); alChanged(); renderAlEdit(); }; add.append(b);
-  });
-  $('alSave').disabled = !alDirty; $('alReset').hidden = !alDirty;
-  if (alDirty) alChanged(); else { const pv = $('alPv'); pv.replaceChildren(); const b = alBlock(d); if (b) { pv.append(el('label', null, 'Vorschau (so sehen es die Mitglieder in dieser App)')); const w = el('div', 'applinks'); w.style.margin = '0'; w.append(b); pv.append(w); } }
-}
-$('alLogin').onchange = e => { alDraft.login = e.target.checked; alChanged(); };
-$('alHome').onchange = e => { alDraft.home = e.target.checked; alChanged(); };
-$('alTitle').oninput = e => { alDraft.title = e.target.value; alChanged(); };
-$('alFile').onchange = e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || alImgFor < 0 || !alDraft.items[alImgFor]) return;
-  alImage(f).then(img => { alDraft.items[alImgFor].img = img; alChanged(); renderAlEdit(); }).catch(err => toast(err.message));
-};
-$('alReset').onclick = () => { alDraft = null; alDirty = false; renderAlEdit(); };
-$('alSave').onclick = () => {
-  if (!S.isSuper || !alDraft) return;
-  const L = alDraft.items || [];
-  if (L.some(x => !x.name || !alOkUrl(x.url))) { toast('Bitte bei jeder App einen Namen und einen Link mit https:// eintragen.'); return; }
-  const v = { login: !!alDraft.login, home: !!alDraft.home, title: String(alDraft.title || '').trim().slice(0, 40), t: Date.now(),
-    items: L.map(x => ({ name: String(x.name).slice(0, 30), desc: String(x.desc || '').slice(0, 60), url: x.url, img: alImgOk(x.img) ? x.img : '' })) };
-  if (JSON.stringify(v).length > 900000) { toast('Zu groß – bitte kleinere Bilder verwenden.'); return; }
-  S.appLinks = v; alDraft = null; alDirty = false;
-  fire(F.setDoc(F.doc(db, 'config', 'applinks'), v), 'Links speichern');
-  toast('Gespeichert – gilt auch für die Getränke-Strichliste.'); alKey = ''; renderAppLinks(); renderAlEdit();
 };
 
 /* ---------- Einsätze / Schichtplanung ----------
@@ -4477,60 +4354,20 @@ $('avEdit').onclick = async () => {
 })();
 
 /* ---------- Datenschutz: Hinweis, Bestätigung, eigene Daten herunterladen, Löschung beantragen ---------- */
-function privacyHTML() {
-  const me = S.meDoc || {}, org = (S.privacy && S.privacy.org) || 'dem Verein', li = a => '<ul class="dsl">' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
-  let h = '<p>Verantwortlich: ' + esc(org) + '. WexStunden und die Getränke-Strichliste nutzen dieselben Konten.</p>' +
-    '<h3>Was wird gespeichert?</h3>' + li([
-      '<b>Konto:</b> Name, E-Mail-Adresse, Mitgliedsnummer, Zeitpunkt der Registrierung und deiner Zustimmung. Dein Passwort liegt nur verschlüsselt bei Google Firebase.',
-      '<b>Arbeitsstunden:</b> Datum, Tätigkeit, Stunden, Notiz und ob sie genehmigt wurden (von wem, wann).',
-      '<b>Einsätze:</b> deine Meldungen (Wunsch-/Ausweichschichten, Höchstzahl, Kommentar), Einteilung, Nachmeldungen und abgegebene Schichten.',
-      '<b>Pflichtstunden:</b> Soll, Erinnerungen und ggf. Rechnungen über fehlende Stunden.',
-      '<b>Nachrichten</b> über „Kontakt & Feedback“ und Lesebestätigungen für „Nachricht an alle“.',
-      '<b>Freiwillig:</b> Profilbild; Push-Kennung deines Handys, wenn du Benachrichtigungen aktivierst.',
-      '<b>Nutzung:</b> wann du die App zuletzt geöffnet hast (sieht nur der Super-Admin) und ein Protokoll von Änderungen (wer, was, wann) zur Nachvollziehbarkeit.',
-      '<b>Auf deinem Handy:</b> Anmeldung und Zwischenspeicher, damit die App offline funktioniert. Keine Werbe- oder Analyse-Cookies.']) +
-    '<h3>Wer sieht was?</h3>' + li([
-      '<b>Du:</b> alles über dich – unten auch zum Herunterladen.',
-      '<b>Vorstand, Stunden-Admins, Super-Admin:</b> die Stunden aller Mitglieder; Planer zusätzlich die Meldungen zu Einsätzen.',
-      '<b>Andere Mitglieder:</b> keine Stunden. Je nach Einsatz höchstens Name und Profilbild bei der Schichteinteilung.']) +
-    '<h3>Wo liegen die Daten?</h3>' + li(['<b>Google Firebase</b> (Datenbank, Anmeldung, Push).', '<b>GitHub Pages</b> stellt die App bereit; dabei wird wie bei jeder Webseite deine IP-Adresse verarbeitet.', 'Die Anbieter sitzen teils in den USA, daher können Daten dorthin übertragen werden.']) +
-    '<h3>Deine Rechte</h3><p>Du kannst Auskunft, Berichtigung und Löschung deiner Daten verlangen und freiwilligen Angaben widersprechen. Wende dich dazu an ' + esc(superName() === 'technischer Admin' ? 'den technischen Admin' : superName()) + ' oder nutze die Knöpfe unten.</p>' +
-    (S.privacy && S.privacy.extra ? '<p>' + esc(S.privacy.extra).replace(/\n/g, '<br>') + '</p>' : '');
-  if (S.user && access() === 'ok') {
-    h += '<h3>Meine Daten</h3><button type="button" class="btn sec" data-ds="dl">⬇️ Meine Daten herunterladen (JSON)</button>';
-    h += '<h3>Konto löschen</h3>' + (me.delreq ? '<p class="bnote">Du hast am ' + new Date(me.delreq).toLocaleDateString('de-DE') + ' die Löschung beantragt. ' + esc(superName() === 'technischer Admin' ? 'Der technische Admin' : superName()) + ' kümmert sich darum.</p>'
-      : wexOneAcct() ? '<p>Die Löschung beantragst du in WexApps auf der Startseite unter „Mein Konto“.</p><button type="button" class="btn sec" data-wexacct="del">Mein Konto öffnen</button>'
-      : '<p>Damit beantragst du die Löschung deines Kontos – es gilt für WexStunden und die Getränke-Strichliste.</p><button type="button" class="btn sec dng" data-ds="del">Löschung meines Kontos beantragen</button>');
-    if (me.dsgvo) h += '<p class="mut" style="font-size:.8rem">Zugestimmt am ' + new Date(me.dsgvo).toLocaleDateString('de-DE') + '.</p>';
-  }
-  return h;
-}
-$('dsBtn').onclick = () => { $('acct').hidden = true; ovl('🔒 Datenschutz', privacyHTML()); };
+// Text, Bestätigung je App, eigene Daten und Löschantrag: gemeinsam für alle Wex-Apps (WexBase wexPrivacy). Verwaltung: WexSuperAdmin → Datenschutz
+let DSW = null;
+function dsInit() { if (!DSW && db && F && window.wexPrivacy) DSW = wexPrivacy({ app: 'st', F, db, user: () => S.user, me: () => S.meDoc, isSuper: () => S.isSuper, log: t => logAct('konto', t) }); return DSW; }
+function dsOpen() { if (wexAcctGo('ds')) return; if (dsInit()) DSW.open(); else toast('Noch keine Verbindung. Bitte gleich noch einmal versuchen.'); }
+function dsSync() { if (S.user ? S.meDoc && S.roleChecked : DSW) dsInit() && DSW.sync(); }
+$('dsBtn').onclick = () => { $('acct').hidden = true; dsOpen(); };
 $('ovlB').addEventListener('click', async e => {
-  const b = e.target.closest('[data-ds],[data-hp]'); if (!b) return;
+  const b = e.target.closest('[data-hp]'); if (!b) return;
   if (b.dataset.hp === 'install') { ovl('📲 Als App installieren', installHTML()); return; }
   if (b.dataset.hp === 'installNow' && installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; }); return; }
-  if (b.dataset.hp === 'ds') { ovl('🔒 Datenschutz', privacyHTML()); return; }
+  if (b.dataset.hp === 'ds') { ovlClose(); dsOpen(); return; }
   if (b.dataset.hp && b.dataset.hp.startsWith('fb:')) { ovlClose(); fbOpen('new', b.dataset.hp.slice(3)); return; }
   if (b.dataset.hp === 'push') { ovlClose(); $('acct').hidden = false; $('bellPanel').hidden = true; renderAcct(); LS.set('wexstunden_pushmin', '0'); renderPushBox(); $('pushChk').scrollIntoView({ block: 'center' }); return; }
-  if (b.dataset.ds === 'dl') { myDataDownload(); return; }
-  if (b.dataset.ds === 'del') {
-    if (await ask('Löschung deines Kontos beantragen? Das gilt für WexStunden und die Getränke-Strichliste. ' + (superName() === 'technischer Admin' ? 'Der technische Admin' : superName()) + ' meldet sich bzw. löscht das Konto.', ['Beantragen', 'Abbrechen']) !== 0) return;
-    const t = Date.now();
-    fire(F.updateDoc(F.doc(db, 'users', S.user.uid), { delreq: t }), 'Löschung beantragen');
-    S.meDoc = Object.assign({}, S.meDoc, { delreq: t }); logAct('konto', 'beantragt die Löschung des eigenen Kontos');
-    toast('Löschung beantragt.'); ovl('🔒 Datenschutz', privacyHTML());
-  }
 });
-function myDataDownload() {
-  const uid = S.user.uid, mine = a => (a || []).filter(x => x.uid === uid);
-  const out = { app: 'WexStunden', version: APP_VERSION, exportiert: new Date().toISOString(), konto: Object.assign({ uid, email: S.user.email || '' }, S.meDoc || {}),
-    stunden: mine(S.rows), einsatzMeldungen: mine(S.myMelds), pflichtstundenSoll: mine(S.soll), erinnerungen: mine(S.rem), rechnungen: mine(S.inv),
-    nachrichten: (S.myMsgs || []).concat(S.myStdMsgs || []), profilbild: AV[uid] && AV[uid].img ? AV[uid].img : null };
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' }));
-  a.download = 'WexStunden-meine-Daten-' + todayISO() + '.json'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  if (!S.rowsAll && canAll()) toast('Hinweis: Ältere Jahre sind evtl. noch nicht geladen – unter „Liste“ alle Jahre laden und erneut herunterladen.');
-}
 
 /* ---------- Nachricht an alle (Super-Admin und Vorstand): Sammlung stdbc, Lesebestätigungen stdbcread ---------- */
 var bcRead = {};   // eigene Lesebestätigungen
@@ -4618,6 +4455,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.76.0', ['Datenschutz: ein Hinweis für alle Wex-Apps. Du siehst nur die Apps, für die du freigeschaltet bist, und bestätigst neue einmal. In WexApps steht er auf der Startseite.']],
   ['1.75.0', ['Neu: zwei Übungen zum Ausprobieren (über „?“ oben), „Stunden eintragen“ und „Einsätze“, mit Beispieldaten.']],
   ['1.74.1', ['Push-Nachrichten zu einem Einsatz öffnen jetzt immer genau diesen Einsatz, auch wenn die App vorher geschlossen war.']],
   ['1.74.0', ['In WexApps gibt es nur noch eine Kontoverwaltung auf der Startseite. Hier heißt der Reiter dort „Mehr“ und enthält nur noch, was zum Stundentracker gehört.']],
@@ -4807,7 +4645,7 @@ function renderFoot() {
   const v = verVisible(), clNew = clIsNew();
   // Die Versionsnummer sehen alle; antippbar (Versionsverlauf) nur, wenn freigegeben
   $('ver').innerHTML = (v ? '<button type="button" class="linkbtn vl" id="verBtn" title="Versionsverlauf">Version v' + APP_VERSION + (clNew ? ' <b class="nbadge">neu</b>' : '') + '</button>' : 'Version v' + APP_VERSION) + esc(off) + ' · <button type="button" class="linkbtn vl" id="dsLink">Datenschutz</button>';
-  $('dsLink').onclick = () => ovl('🔒 Datenschutz', privacyHTML());
+  $('dsLink').onclick = () => dsOpen();
   if ($('verBtn')) $('verBtn').onclick = openChangelog;
 }
 $('helpBtn').onclick = () => ovl('So funktioniert der Stunden-Tracker', helpHTML());
