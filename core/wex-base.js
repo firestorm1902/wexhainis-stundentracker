@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.23.0';
+window.WEX_BASE_VERSION = '1.24.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1320,17 +1320,29 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
    angemeldet ist, und zeigt Namen anderer mit wexNm(uid, Name). Verwaltungsbereiche zeigen den vollen Namen (dort wexNm nicht benutzen).
    Nur für die Anzeige: gespeichert wird immer der volle Name (die Regeln prüfen ihn). Den eigenen Namen sieht man immer ganz. */
 (function () {
-  const K = 'wex_pubnm'; let map = {}, me = '', un = null;
-  try { map = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
+  const K = 'wex_pubnm', K2 = 'wex_pubnk'; let map = {}, nk = null, me = '', un = null, cb = null;   // nk = null: Spitznamen sind aus
+  try { map = JSON.parse(localStorage.getItem(K)) || {}; nk = JSON.parse(localStorage.getItem(K2)) || null; } catch (e) {}
+  const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const mine = () => document.querySelectorAll('[data-wexnkv]').forEach(e => { e.textContent = window.wexNk(me) || 'noch keiner'; });
+  /* Spitznamen: jedes Mitglied vergibt seinen selbst (users/{uid}.nick), der Super-Admin schaltet die Funktion in WexSuperAdmin → Einstellungen
+     ein (config/names.nick). Der Server schreibt sie nach pubnames/main.k. Der echte Name bzw. die Kurzform steht immer dabei:
+     wexNkH(uid, Name) = HTML, Spitzname groß und Name klein darunter · wexNkT(uid, Name) = „Spitzname (Name)“ für eine Zeile.
+     Name = das, was die Person sonst sehen würde (also nach wexNm). Push-Texte, Verwaltung und Kasse nehmen nur den echten Namen. */
+  window.wexNkOn = () => !!nk;
+  window.wexNk = uid => (uid && has(nk, uid) && nk[uid]) || '';
+  window.wexNkH = (uid, name) => { const k = window.wexNk(uid); return k ? '<span class="wexnk"><span>' + esc(k) + '</span><small>' + esc(name) + '</small></span>' : esc(name); };
+  window.wexNkT = (uid, name) => { const k = window.wexNk(uid); return k ? k + ' (' + name + ')' : name; };
+  window.wexNkRow = () => nk ? '<button type="button" class="wexacct" data-wexnick><span><b>Spitzname</b><small data-wexnkv>' + (esc(window.wexNk(me)) || 'noch keiner') + '</small></span></button>' : '';
+  window.wexNkLocal = v => { if (!nk) return; nk = Object.assign({}, nk); if (v) nk[me] = v; else delete nk[me]; mine(); if (cb) cb(); };   // gleich nach dem Speichern zeigen
   window.wexNm = (uid, name) => (name && uid && uid !== me && Object.prototype.hasOwnProperty.call(map, uid) && map[uid]) || name;
   window.wexNmUids = () => Object.keys(map);
   window.wexNmOf = uid => (Object.prototype.hasOwnProperty.call(map, uid) && map[uid]) || '';   // so sehen andere die Person (auch einen selbst)
   window.wexNmStop = () => { if (un) { try { un(); } catch (e) {} } un = null; if (window.wexPeopleInit) wexPeopleInit(null); };
   window.wexNmStart = ({ F, db, uid, on }) => {
-    window.wexNmStop(); me = uid; if (window.wexPeopleInit) wexPeopleInit({ F, db, uid });
+    window.wexNmStop(); me = uid; cb = on; if (window.wexPeopleInit) wexPeopleInit({ F, db, uid });
     un = F.onSnapshot(F.doc(db, 'pubnames', 'main'), s => {
-      const m = (s.exists() && s.data().m) || {}; if (JSON.stringify(m) === JSON.stringify(map)) return;
-      map = m; try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) {} if (on) on();
+      const d = (s.exists() && s.data()) || {}, m = d.m || {}, k = d.k || null; if (JSON.stringify([m, k]) === JSON.stringify([map, nk])) return;
+      map = m; nk = k; try { localStorage.setItem(K, JSON.stringify(m)); if (k) localStorage.setItem(K2, JSON.stringify(k)); else localStorage.removeItem(K2); } catch (e) {} mine(); if (on) on();
     }, e => console.warn('pubnames', e));
   };
 })();
@@ -1367,7 +1379,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
       P = (p && p.p) || null; G = {}; ((g && g.list) || []).forEach(x => { G[x.id] = x.name; }); me = u || {}; at = P ? Date.now() : 0;
     }).finally(() => { busy = null; });
   }
-  const list = () => Object.entries(P || {}).map(([u, x]) => ({ u, n: x.n || '?', g: G[x.g] ? x.g : '', c: x.c === 1 })).sort((a, b) => a.n.localeCompare(b.n, 'de'));
+  const list = () => Object.entries(P || {}).map(([u, x]) => ({ u, n: x.n || '?', g: G[x.g] ? x.g : '', c: x.c === 1 })).sort((a, b) => wexNkT(a.u, a.n).localeCompare(wexNkT(b.u, b.n), 'de'));
   function close() { if (!ov) return; const x = ov; ov = null; if (io) io.disconnect(); io = null; x.remove(); document.removeEventListener('keydown', key, true); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
   function key(e) { if (e.key === 'Escape' && ov) { e.stopPropagation(); close(); } }
   function shell(title, zur) {
@@ -1387,8 +1399,8 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   }
   function rows() {
     const b = ov && ov.querySelector('.wexpL'); if (!b) return;
-    const n = norm(q).trim().split(/\s+/).filter(Boolean), L = list().filter(x => (!grp || x.g === grp) && n.every(w => norm(x.n + ' ' + (G[x.g] || '')).split(/[\s-]+/).some(p => p.startsWith(w))));
-    b.innerHTML = L.length ? L.map(x => '<button type="button" class="wexpR" data-wp="p" data-u="' + esc(x.u) + '">' + pic(x.u, x.n, 42) + '<span><b>' + esc(x.n) + (x.u === C.uid ? ' (du)' : '') + '</b>' + (x.g ? '<small>' + esc(G[x.g]) + '</small>' : '') + '</span></button>').join('') : '<p class="wexfbT">Niemand gefunden.</p>';
+    const n = norm(q).trim().split(/\s+/).filter(Boolean), L = list().filter(x => (!grp || x.g === grp) && n.every(w => norm(wexNk(x.u) + ' ' + x.n + ' ' + (G[x.g] || '')).split(/[\s-]+/).some(p => p.startsWith(w))));
+    b.innerHTML = L.length ? L.map(x => '<button type="button" class="wexpR" data-wp="p" data-u="' + esc(x.u) + '">' + pic(x.u, x.n, 42) + '<span><b>' + wexNkH(x.u, x.n + (x.u === C.uid ? ' (du)' : '')) + '</b>' + (x.g ? '<small>' + esc(G[x.g]) + '</small>' : '') + '</span></button>').join('') : '<p class="wexfbT">Niemand gefunden.</p>';
     ov.querySelector('.wexpN').textContent = L.length + (L.length === 1 ? ' Mitglied' : ' Mitglieder'); pics(b);
   }
   function view() {
@@ -1396,7 +1408,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
     if (!P) { b.innerHTML = '<p class="wexfbT">' + (navigator.onLine === false ? 'Du bist offline. Die Liste braucht Internet.' : 'Die Liste ist gerade nicht verfügbar. Bitte versuche es in ein paar Minuten noch einmal.') + '</p>'; return; }
     const gs = [...new Set(list().map(x => x.g).filter(Boolean))].sort((a, c) => G[a].localeCompare(G[c], 'de')); if (grp && !gs.includes(grp)) grp = '';
     b.innerHTML = '<div class="wexpF"><input type="search" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off" enterkeyhint="search" value="' + esc(q) + '">' + (gs.length > 1 ? '<select aria-label="Gruppe"><option value="">Alle Gruppen</option>' + gs.map(g => '<option value="' + esc(g) + '"' + (g === grp ? ' selected' : '') + '>' + esc(G[g]) + '</option>').join('') + '</select>' : '') + '</div><small class="wexpN" aria-live="polite"></small><div class="wexpL"></div>' +
-      '<label class="wexfbD wexpS"><input type="checkbox"' + (me && me.nl === true ? '' : ' checked') + '><span><b>Mich in dieser Liste zeigen</b><br>Alle freigeschalteten Mitglieder sehen Name, Gruppe und Profilbild.</span></label>';
+      (wexNkOn() ? '<button type="button" class="wexpK" data-wp="nick"><b>Dein Spitzname</b><span data-wexnkv>' + (esc(wexNk(C.uid)) || 'noch keiner') + '</span></button>' : '') + '<label class="wexfbD wexpS"><input type="checkbox"' + (me && me.nl === true ? '' : ' checked') + '><span><b>Mich in dieser Liste zeigen</b><br>Alle freigeschalteten Mitglieder sehen Name, Gruppe und Profilbild.</span></label>';
     const i = b.querySelector('input[type=search]'), s = b.querySelector('select'), t = b.querySelector('.wexpS input');
     i.oninput = () => { q = i.value; rows(); }; if (s) s.onchange = () => { grp = s.value; rows(); };
     t.onchange = () => {
@@ -1409,11 +1421,27 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
     rows();
   }
   function person(u, name, zur) {
-    const x = (P || {})[u], n = name || (x && x.n) || '?', b = shell(n, zur), g = x && G[x.g], mine = u === C.uid;
-    b.innerHTML = '<div class="wexpP">' + (x || mine ? pic(u, n, 200) : '<span class="wexpA" style="--s:200px">' + esc(ini(n)) + '</span>') + (g ? '<p>' + esc(g) + '</p>' : '') + (!x && !mine ? '<p class="wexfbT">Steht nicht in der Mitgliederliste.</p>' : '') + '</div>' +
+    const x = (P || {})[u], n = name || (x && x.n) || '?', k = wexNk(u), b = shell(k || n, zur), g = x && G[x.g], mine = u === C.uid;
+    b.innerHTML = '<div class="wexpP">' + (x || mine ? pic(u, n, 200) : '<span class="wexpA" style="--s:200px">' + esc(ini(n)) + '</span>') + (k ? '<p><b>' + esc(n) + '</b></p>' : '') + (g ? '<p>' + esc(g) + '</p>' : '') + (!x && !mine ? '<p class="wexfbT">Steht nicht in der Mitgliederliste.</p>' : '') + '</div>' +
       (x && x.c === 1 && !mine && ((P[C.uid] || {}).c === 1 || (me && me.chat === true)) ? '<div class="wexfbF"><button type="button" class="pri" data-wp="dm" data-u="' + esc(u) + '">Nachricht schreiben</button></div>' : '');
     pics(b); const c = ov.querySelector('[data-wp=back],[data-wp=x]'); try { c.focus({ preventScroll: true }); } catch (e) {}
   }
+  // Eigener Spitzname (nur wenn der Super-Admin die Funktion eingeschaltet hat)
+  function nick(zur) {
+    const b = shell('Dein Spitzname', zur), old = wexNk(C.uid), nm = (me && me.name) || '', kn = (window.wexNmOf && wexNmOf(C.uid)) || nm;
+    b.innerHTML = '<form><p class="wexfbT">Alle Mitglieder sehen ihn groß, dein ' + (kn && kn !== nm ? 'Vorname' : 'Name') + ' steht klein darunter.</p><label class="wexfbL"><span>Spitzname (2 bis 20 Zeichen)</span><input type="text" maxlength="20" autocomplete="off" enterkeyhint="done" value="' + esc(old) + '"></label><div class="wexpV" aria-hidden="true"></div>' +
+      '<div class="wexfbF">' + (old ? '<button type="button" data-k="del">Entfernen</button>' : '') + '<button type="submit" class="pri">Speichern</button></div></form>';
+    const f = b.firstChild, i = f.querySelector('input'), v = f.querySelector('.wexpV'), val = () => i.value.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2060-\u2069<>]/g, '').replace(/\s+/g, ' ').trim();
+    const show = () => { v.innerHTML = '<b>' + (esc(val()) || '…') + '</b><small>' + esc(kn) + '</small>'; }; show(); i.oninput = show;
+    const save = x => {
+      if (window.__DEMO) return say('In der Übung wird nichts geändert.');
+      const B = f.querySelectorAll('button'); B.forEach(y => { y.disabled = true; });
+      C.F.updateDoc(C.F.doc(C.db, 'users', C.uid), { nick: x || C.F.deleteField() }).then(() => { wexNkLocal(x); say(x ? 'Spitzname gespeichert.' : 'Spitzname entfernt.'); if (ov) { if (zur) view(); else close(); } }, e => { B.forEach(y => { y.disabled = false; }); say('Nicht gespeichert: ' + (e.code || e.message)); });
+    };
+    f.onsubmit = e => { e.preventDefault(); const x = val(); if ([...x].length < 2) return say('Bitte mindestens 2 Zeichen.'); save(x); }; const d = f.querySelector('[data-k=del]'); if (d) d.onclick = () => save('');
+    if (!zur) try { i.focus({ preventScroll: true }); } catch (e) {}
+  }
+  window.wexNick = () => { if (!C || !wexNkOn()) return; shell('Dein Spitzname').innerHTML = '<p class="wexfbT">Lädt …</p>'; load().catch(e => console.warn('Mitgliederliste', e)).then(() => { if (ov) nick(false); }); };
   function chat(u) {
     close();
     if (window.__DEMO) return say('In der Übung geht das nur im Chat selbst.');
@@ -1424,13 +1452,14 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   function click(e) {
     if (e.target === ov) return close();
     const b = e.target.closest('[data-wp]'); if (!b) return; const k = b.dataset.wp;
-    if (k === 'x') close(); else if (k === 'back') view(); else if (k === 'p') person(b.dataset.u, '', true); else if (k === 'dm') chat(b.dataset.u);
+    if (k === 'x') close(); else if (k === 'back') view(); else if (k === 'nick') nick(true); else if (k === 'p') person(b.dataset.u, '', true); else if (k === 'dm') chat(b.dataset.u);
   }
   const fail = e => { console.warn('Mitgliederliste', e); if (ov) view(); };
   window.wexPeople = () => { if (!C) return; if (!P) shell('Mitglieder').innerHTML = '<p class="wexfbT">Lädt …</p>'; const had = !!P; if (had) view(); const t = at; load().then(() => { if (ov && (!had || at !== t) && !ov.querySelector('.wexpP')) view(); }, fail); };
   window.wexPerson = (u, name) => { if (!C || !u) return; shell(name || '…').innerHTML = '<p class="wexfbT">Lädt …</p>'; load().catch(e => console.warn('Mitgliederliste', e)).then(() => { if (ov) person(u, name, false); }); };
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-wexpeople],[data-wexp]'); if (!b || !C) return;
+    const b = e.target.closest && e.target.closest('[data-wexpeople],[data-wexp],[data-wexnick]'); if (!b || !C) return;
+    if (b.dataset.wexnick !== undefined) return window.wexNick();
     if (b.dataset.wexp) { e.preventDefault(); window.wexPerson(b.dataset.wexp, b.dataset.wexpn || b.textContent.trim()); } else window.wexPeople();
   });
 })();
@@ -1507,7 +1536,7 @@ window.wexPriv = (() => {
       '<h4>In allen Apps</h4>' + li([
         '<b>Konto:</b> Name, E-Mail-Adresse, Mitgliedsnummer, Gruppe, Zeitpunkt der Registrierung, freigeschaltete Apps und deine Bestätigung dieses Hinweises. Dein Passwort sehen wir nicht, es liegt verschlüsselt bei Google Firebase.',
         '<b>Profilbild</b> (freiwillig): sichtbar für freigeschaltete Mitglieder.',
-        '<b>Mitgliederliste:</b> Name, Gruppe, Profilbild und ob du den Chat hast, sehen alle freigeschalteten Mitglieder. Du kannst dich dort selbst ausblenden (Personen-Knopf oben). Auf Wunsch zeigt der Verein nur deinen Vornamen.',
+        '<b>Mitgliederliste:</b> Name, Gruppe, Profilbild und ob du den Chat hast, sehen alle freigeschalteten Mitglieder. Ein Spitzname (freiwillig) steht für sie über deinem Namen. Du kannst dich dort selbst ausblenden (Personen-Knopf oben). Auf Wunsch zeigt der Verein nur deinen Vornamen.',
         '<b>Nutzung:</b> wann du eine App zuletzt geöffnet hast und mit welcher Version (sehen nur Admins).',
         '<b>Benachrichtigungen</b> (freiwillig): eine Kennung deines Handys. Zugestellt wird über Google und den Hersteller deines Handys oder Browsers. Ein Verlauf der Meldungen aus Strichliste und Stundentracker bleibt 14 Tage für den Super-Admin sichtbar.',
         '<b>Kontakt &amp; Feedback:</b> deine Nachricht mit Name und E-Mail, bei Fehlern auf Wunsch Geräte-Infos und ein Screenshot. Zur Behebung kann der Super-Admin den Text und die Geräte-Infos einer Fehlermeldung an GitHub (dort öffentlich lesbar) und an den KI-Dienst Claude von Anthropic geben, ohne Name, E-Mail und Screenshot.',

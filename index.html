@@ -731,7 +731,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.80.0';
+const APP_VERSION = '1.81.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -801,6 +801,7 @@ const stopL = k => { if (unsub[k]) { unsub[k](); unsub[k] = null; } };
 const isBoard = () => !S.isSuper && !!S.meDoc && S.meDoc.sr === 'vorstand';
 const isStdAdm = () => !S.isSuper && !!S.meDoc && S.meDoc.sr === 'admin';
 // „Nur Vorname“ (WexSuperAdmin): Mitglieder sehen bei manchen nur den Vornamen, Planer, Vorstand und Admins den vollen Namen
+if (!window.wexNkH) Object.assign(window, { wexNkOn: () => false, wexNk: () => '', wexNkH: (u, n) => esc(n), wexNkT: (u, n) => n, wexNkRow: () => '' });   // älterer Kern im Zwischenspeicher
 const pubN = (u, n) => (window.wexNm && !canAll() ? wexNm(u, n) : n) || '';
 const canAll = () => S.isSuper || isBoard() || isStdAdm();   // alle Stunden lesen
 const canEditAll = () => S.isSuper || isStdAdm();            // alle Stunden ändern/löschen, Verwaltung
@@ -1190,7 +1191,7 @@ function renderKonto() {
     return;
   }
   hub.innerHTML = '<div class="kp"><span id="kpAv"></span><div class="kpt"><b>' + esc(myName()) + '</b><small>' + esc(roleLabel()) + '</small><small>' + esc(S.user.email || '') + '</small></div><button type="button" class="btn sec" data-ka="edit">Bearbeiten</button></div>' +
-    '<div class="kg">' + kRow('mnr', 'user', 'Mitgliedsnummer', mnrOf() ? String(mnrOf()) : 'noch nicht eingetragen') + kRow('push', 'bell', 'Benachrichtigungen', 'Meldungen auch bei geschlossener App') + '</div>' +
+    '<div class="kg">' + kRow('mnr', 'user', 'Mitgliedsnummer', mnrOf() ? String(mnrOf()) : 'noch nicht eingetragen') + (wexNkOn() ? kRow('nick', 'user', 'Spitzname', esc(wexNk(uid)) || 'noch keiner') : '') + kRow('push', 'bell', 'Benachrichtigungen', 'Meldungen auch bei geschlossener App') + '</div>' +
     '<div class="kg">' + kRow('data', 'data', 'Daten und Export', 'Excel-Export, Backup, eigene Daten löschen') + '</div>' +
     '<div class="kg">' + kRow('look', 'look', 'Darstellung', 'Menü, Ansicht, Hell oder Dunkel') + (S.isSuper ? kRow('wsp', 'egg', 'Wespen testen', 'Nur Super-Admin: jede Wespe und den Papierflieger einzeln zeigen') : '') + '</div>' +
     '<div class="kg">' + kRow('pw', 'lock', 'Passwort ändern', 'Gilt auch in der Getränke-Strichliste') + kRow('help', 'help', 'Hilfe und Infos', 'Anleitung, Version, Neuerungen') + kRow('priv', 'shield', 'Datenschutz', 'Was die App speichert') + kRow('out', 'out', 'Abmelden', '', false) + '</div>';
@@ -1200,6 +1201,7 @@ $('vKonto').addEventListener('click', e => {
   const b = e.target.closest('[data-ka]'); if (!b) return; const a = b.dataset.ka;
   if (a === 'edit' || a === 'pw' || a === 'push') { kSub = a; if (a === 'push') { LS.set('wexstunden_pushmin', '0'); } renderKonto(); window.scrollTo(0, 0); if (a === 'push') renderPushBox(); return; }
   if (a === 'mnr') { mnrDialog(false); return; }
+  if (a === 'nick') { wexNick(); return; }
   if (a === 'data') { setView('data'); return; }
   if (a === 'wsp') { try { wexEgg.test(); } catch (e) {} return; }
   if (a === 'look') $('viewBtn').click(); else if (a === 'help') $('helpBtn').click(); else if (a === 'priv') $('dsBtn').click(); else if (a === 'out') $('acctOut').click();
@@ -2810,7 +2812,7 @@ function einsDetail(e) {
     else if (T) { occ = 'zugesagt: ' + w.concat(a).length + ' von ' + (+s.need || 0); if (e.showNames) { who = w.concat(a).filter(x => x.n).map(x => [x.u, x.n]); } }
     else { occ = 'gemeldet: ⭐ ' + w.length + ' · ✓ ' + a.length + ' (gesucht ' + (+s.need || 0) + ')'; if (e.showNames) { who = w.concat(a).filter(x => x.n).map(x => [x.u, x.n]); } }
     const oc = el('small', 'eocc' + (e.planPub && shOpen(e, s) ? ' warnTxt' : ''), occ + (who.length ? ' – ' : ''));
-    who.forEach(([u, n], i) => { if (i) oc.append(', '); const p = el('span', null, n); if (!isGuest(u)) { p.dataset.wexp = u; p.dataset.wexpn = n; p.style.textDecoration = 'underline dotted'; } oc.append(p); });
+    who.forEach(([u, n], i) => { if (i) oc.append(', '); const p = el('span', null, isGuest(u) ? n : wexNkT(u, n)); if (!isGuest(u)) { p.dataset.wexp = u; p.dataset.wexpn = n; p.style.textDecoration = 'underline dotted'; } oc.append(p); });
     r.append(oc);
     if (open) {
       const seg = el('div', 'seg'), cur = d.s[s.id] || '';
@@ -4377,6 +4379,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.81.0', ['Neu: Spitznamen. Wenn der Verein sie einschaltet, trägst du deinen in der Mitgliederliste (Personen-Knopf oben) oder im Konto ein. Er steht groß da, dein Name klein darunter.']],
   ['1.80.0', ['Neu: Mitgliederliste (Personen-Knopf oben). Mitglieder mit Bild suchen und ansehen, auf Wunsch gleich eine Nachricht schreiben. Ob du dort stehst, stellst du ganz unten im Fenster ein.', 'Einsätze: Tippe bei den Eingeteilten auf einen Namen, um die Person zu sehen.']],
   ['1.79.0', ['Manche Mitglieder werden auf Wunsch nur mit Vornamen angezeigt. Planer, Vorstand und Stunden-Admins sehen weiter den vollen Namen.']],
   ['1.78.0', ['Super-Admin: Der Posteingang ist nur noch in WexSuperAdmin, auch für Nachrichten an Stunden-Admins. Hier steht die Zahl der neuen Nachrichten mit einem Knopf dorthin. Für Stunden-Admins bleibt alles wie bisher.']],
