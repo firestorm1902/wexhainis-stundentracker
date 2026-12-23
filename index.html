@@ -758,7 +758,7 @@ const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.74.0';
+const APP_VERSION = '1.74.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1817,7 +1817,7 @@ $('viewBtn').addEventListener('click', handApply); handApply();
 })();
 /* Nach dem Neuladen (von oben ziehen) dort weitermachen, wo man war */
 (function () {
-  const K = 'wex_nav'; let done = false, last = 0;
+  const K = 'wex_nav_st'; let done = false, last = 0;
   const save = () => { if (!done || !(S.user && access() === 'ok')) return; try { const o = { v: S.view, k: kSub }; o.y = Math.round(window.scrollY); o.t = Date.now(); o.u = S.user.uid; sessionStorage.setItem(K, JSON.stringify(o)); } catch (e) { } };
   addEventListener('scroll', () => { const n = Date.now(); if (n - last > 400) { last = n; save(); } }, { passive: true });
   addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -2161,10 +2161,18 @@ function bellItems() {
   const gone = bellGone();
   return out.filter(i => !gone.has(i.key));
 }
+var einsGo = '';
 function bellGo(go) {
   $('bellPanel').hidden = true;
   const p = go.split(':');
-  if (p[0] === 'eins') { S.einsSel = p[1]; eSubWant = p[2] || null; eSubFor = null; setView('eins'); }
+  if (p[0] === 'eins') {   // Einsätze laden nach dem Start evtl. noch: bis zu 10 s warten, sonst Liste
+    const t0 = Date.now(); einsGo = p[1]; setView('eins');
+    (function wait() {
+      if (einsGo !== p[1] || S.view !== 'eins') return;
+      if (S.eins.some(x => x.id === p[1])) { einsGo = ''; S.einsSel = p[1]; eSubWant = p[2] || null; eSubFor = null; setView('eins'); window.scrollTo(0, 0); return; }
+      if (Date.now() - t0 < 10000) setTimeout(wait, 200);
+    })();
+  }
   else if (p[0] === 'adm') { admTab = p[1]; setView('adm'); }
   else if (p[0] === 'fb') { fbOpen('mine'); return; }
   else if (p[0] === 'bc' || !['new', 'list', 'eins', 'data', 'adm'].includes(p[0])) setView('new');
@@ -4117,7 +4125,7 @@ async function pushEnsure() {
 window.addEventListener('online', () => setTimeout(pushEnsure, 1500));
 // Antippen einer Benachrichtigung: der Service Worker sagt, wohin es gehen soll
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { const go = e.data && e.data.go; if (go && S.user && access() === 'ok') bellGo(go); });
-var goParam = (() => { try { return new URLSearchParams(location.search).get('go') || ''; } catch (e) { return ''; } })();
+var goParam = (() => { try { const g = new URLSearchParams(location.search).get('go') || ''; if (g) sessionStorage.removeItem('wex_nav_st'); return g; } catch (e) { return ''; } })();
 // Status-Block „🔔 Benachrichtigungen“ in „Mein Konto“
 async function pushCheck() {
   const r = pushChk = { busy: true, rows: [], ok: false, perm: null, t: Date.now() }, rows = r.rows;
@@ -4608,6 +4616,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.74.1', ['Push-Nachrichten zu einem Einsatz öffnen jetzt immer genau diesen Einsatz, auch wenn die App vorher geschlossen war.']],
   ['1.74.0', ['In WexApps gibt es nur noch eine Kontoverwaltung auf der Startseite. Hier heißt der Reiter dort „Mehr“ und enthält nur noch, was zum Stundentracker gehört.']],
   ['1.73.1', ['Behoben: We(x) Chat und Stundentracker konnten sich auf demselben Handy gegenseitig die Push-Anmeldung löschen.']],
   ['1.73.0', ['Wer zu WexApps weitergeleitet wird und dort die Benachrichtigungen erlaubt hat, bekommt sie nur noch über WexApps, nicht mehr zusätzlich über den Stundentracker.']],
