@@ -343,7 +343,7 @@ In der Rechte-Übersicht oben unter **„🔧 Berechtigungen pro Rolle einstelle
 
 - **Mitglieder** schreiben über **„Kontakt & Feedback“** (unten auf jeder Seite), über die Hilfe (**?**) oder über „Nachricht an …“ (z. B. beim Warten auf Freischaltung). Drei Arten: *Nachricht*, *Fehler melden* (auf Wunsch mit Geräte-Infos: App-Version, Handy, Browser, Bildschirm, online/offline) und *Feedback / Idee*.
 - **Name und E-Mail** des Absenders kommen automatisch aus dem Konto – die Firebase-Regeln lassen keinen anderen Namen zu. Auch wartende oder gesperrte Konten können schreiben.
-- **Super-Admin:** ganz oben im Admin **Posteingang (ungelesen)** mit Filtern *Offen / Fehler / Feedback / Alle*. Aufklappen markiert als gelesen; **Antworten** (erscheint beim Mitglied in der App, mit Hinweis), **Erledigt**, **Ungelesen**, **Löschen**, „Alle erledigten löschen“. Neue Nachrichten melden sich mit einem Hinweis.
+- **Super-Admin:** liest und beantwortet alle Nachrichten nur in **WexSuperAdmin → Nachrichten → Posteingang** (`msgs` aus allen Apps, dazu `stdmsgs` an Stunden-Admins). In der Strichliste (Admin → Aufgaben) und im Stundentracker (Verwaltung → Nachrichten) stehen nur die Zahl der ungelesenen Nachrichten und ein Knopf dorthin.
 - Mitglieder sehen unter „Meine Nachrichten“ ihre Nachrichten und Antworten; im Fußbereich steht „1 neu“, wenn eine Antwort da ist.
 - WhatsApp als Kontaktweg ist entfallen; die Telefonnummer (falls eingetragen) bleibt als „Anrufen“.
 

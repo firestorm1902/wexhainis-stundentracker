@@ -731,7 +731,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.77.0';
+const APP_VERSION = '1.78.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1060,9 +1060,9 @@ function syncRows() {
   const quiet = n => err => console.warn(n, err);
   unsub.myMsg = F.onSnapshot(F.query(F.collection(db, 'msgs'), F.where('uid', '==', S.user.uid)), snap => { S.myMsgs = docs(snap); render(); }, quiet('msgs'));
   unsub.myStdMsg = F.onSnapshot(F.query(F.collection(db, 'stdmsgs'), F.where('uid', '==', S.user.uid)), snap => { S.myStdMsgs = docs(snap); render(); }, quiet('stdmsgs'));
-  if (S.isSuper || isStdAdm()) unsub.stdInbox = F.onSnapshot(S.isSuper ? F.collection(db, 'stdmsgs') : F.query(F.collection(db, 'stdmsgs'), F.where('to', '==', S.user.uid)), snap => { S.stdInbox = docs(snap).sort((a, b) => b.t - a.t); render(); }, quiet('Posteingang'));
-  // Super-Admin: Nachrichten aus dieser App aus dem gemeinsamen Posteingang (msgs, info beginnt mit „WexStunden“)
-  if (S.isSuper) unsub.supInbox = F.onSnapshot(F.query(F.collection(db, 'msgs'), F.where('info', '>=', 'WexStunden'), F.where('info', '<', 'WexStunden\uf8ff')), snap => { S.supInbox = docs(snap); render(); }, quiet('Posteingang Super-Admin'));
+  if (!S.isSuper && isStdAdm()) unsub.stdInbox = F.onSnapshot(F.query(F.collection(db, 'stdmsgs'), F.where('to', '==', S.user.uid)), snap => { S.stdInbox = docs(snap).sort((a, b) => b.t - a.t); render(); }, quiet('Posteingang'));
+  // Super-Admin: Der Posteingang liegt nur in WexSuperAdmin; hier nur die ungelesenen (msgs) für Zahl und Glocke
+  if (S.isSuper) unsub.supInbox = F.onSnapshot(F.query(F.collection(db, 'msgs'), F.where('read', '==', false)), snap => { S.supInbox = docs(snap).sort((a, b) => b.t - a.t); render(); }, quiet('Posteingang Super-Admin'));
   // Super-Admin: wer ist online / wann zuletzt aktiv (WexStunden: stdseen, Strichliste: slseen)
   if (S.isSuper) {
     const byId = snap => { const o = {}; snap.docs.forEach(d => { o[d.id] = d.data(); }); return o; };
@@ -1229,7 +1229,7 @@ function render0() {
   const nOk = ok && canEditAll() ? S.rows.filter(e => stOf(e) === 'offen' && canDecide(e)).length : 0;
   const badge = (b, t) => { b.textContent = t; if (nOk) b.append(el('span', 'badge', nOk > 99 ? '99+' : String(nOk))); };
   badge($('nadm'), 'Verwaltung'); badge($('tabOk'), 'Genehmigen');
-  const nIn = ok ? inboxList().filter(m => !m.read && m.mine).length : 0, nRe = ok ? unreadReplies() : 0;
+  const nIn = ok ? inboxList().filter(m => !m.read).length : 0, nRe = ok ? unreadReplies() : 0;
   if (nIn && !nOk) $('nadm').append(el('span', 'badge', String(nIn)));
   $('tabMsg').replaceChildren('Nachrichten'); if (nIn) $('tabMsg').append(el('span', 'badge', String(nIn)));
   $('fbBtn').hidden = !ok; if (ok) renderMsgs(); renderFoot();
@@ -1418,36 +1418,39 @@ $('msgSend').onclick = () => {
   $('msgText').value = ''; fbClose(); toast(kind === 'bug' ? 'Danke für die Meldung!' : kind === 'idea' ? 'Danke für dein Feedback!' : 'Nachricht gesendet.');
   setTimeout(() => offerNotify('eine Antwort da ist'), 1200);
 };
-const inboxList = () => S.supInbox.map(m => Object.assign({ col: 'msgs', mine: true, toName: myName() }, m))
-  .concat(S.stdInbox.filter(m => S.isSuper || m.to === S.user.uid).map(m => Object.assign({ col: 'stdmsgs', mine: m.to === S.user.uid }, m))).sort((a, b) => b.t - a.t);
+// Ungelesene bzw. eigene Nachrichten: Super-Admin nur die aus dieser App (alle zusammen stehen in WexSuperAdmin), Stunden-Admin die an ihn
+const inboxList = () => S.isSuper ? S.supInbox.filter(m => /^WexStunden/.test(String(m.info || ''))) : S.stdInbox.filter(m => m.to === S.user.uid);
 function renderInbox() {
   const box = $('inbox'), L = inboxList();
   const ae = document.activeElement;
   if (ae && box.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;   // nur Tippen nicht unterbrechen
   box.replaceChildren();
+  if (S.isSuper) {
+    const n = S.supInbox.length, b = el('button', 'btn' + (n ? '' : ' sec'), 'Posteingang öffnen'); b.type = 'button'; b.dataset.wexadm = 'inbox';
+    box.append(el('p', 'mut', (n ? n + (n === 1 ? ' neue Nachricht' : ' neue Nachrichten') + ' aus allen Wex-Apps.' : 'Keine neuen Nachrichten.') + ' Lesen und beantworten in WexSuperAdmin, dort stehen auch die Nachrichten an Stunden-Admins.'), b); return;
+  }
   if (!L.length) { box.append(el('p', 'mut', 'Keine Nachrichten.')); return; }
-  if (S.isSuper) box.append(el('small', 'mut', 'Nachrichten an dich aus dieser App (sie stehen auch im Posteingang der Strichliste) und alle Nachrichten an Stunden-Admins.'));
   L.forEach(m => {
     const c = el('div', 'msgi' + (m.read ? '' : ' new') + (m.status === 'done' ? ' done' : '')), h = el('div', 'avrow');
-    h.append(avatarEl(m.uid, m.name, 28), el('b', null, m.name), el('small', 'mut', ' ' + MSG_LABEL[m.kind] + ' · ' + tsMsg(m.t) + (S.isSuper && !m.mine ? ' · an ' + (m.toName || '?') : '') + (m.status === 'done' ? ' · erledigt' : '')));
+    h.append(avatarEl(m.uid, m.name, 28), el('b', null, m.name), el('small', 'mut', ' ' + MSG_LABEL[m.kind] + ' · ' + tsMsg(m.t) + (m.status === 'done' ? ' · erledigt' : '')));
     c.append(h, el('p', 'pre', m.text));
     if (m.kind === 'bug' && m.info) c.append(el('small', 'mut', m.info));
     if (m.reply) { const r = el('div', 'reply'); r.append(el('b', null, (m.replyBy || '') + ' '), el('small', 'mut', tsMsg(m.replyAt)), el('p', 'pre', m.reply)); c.append(r); }
-    const row = el('div', 'ok-btns'), mine = m.mine || S.isSuper;
-    if (mine) {
+    const row = el('div', 'ok-btns');
+    {
       const an = el('button', 'btn sec', m.reply ? 'Antwort ändern' : 'Antworten');
-      an.onclick = async () => { const t = await askText('Antwort an ' + m.name + ':', m.reply || ''); if (!t) return; fire(F.updateDoc(F.doc(db, m.col, m.id), { reply: t.slice(0, 1000), replyAt: Date.now(), replyBy: myName().slice(0, 40), read: true }), 'Antworten'); toast('Antwort gesendet an ' + m.name + '.'); };
+      an.onclick = async () => { const t = await askText('Antwort an ' + m.name + ':', m.reply || ''); if (!t) return; fire(F.updateDoc(F.doc(db, 'stdmsgs', m.id), { reply: t.slice(0, 1000), replyAt: Date.now(), replyBy: myName().slice(0, 40), read: true }), 'Antworten'); toast('Antwort gesendet an ' + m.name + '.'); };
       const dn = el('button', 'btn sec', m.status === 'done' ? 'Wieder öffnen' : 'Erledigt');
-      dn.onclick = () => { const st = m.status === 'done' ? 'open' : 'done'; fire(F.updateDoc(F.doc(db, m.col, m.id), { status: st, read: true }), 'Status'); toast(st === 'done' ? 'Als erledigt markiert.' : 'Wieder geöffnet.'); };
+      dn.onclick = () => { const st = m.status === 'done' ? 'open' : 'done'; fire(F.updateDoc(F.doc(db, 'stdmsgs', m.id), { status: st, read: true }), 'Status'); toast(st === 'done' ? 'Als erledigt markiert.' : 'Wieder geöffnet.'); };
       const dl = el('button', 'btn sec dng', 'Löschen');
-      dl.onclick = async () => { if (await ask('Nachricht von ' + m.name + ' löschen?', ['Löschen', 'Abbrechen']) === 0) fire(F.deleteDoc(F.doc(db, m.col, m.id)), 'Löschen'); };
+      dl.onclick = async () => { if (await ask('Nachricht von ' + m.name + ' löschen?', ['Löschen', 'Abbrechen']) === 0) fire(F.deleteDoc(F.doc(db, 'stdmsgs', m.id)), 'Löschen'); };
       row.append(an, dn, dl); c.append(row);
     }
     box.append(c);
   });
   // geöffnet = gelesen
-  const unread = L.filter(m => !m.read && m.mine);
-  if (unread.length) setTimeout(() => { const b = F.writeBatch(db); unread.forEach(m => b.update(F.doc(db, m.col, m.id), { read: true })); fire(b.commit(), 'Gelesen'); }, 1500);
+  const unread = L.filter(m => !m.read);
+  if (unread.length) setTimeout(() => { const b = F.writeBatch(db); unread.forEach(m => b.update(F.doc(db, 'stdmsgs', m.id), { read: true })); fire(b.commit(), 'Gelesen'); }, 1500);
 }
 function renderData() {
   $('who').textContent = 'Angemeldet als ' + myName() + (S.isSuper ? ' · Super-Admin' : isStdAdm() ? ' · Stunden-Admin' : isBoard() ? ' · Vorstand (sieht alle Einträge)' : '');
@@ -2119,7 +2122,7 @@ function bellItems() {
   if (canEditAll()) {
     const n = S.rows.filter(e => stOf(e) === 'offen' && canDecide(e));
     if (n.length) add('ok:' + n.map(e => e.id).sort().join(',').slice(-400), '⏳', n.length + (n.length === 1 ? ' Eintrag wartet' : ' Einträge warten') + ' auf Genehmigung', 'adm:ok');
-    inboxList().filter(m => !m.read && m.mine).forEach(m => add('in:' + m.id, '✉️', 'Nachricht von ' + m.name + ': ' + String(m.text || '').slice(0, 60), 'adm:msg'));
+    inboxList().filter(m => !m.read).forEach(m => add('in:' + m.id, '✉️', 'Nachricht von ' + m.name + ': ' + String(m.text || '').slice(0, 60), S.isSuper ? 'adm:msg:super:' + m.id : 'adm:msg'));
   }
   // Nachricht an alle (ungelesen) und für den Super-Admin Löschanträge
   bcActive().filter(b => !bcRead[b.id] && b.by !== uid).forEach(b => add('bc:' + b.id, '📣', (b.title || 'Nachricht') + ' von ' + (b.byName || '?'), 'bc'));
@@ -2140,6 +2143,7 @@ function bellGo(go) {
       if (Date.now() - t0 < 10000) setTimeout(wait, 200);
     })();
   }
+  else if (p[0] === 'adm' && p[1] === 'msg' && S.isSuper && window.wexAdm) wexAdm('inbox' + (p[3] ? ':' + p[3] : ''));   // Posteingang des Super-Admins
   else if (p[0] === 'adm') { admTab = p[1]; setView('adm'); }
   else if (p[0] === 'fb') { fbOpen('mine'); return; }
   else if (p[0] === 'bc' || !['new', 'list', 'eins', 'data', 'adm'].includes(p[0])) setView('new');
@@ -4368,6 +4372,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.78.0', ['Super-Admin: Der Posteingang ist nur noch in WexSuperAdmin, auch für Nachrichten an Stunden-Admins. Hier steht die Zahl der neuen Nachrichten mit einem Knopf dorthin. Für Stunden-Admins bleibt alles wie bisher.']],
   ['1.77.0', ['Daten löschen ist umgezogen: Es geht jetzt zentral in WexSuperAdmin unter Backups → Zurücksetzen, auch nur für vergangene Jahre.']],
   ['1.76.0', ['Datenschutz: ein Hinweis für alle Wex-Apps. Du siehst nur die Apps, für die du freigeschaltet bist, und bestätigst neue einmal. In WexApps steht er auf der Startseite.']],
   ['1.75.0', ['Neu: zwei Übungen zum Ausprobieren (über „?“ oben), „Stunden eintragen“ und „Einsätze“, mit Beispieldaten.']],
