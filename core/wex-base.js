@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.21.0';
+window.WEX_BASE_VERSION = '1.22.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1308,6 +1308,26 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wexdemo]'); if (b) { if (b.dataset.wexdemo) D.start(b.dataset.wexdemo); else D.exit(); } });
   if (window.__DEMO && window.__DEMOK && !window.__demoBox) D.exit();   // Schutzhülle nicht geladen: Übung nicht starten
+})();
+/* ---------- „Nur Vorname“ ----------
+   Der Super-Admin stellt je Mitglied ein (Admin-App → Mitglied), dass andere Mitglieder nur den Vornamen sehen. Der Server schreibt
+   pubnames/main = { m: { uid: angezeigter Name } } (functions/names.js). Jede App startet wexNmStart, sobald die Person freigeschaltet
+   angemeldet ist, und zeigt Namen anderer mit wexNm(uid, Name). Verwaltungsbereiche zeigen den vollen Namen (dort wexNm nicht benutzen).
+   Nur für die Anzeige: gespeichert wird immer der volle Name (die Regeln prüfen ihn). Den eigenen Namen sieht man immer ganz. */
+(function () {
+  const K = 'wex_pubnm'; let map = {}, me = '', un = null;
+  try { map = JSON.parse(localStorage.getItem(K)) || {}; } catch (e) {}
+  window.wexNm = (uid, name) => (name && uid && uid !== me && Object.prototype.hasOwnProperty.call(map, uid) && map[uid]) || name;
+  window.wexNmUids = () => Object.keys(map);
+  window.wexNmOf = uid => (Object.prototype.hasOwnProperty.call(map, uid) && map[uid]) || '';   // so sehen andere die Person (auch einen selbst)
+  window.wexNmStop = () => { if (un) { try { un(); } catch (e) {} } un = null; };
+  window.wexNmStart = ({ F, db, uid, on }) => {
+    window.wexNmStop(); me = uid;
+    un = F.onSnapshot(F.doc(db, 'pubnames', 'main'), s => {
+      const m = (s.exists() && s.data().m) || {}; if (JSON.stringify(m) === JSON.stringify(map)) return;
+      map = m; try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) {} if (on) on();
+    }, e => console.warn('pubnames', e));
+  };
 })();
 /* ---------- Weiterleitung zu WexApps ----------
    Der Super-Admin legt je Mitglied fest (Admin-App → Zugriffe): users/{uid}.apps = Zugang zu WexApps, .appsGo = wird aus den

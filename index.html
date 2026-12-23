@@ -731,7 +731,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.78.0';
+const APP_VERSION = '1.79.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -800,6 +800,8 @@ const stopL = k => { if (unsub[k]) { unsub[k](); unsub[k] = null; } };
 
 const isBoard = () => !S.isSuper && !!S.meDoc && S.meDoc.sr === 'vorstand';
 const isStdAdm = () => !S.isSuper && !!S.meDoc && S.meDoc.sr === 'admin';
+// „Nur Vorname“ (WexSuperAdmin): Mitglieder sehen bei manchen nur den Vornamen, Planer, Vorstand und Admins den vollen Namen
+const pubN = (u, n) => (window.wexNm && !canAll() ? wexNm(u, n) : n) || '';
 const canAll = () => S.isSuper || isBoard() || isStdAdm();   // alle Stunden lesen
 const canEditAll = () => S.isSuper || isStdAdm();            // alle Stunden ändern/löschen, Verwaltung
 const stOf = e => e.status || 'ok';            // ältere Einträge ohne Status gelten als genehmigt
@@ -813,8 +815,8 @@ const fmtTs = t => new Date(t).toLocaleDateString('de-DE');
 function statusLine(e) {
   const s = stOf(e);
   if (s === 'offen') return ['⏳ wartet auf Genehmigung', 'warn'];
-  if (s === 'abgelehnt') return ['✗ abgelehnt von ' + (e.okByName || '?') + (e.okAt ? ' am ' + fmtTs(e.okAt) : '') + (e.grund ? ': ' + e.grund : ''), 'warn'];
-  return [e.okByName ? '✓ genehmigt von ' + e.okByName + (e.okAt ? ' am ' + fmtTs(e.okAt) : '') : '✓ genehmigt', 'ok'];
+  if (s === 'abgelehnt') return ['✗ abgelehnt von ' + (pubN(e.okBy, e.okByName) || '?') + (e.okAt ? ' am ' + fmtTs(e.okAt) : '') + (e.grund ? ': ' + e.grund : ''), 'warn'];
+  return [e.okByName ? '✓ genehmigt von ' + pubN(e.okBy, e.okByName) + (e.okAt ? ' am ' + fmtTs(e.okAt) : '') : '✓ genehmigt', 'ok'];
 }
 let ERR_UI = null;   // Fehler melden mit Screenshot: wexContact({ silent: true })
 const myName = () => (S.meDoc && S.meDoc.name) || (S.user && S.user.email) || '';
@@ -1051,6 +1053,7 @@ function syncRows() {
   // Mitglieder lesen nur eigene Dokumente, Vorstand und Admins alle
   const q = name => canAll() ? F.collection(db, name) : F.query(F.collection(db, name), F.where('uid', '==', S.user.uid));
   const docs = snap => snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  if (window.wexNmStart) wexNmStart({ F, db, uid: S.user.uid, on: render });
   rowsListen();
   unsub.cfg = F.onSnapshot(F.doc(db, 'stdcfg', 'main'), snap => { S.cfg = snap.exists() ? snap.data() : {}; render(); }, fail('Einstellungen'));
   unsub.soll = F.onSnapshot(q('stdsoll'), snap => { S.soll = docs(snap); render(); }, fail('Soll'));
@@ -1327,7 +1330,7 @@ function renderMsgs() {
   const sel = $('msgTo'), cur = sel.value;
   if (document.activeElement !== sel) {
     sel.replaceChildren();
-    (S.isSuper ? [] : [['super', superName()]]).concat((S.contacts || []).filter(c => c.uid !== S.user.uid && c.role !== 'super').map(c => [c.uid, c.name + ' (Stunden-Admin)'])).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; sel.append(o); });
+    (S.isSuper ? [] : [['super', superName()]]).concat((S.contacts || []).filter(c => c.uid !== S.user.uid && c.role !== 'super').map(c => [c.uid, pubN(c.uid, c.name) + ' (Stunden-Admin)'])).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; sel.append(o); });
     sel.value = [...sel.options].some(o => o.value === cur) ? cur : (sel.options[0] ? sel.options[0].value : '');
     $('msgSend').disabled = !sel.options.length; $('msgSend').dataset.why = 'Es gibt noch niemanden, dem du schreiben kannst.';
   }
@@ -2125,7 +2128,7 @@ function bellItems() {
     inboxList().filter(m => !m.read).forEach(m => add('in:' + m.id, '✉️', 'Nachricht von ' + m.name + ': ' + String(m.text || '').slice(0, 60), S.isSuper ? 'adm:msg:super:' + m.id : 'adm:msg'));
   }
   // Nachricht an alle (ungelesen) und für den Super-Admin Löschanträge
-  bcActive().filter(b => !bcRead[b.id] && b.by !== uid).forEach(b => add('bc:' + b.id, '📣', (b.title || 'Nachricht') + ' von ' + (b.byName || '?'), 'bc'));
+  bcActive().filter(b => !bcRead[b.id] && b.by !== uid).forEach(b => add('bc:' + b.id, '📣', (b.title || 'Nachricht') + ' von ' + (pubN(b.by, b.byName) || '?'), 'bc'));
   if (S.isSuper && bkCfgDoc !== null && bkDue()) add('bk:' + todayISO(), '💾', 'Zeit für ein Backup – letztes: ' + bkAgo(), 'adm:cfg');
   if (S.isSuper) S.users.filter(u => u.delreq && !u.deleted).forEach(u => add('del:' + u.id + ':' + u.delreq, '🗑', 'Löschantrag: ' + (u.name || '?') + ' – erledigen in WexSuperAdmin', 'adm:mg'));
   const gone = bellGone();
@@ -2200,7 +2203,7 @@ function renderMyStd() {
     // zuklappbar: neue sind offen, gelesene zu; die eigene Wahl wird auf dem Gerät gemerkt
     const m = el('details', 'card msg' + (r.seen ? '' : ' new'));
     m.open = r.id in remOpen ? remOpen[r.id] : !r.seen;
-    m.append(el('summary', null, '🔔 Erinnerung vom ' + new Date(r.t).toLocaleDateString('de-DE') + (r.byName ? ' (' + r.byName + ')' : '')), el('p', 'pre', r.text));
+    m.append(el('summary', null, '🔔 Erinnerung vom ' + new Date(r.t).toLocaleDateString('de-DE') + (r.byName ? ' (' + pubN(r.by, r.byName) + ')' : '')), el('p', 'pre', r.text));
     const markSeen = () => { if (!r.seen && !seenSent.has('r' + r.id)) { seenSent.add('r' + r.id); fire(F.updateDoc(F.doc(db, 'stdrem', r.id), { seen: true }), 'Erinnerung'); } };
     if (r.eid && S.eins.some(x => x.id === r.eid)) { const g = el('button', 'btn', 'Zum Einsatz'); g.onclick = () => { markSeen(); S.einsSel = r.eid; eSub = 'anm'; setView('eins'); window.scrollTo(0, 0); }; m.append(g); }
     if (!r.seen) { const b = el('button', 'btn sec', 'Gelesen'); b.onclick = () => { setRemOpen(r.id, false); markSeen(); }; m.append(b); }
@@ -2688,7 +2691,7 @@ const mnrU = u => (u && Number.isInteger(u.mnr) && u.mnr > 0 ? u.mnr : 0);
 const nrSfx = u => (mnrU(u) ? ' (Nr. ' + mnrU(u) + ')' : '');
 const uName = uid => { if (isGuest(uid)) { const g = guestOf(uid); return g ? g.n + ' (Gast · ' + uName(g.uid) + ')' : 'Gast'; }
   const u = S.users.find(x => x.id === uid);
-  if (!(u && u.name)) { const am = S.allMelds.find(x => x.uid === uid) || eMelds.find(x => x.uid === uid); if (am) return am.name; const pe = S.eins.find(x => x.planNames && x.planNames[uid]); if (pe) return pe.planNames[uid]; } if (u && u.name) return u.name + (canAll() ? nrSfx(u) : ''); const m = eMelds.find(x => x.uid === uid); return m ? m.name : '?'; };
+  if (!(u && u.name)) { const am = S.allMelds.find(x => x.uid === uid) || eMelds.find(x => x.uid === uid); if (am) return pubN(uid, am.name); const pe = S.eins.find(x => x.planNames && x.planNames[uid]); if (pe) return pubN(uid, pe.planNames[uid]); } if (u && u.name) return u.name + (canAll() ? nrSfx(u) : ''); const m = eMelds.find(x => x.uid === uid); return m ? m.name : '?'; };
 
 /* --- Startseite: Hinweis auf offene Einsätze --- */
 function renderEinsHint() {
@@ -2801,9 +2804,9 @@ function einsDetail(e) {
     top.append(el('b', null, T ? '🎂 ' + shLabel(s) : (inCat ? shTime(s) : shLabel(s))), el('span', 'mut', nf(shHours(s)) + ' h' + (T ? ' je Person · ' + (+s.need || 0) + ' gesucht' : ' · ' + (+s.need || 0) + ' Pers.')));
     r.append(top); if (s.note) r.append(el('small', 'mut', s.note));
     if (+s.need > 0) r.append(covRow(shCov(e, s)));
-    const w = Object.values(B).filter(x => x.s && x.s[s.id] === 'w'), a = Object.values(B).filter(x => x.s && x.s[s.id] === 'a');
+    const Bn = Object.entries(B).map(([u, x]) => Object.assign({}, x, { n: pubN(u, x.n) })), w = Bn.filter(x => x.s && x.s[s.id] === 'w'), a = Bn.filter(x => x.s && x.s[s.id] === 'a');
     let occ;
-    if (e.planPub) { const n = (e.plan[s.id] || []).length; occ = 'eingeteilt: ' + n + ' von ' + (+s.need || 0); if (e.showNames && e.planNames) occ += ' – ' + (e.plan[s.id] || []).map(u => e.planNames[u] || '?').join(', '); }
+    if (e.planPub) { const n = (e.plan[s.id] || []).length; occ = 'eingeteilt: ' + n + ' von ' + (+s.need || 0); if (e.showNames && e.planNames) occ += ' – ' + (e.plan[s.id] || []).map(u => pubN(u, e.planNames[u]) || '?').join(', '); }
     else if (T) { occ = 'zugesagt: ' + w.concat(a).length + ' von ' + (+s.need || 0); if (e.showNames) { const nn = w.concat(a).map(x => x.n).filter(Boolean); if (nn.length) occ += ' – ' + nn.join(', '); } }
     else { occ = 'gemeldet: ⭐ ' + w.length + ' · ✓ ' + a.length + ' (gesucht ' + (+s.need || 0) + ')'; if (e.showNames) { const nn = w.concat(a).map(x => x.n).filter(Boolean); if (nn.length) occ += ' – ' + nn.join(', '); } }
     r.append(el('small', 'eocc' + (e.planPub && shOpen(e, s) ? ' warnTxt' : ''), occ));
@@ -4308,7 +4311,7 @@ function renderBcBox() {
   const box = $('bcBox'); box.replaceChildren();
   if (!S.user || access() !== 'ok') return;
   bcActive().filter(b => !bcRead[b.id] && b.by !== S.user.uid).slice(0, 3).forEach(b => {
-    const c = el('div', 'card bcmsg'); c.append(el('b', null, '📣 ' + (b.title || 'Nachricht')), el('small', 'mut', ' von ' + (b.byName || '?') + ' (' + (b.byRole || 'Super-Admin') + ') · ' + new Date(b.t).toLocaleDateString('de-DE')));
+    const c = el('div', 'card bcmsg'); c.append(el('b', null, '📣 ' + (b.title || 'Nachricht')), el('small', 'mut', ' von ' + (pubN(b.by, b.byName) || '?') + ' (' + (b.byRole || 'Super-Admin') + ') · ' + new Date(b.t).toLocaleDateString('de-DE')));
     const p = el('p', null, b.text || ''); p.style.whiteSpace = 'pre-line'; c.append(p);
     const ok = el('button', 'btn sec', '✓ Gelesen'); ok.onclick = () => bcMarkRead(b); c.append(ok); box.append(c);
   });
@@ -4372,6 +4375,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.79.0', ['Manche Mitglieder werden auf Wunsch nur mit Vornamen angezeigt. Planer, Vorstand und Stunden-Admins sehen weiter den vollen Namen.']],
   ['1.78.0', ['Super-Admin: Der Posteingang ist nur noch in WexSuperAdmin, auch für Nachrichten an Stunden-Admins. Hier steht die Zahl der neuen Nachrichten mit einem Knopf dorthin. Für Stunden-Admins bleibt alles wie bisher.']],
   ['1.77.0', ['Daten löschen ist umgezogen: Es geht jetzt zentral in WexSuperAdmin unter Backups → Zurücksetzen, auch nur für vergangene Jahre.']],
   ['1.76.0', ['Datenschutz: ein Hinweis für alle Wex-Apps. Du siehst nur die Apps, für die du freigeschaltet bist, und bestätigst neue einmal. In WexApps steht er auf der Startseite.']],
