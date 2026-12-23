@@ -4,7 +4,7 @@
    Jede App setzt vorher window.WEX_CORE = { motion, af, menu, intro, gest } (siehe README.md hier im Ordner).
    Änderungen wirken sofort in allen Apps – vorher in allen vier testen.
    Jeder Baustein läuft für sich: Fehler in einem legt die anderen nicht lahm. */
-window.WEX_CORE_VERSION = '1.1.0';
+window.WEX_CORE_VERSION = '1.1.1';
 try { (function (C) {
 /* ---------- Bewegung 2: Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach oben ----------
    Einzeln ausschalten: Wert in WFX auf 0 setzen. Richtet sich nach der Effekt-Einstellung der App
@@ -413,9 +413,10 @@ try { (function (C) {
   const cfg = () => { let c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {} return Object.assign({}, DEF, c); };
   function store(d) { try { const o = {}; F_.forEach(k => { if (d && d[k] !== undefined && d[k] !== null) o[k] = d[k]; }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
   const calm = () => { const R = document.documentElement; let rm = false; try { rm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {} return rm || R.classList.contains('fx-off') || R.classList.contains('fx-low'); };
+  const pre = () => { try { if (!img) { img = new Image(); img.src = ICON; } } catch (e) {} };
   // Im Tipp auf „Anmelden“ aufrufen: Ton freischalten (iPhone) und Icon vorladen
   function prime() {
-    try { if (!img) { img = new Image(); img.src = ICON; } } catch (e) {}
+    pre();
     try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (!ac) ac = new C(); if (ac.state === 'suspended') ac.resume(); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0); } catch (e) {}
   }
   // Trommelschlag: Kessel (Sinus mit fallender Tonhöhe) + Fell (kurzes Rauschen)
@@ -449,7 +450,7 @@ try { (function (C) {
     let c = o.cfg ? Object.assign({}, DEF, o.cfg) : cfg();
     if (!o.preview && (calm() || c.on === false || !document.body)) return false;
     if (document.getElementById('wexIntro')) return true;
-    const t0 = performance.now(), Y = 'top:42%';
+    const ts = performance.now(), Y = 'top:42%'; let t0 = 0;   // ts = geöffnet, t0 = Animation läuft (erst wenn das Logo fertig geladen ist)
     const el = document.createElement('div'); el.id = 'wexIntro'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', 'Willkommen');
     el.style.cssText = 'position:fixed;inset:0;z-index:100000;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 50% 42%,#2a2410,#0d0d0d 62%)';
     const ring = d => '<div class="ir" style="position:absolute;inset:0;border-radius:40px;border:3px solid #f5c400;opacity:0"></div>';
@@ -464,8 +465,11 @@ try { (function (C) {
     const nm = () => { try { return first(o.name && o.name()); } catch (e) { return ''; } };
     const fill = () => { q('.it').textContent = c.title || ''; q('.ig1').textContent = greetTxt(c.greet || '', nm()); q('.ig2').textContent = c.sub || ''; };
     fill();
-    if (!o.preview && o.load) { try { Promise.resolve(o.load()).then(d => { if (d) { store(d); if (performance.now() - t0 < 1250) { c = Object.assign({}, DEF, d); fill(); } } }).catch(() => {}); } catch (e) {} }
+    if (!o.preview && o.load) { try { Promise.resolve(o.load()).then(d => { if (d) { store(d); if (!t0 || performance.now() - t0 < 1250) { c = Object.assign({}, DEF, d); fill(); } } }).catch(() => {}); } catch (e) {} }
     let quiet = false; try { quiet = !!(o.quiet && o.quiet()); } catch (e) {}
+    let done = false, pulse = null, wt = 0;
+    const run = () => {
+    if (t0 || done) return; t0 = performance.now();
     if (c.drum !== false && !quiet) drum([.95, 1.29]);
     A('.i1', [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 200, easing: 'cubic-bezier(.2,1.4,.4,1)', fill: 'forwards' });
     const beat = [{ transform: 'none' }, { transform: 'scale(1.15)', offset: .3 }, { transform: 'scale(.97)', offset: .6 }, { transform: 'none' }];
@@ -474,8 +478,14 @@ try { (function (C) {
     try { if (navigator.vibrate && !quiet) setTimeout(() => navigator.vibrate([18, 300, 30]), 950); } catch (e) {}
     A('.it', [{ opacity: 0, transform: 'scale(.7)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 500, delay: 1290, easing: 'cubic-bezier(.2,1.3,.4,1)', fill: 'forwards' });
     A('.ig', [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: 1600, fill: 'forwards' });
+    // Weiter, sobald die App bereit ist (frühestens nach 2,3 s, spätestens nach 9 s); solange pulsiert die Maske leicht
+    wt = setInterval(() => {
+      const t = performance.now() - t0; let ok = true; try { ok = o.preview || !o.ready || !!o.ready(); } catch (e) {}
+      if ((ok && t >= 2300) || t > 9000) finish(false);
+      else if (t >= 2300 && !pulse) pulse = A('.i2', [{ transform: 'none' }, { transform: 'scale(1.05)' }], { duration: 700, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+    }, 100);
+    };
     const nt = setInterval(fill, 300);
-    let done = false, pulse = null;
     const finish = fast => {
       if (done) return; done = true; clearInterval(nt); clearInterval(wt); if (pulse) pulse.cancel(); fill();
       const d = fast ? 380 : 750;
@@ -485,13 +495,10 @@ try { (function (C) {
       const out = A(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: d * .55, fill: 'forwards' });
       setTimeout(() => el.remove(), d * .55 + 460); if (out) out.onfinish = () => el.remove();
     };
-    // Weiter, sobald die App bereit ist (frühestens nach 2,3 s, spätestens nach 9 s); solange pulsiert die Maske leicht
-    const wt = setInterval(() => {
-      const t = performance.now() - t0; let ok = true; try { ok = o.preview || !o.ready || !!o.ready(); } catch (e) {}
-      if ((ok && t >= 2300) || t > 9000) finish(false);
-      else if (t >= 2300 && !pulse) pulse = A('.i2', [{ transform: 'none' }, { transform: 'scale(1.05)' }], { duration: 700, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-    }, 100);
-    el.addEventListener('click', () => { if (performance.now() - t0 > 400) finish(true); });
+    // Erst starten, wenn das Logo vollständig geladen und entschlüsselt ist; bei schlechtem Netz nach 1,5 s trotzdem
+    setTimeout(run, 1500);
+    try { q('.i2 img').decode().then(run, () => {}); } catch (e) { run(); }
+    el.addEventListener('click', () => { if (performance.now() - ts > 400) finish(true); });
     return true;
   }
   /* Beim Öffnen der App (schon angemeldet): Intro einmal pro Sitzung. Nicht in WexApps eingebettet (dort spielt es WexApps selbst),
@@ -500,6 +507,8 @@ try { (function (C) {
     try { if (window.WEX_EMBED || sessionStorage.getItem('wex_intro_s')) return false; sessionStorage.setItem('wex_intro_s', '1'); } catch (e) { return false; }
     return play(o);
   }
+  // Logo schon beim Laden der App holen, wenn das Intro gleich kommen kann
+  try { if (!window.WEX_EMBED && !sessionStorage.getItem('wex_intro_s') && !calm() && cfg().on !== false) pre(); } catch (e) {}
   window.wexIntro = { prime, play, auto, store, cfg, DEF };
 })();
 })(window.WEX_CORE || {}); } catch (e) { try { console.warn('WexCore', e); } catch (_) {} }
