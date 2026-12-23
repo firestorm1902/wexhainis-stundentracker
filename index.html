@@ -731,7 +731,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.79.0';
+const APP_VERSION = '1.80.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -2804,12 +2804,14 @@ function einsDetail(e) {
     top.append(el('b', null, T ? '🎂 ' + shLabel(s) : (inCat ? shTime(s) : shLabel(s))), el('span', 'mut', nf(shHours(s)) + ' h' + (T ? ' je Person · ' + (+s.need || 0) + ' gesucht' : ' · ' + (+s.need || 0) + ' Pers.')));
     r.append(top); if (s.note) r.append(el('small', 'mut', s.note));
     if (+s.need > 0) r.append(covRow(shCov(e, s)));
-    const Bn = Object.entries(B).map(([u, x]) => Object.assign({}, x, { n: pubN(u, x.n) })), w = Bn.filter(x => x.s && x.s[s.id] === 'w'), a = Bn.filter(x => x.s && x.s[s.id] === 'a');
-    let occ;
-    if (e.planPub) { const n = (e.plan[s.id] || []).length; occ = 'eingeteilt: ' + n + ' von ' + (+s.need || 0); if (e.showNames && e.planNames) occ += ' – ' + (e.plan[s.id] || []).map(u => pubN(u, e.planNames[u]) || '?').join(', '); }
-    else if (T) { occ = 'zugesagt: ' + w.concat(a).length + ' von ' + (+s.need || 0); if (e.showNames) { const nn = w.concat(a).map(x => x.n).filter(Boolean); if (nn.length) occ += ' – ' + nn.join(', '); } }
-    else { occ = 'gemeldet: ⭐ ' + w.length + ' · ✓ ' + a.length + ' (gesucht ' + (+s.need || 0) + ')'; if (e.showNames) { const nn = w.concat(a).map(x => x.n).filter(Boolean); if (nn.length) occ += ' – ' + nn.join(', '); } }
-    r.append(el('small', 'eocc' + (e.planPub && shOpen(e, s) ? ' warnTxt' : ''), occ));
+    const Bn = Object.entries(B).map(([u, x]) => Object.assign({}, x, { u, n: pubN(u, x.n) })), w = Bn.filter(x => x.s && x.s[s.id] === 'w'), a = Bn.filter(x => x.s && x.s[s.id] === 'a');
+    let occ, who = [];   // who = Namen zum Antippen (Mitgliederliste)
+    if (e.planPub) { const n = (e.plan[s.id] || []).length; occ = 'eingeteilt: ' + n + ' von ' + (+s.need || 0); if (e.showNames && e.planNames) who = (e.plan[s.id] || []).map(u => [u, pubN(u, e.planNames[u]) || '?']); }
+    else if (T) { occ = 'zugesagt: ' + w.concat(a).length + ' von ' + (+s.need || 0); if (e.showNames) { who = w.concat(a).filter(x => x.n).map(x => [x.u, x.n]); } }
+    else { occ = 'gemeldet: ⭐ ' + w.length + ' · ✓ ' + a.length + ' (gesucht ' + (+s.need || 0) + ')'; if (e.showNames) { who = w.concat(a).filter(x => x.n).map(x => [x.u, x.n]); } }
+    const oc = el('small', 'eocc' + (e.planPub && shOpen(e, s) ? ' warnTxt' : ''), occ + (who.length ? ' – ' : ''));
+    who.forEach(([u, n], i) => { if (i) oc.append(', '); const p = el('span', null, n); if (!isGuest(u)) { p.dataset.wexp = u; p.dataset.wexpn = n; p.style.textDecoration = 'underline dotted'; } oc.append(p); });
+    r.append(oc);
     if (open) {
       const seg = el('div', 'seg'), cur = d.s[s.id] || '';
       (T ? [['w', '🎂 Mache ich'], ['', '✗ Nein']] : [['w', '⭐ Wunsch'], ['a', '✓ Geht auch'], ['', '✗ Nein']]).forEach(([k, t]) => {
@@ -4375,6 +4377,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.80.0', ['Neu: Mitgliederliste (Personen-Knopf oben). Mitglieder mit Bild suchen und ansehen, auf Wunsch gleich eine Nachricht schreiben. Ob du dort stehst, stellst du ganz unten im Fenster ein.', 'Einsätze: Tippe bei den Eingeteilten auf einen Namen, um die Person zu sehen.']],
   ['1.79.0', ['Manche Mitglieder werden auf Wunsch nur mit Vornamen angezeigt. Planer, Vorstand und Stunden-Admins sehen weiter den vollen Namen.']],
   ['1.78.0', ['Super-Admin: Der Posteingang ist nur noch in WexSuperAdmin, auch für Nachrichten an Stunden-Admins. Hier steht die Zahl der neuen Nachrichten mit einem Knopf dorthin. Für Stunden-Admins bleibt alles wie bisher.']],
   ['1.77.0', ['Daten löschen ist umgezogen: Es geht jetzt zentral in WexSuperAdmin unter Backups → Zurücksetzen, auch nur für vergangene Jahre.']],
@@ -4542,7 +4545,7 @@ function helpHTML() {
     '<h3>1. Einmal anmelden</h3><p>Hast du schon ein Konto in der Getränke-Strichliste, meldest du dich hier mit denselben Zugangsdaten an. Sonst mit <b>Registrieren</b> ein Konto mit Vor- und Nachname, E-Mail und Passwort anlegen. Bevor du Stunden eintragen kannst, muss ' + esc(contactName()) + ' dich <b>freischalten</b>.</p>' +
     '<h3>2. Stunden eintragen</h3>' + li(['Unter <b>Eintragen</b> Datum, Tätigkeit und Stunden angeben und <b>Senden</b> tippen – oder die <b>Stempeluhr</b> starten und am Ende stoppen.', 'Der Eintrag <b>wartet auf Genehmigung</b>. Solange kannst du ihn unter <b>Liste</b> noch ändern oder löschen.', 'Genehmigt oder abgelehnt? Die Glocke 🔔 meldet es – mit Push auch bei geschlossener App.']) +
     (einsOn() ? '<h3>3. Einsätze</h3>' + li(['Unter <b>Einsätze</b> meldest du dich für Schichten: <b>Wunsch</b> oder <b>geht auch</b>.', 'Nach dem Anmeldeschluss wird eingeteilt – du siehst deinen Plan und bekommst Bescheid.', 'Kannst du doch nicht? Schicht in die <b>Tauschbörse</b> geben. Später dazukommen? <b>Nachmelden</b>.', 'Die Stunden werden nach dem Einsatz automatisch gutgeschrieben.']) : '') +
-    '<h3>' + (einsOn() ? '4' : '3') + '. Was du sonst siehst</h3>' + li(['<b>Pflichtstunden</b> oben auf der Startseite: wie viel geschafft ist und was noch fehlt.', '<b>Daten</b>: deine Stunden als Excel und als Backup.', '<b>Dein Name oben</b>: Profilbild, Passwort, Ansicht, Benachrichtigungen, Datenschutz, Abmelden.', '<b>Hell / Dunkel</b> oben rechts: Farbschema umschalten.']) +
+    '<h3>' + (einsOn() ? '4' : '3') + '. Was du sonst siehst</h3>' + li(['<b>Pflichtstunden</b> oben auf der Startseite: wie viel geschafft ist und was noch fehlt.', '<b>Daten</b>: deine Stunden als Excel und als Backup.', '<b>Mitglieder:</b> Über den Personen-Knopf oben suchst du andere Mitglieder, siehst ihr Bild und schreibst ihnen, wenn ihr beide den Chat habt. Ganz unten im Fenster kannst du dich selbst ausblenden.', '<b>Dein Name oben</b>: Profilbild, Passwort, Ansicht, Benachrichtigungen, Datenschutz, Abmelden.', '<b>Hell / Dunkel</b> oben rechts: Farbschema umschalten.']) +
     '<h3>Ohne Netz?</h3><p>Kein Problem. Einträge werden auf dem Handy gespeichert und gesendet, sobald wieder Netz da ist („offline“ oben). Dabei nicht abmelden.</p>' +
     '<h3>Als App installieren</h3><p>' + (isStandalone() ? 'Du nutzt den Stunden-Tracker schon als App. 👍' : 'Am bequemsten startest du den Stunden-Tracker wie eine App vom Startbildschirm. <button type="button" class="linkbtn vl" data-hp="install">So geht’s</button>') + '</p>' +
     (ok ? '<h3>Benachrichtigungen</h3><p>Mit Push meldet sich dein Handy auch, wenn die App geschlossen ist. <button type="button" class="linkbtn vl" data-hp="push">Einrichten</button></p>' : '') +

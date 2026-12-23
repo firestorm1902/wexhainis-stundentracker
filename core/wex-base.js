@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.22.1';
+window.WEX_BASE_VERSION = '1.23.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1325,14 +1325,114 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   window.wexNm = (uid, name) => (name && uid && uid !== me && Object.prototype.hasOwnProperty.call(map, uid) && map[uid]) || name;
   window.wexNmUids = () => Object.keys(map);
   window.wexNmOf = uid => (Object.prototype.hasOwnProperty.call(map, uid) && map[uid]) || '';   // so sehen andere die Person (auch einen selbst)
-  window.wexNmStop = () => { if (un) { try { un(); } catch (e) {} } un = null; };
+  window.wexNmStop = () => { if (un) { try { un(); } catch (e) {} } un = null; if (window.wexPeopleInit) wexPeopleInit(null); };
   window.wexNmStart = ({ F, db, uid, on }) => {
-    window.wexNmStop(); me = uid;
+    window.wexNmStop(); me = uid; if (window.wexPeopleInit) wexPeopleInit({ F, db, uid });
     un = F.onSnapshot(F.doc(db, 'pubnames', 'main'), s => {
       const m = (s.exists() && s.data().m) || {}; if (JSON.stringify(m) === JSON.stringify(map)) return;
       map = m; try { localStorage.setItem(K, JSON.stringify(m)); } catch (e) {} if (on) on();
     }, e => console.warn('pubnames', e));
   };
+})();
+/* ---------- Mitgliederliste (alle Wex-Apps) ----------
+   Knopf oben vor „?“ in jeder App (erscheint mit wexNmStart, also erst nach der Freischaltung) und data-wexpeople auf beliebigen Knöpfen.
+   Daten: pubnames/people = { p: { uid: { n: Name (bei „Nur Vorname“ nur die Kurzform), g: Gruppe, c: 1 = hat den Chat } } }, schreibt nur der
+   Server (functions/names.js). Dort fehlen Gesperrte, Entfernte, Wartende und alle mit users/{uid}.nl (nicht in der Liste zeigen).
+   nl stellt jedes Mitglied hier im Fenster selbst ein, der Super-Admin auch in WexSuperAdmin.
+   Bilder kommen aus avatars/{uid} und werden erst geladen, wenn die Zeile zu sehen ist.
+   Namen in den Apps: data-wexp="uid" data-wexpn="Name" macht einen Namen antippbar (öffnet die Person). Keine E-Mail, Nummer, Stunden, Beträge. */
+(function () {
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const ini = n => { const p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); };
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const say = t => { try { if (window.toast) window.toast(t); } catch (e) {} };
+  const SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></svg>';
+  let C = null, P = null, G = {}, me = null, at = 0, ov = null, back = null, io = null, q = '', grp = '', busy = null;
+  const AV = {};
+  const av = u => AV[u] || (AV[u] = window.__DEMO ? Promise.resolve('') : C.F.getDoc(C.F.doc(C.db, 'avatars', u)).then(s => (s.exists() && s.data().img) || '').catch(() => { delete AV[u]; return ''; }));
+  const pic = (u, n, s) => '<span class="wexpA" style="--s:' + s + 'px" data-av="' + esc(u) + '">' + esc(ini(n)) + '</span>';
+  const DEMO = { u_max: { n: 'Max Beispiel', g: 'g1', c: 1 }, u_tom: { n: 'Tom Muster', g: 'g1', c: 1 }, u_sophie: { n: 'Sophie Probe', g: 'g2', c: 1 }, u_karl: { n: 'Karl', g: 'g2' }, DEMO_ME: { n: 'Lena Müller', g: 'g1', c: 1 } };
+  function btn(on) {
+    let b = document.getElementById('wexpBtn'); const h = document.getElementById('helpBtn');
+    if (!on) { if (b) b.hidden = true; return; }
+    if (!b && h) { b = document.createElement('button'); b.type = 'button'; b.id = 'wexpBtn'; b.className = h.className; b.title = 'Mitglieder'; b.setAttribute('aria-label', 'Mitglieder suchen'); b.dataset.wexpeople = ''; b.innerHTML = SVG; h.before(b); }
+    if (b) b.hidden = false;
+  }
+  window.wexPeopleInit = c => { if (C && c && C.uid === c.uid) { C = c; return btn(true); } close(); C = c; P = null; me = null; at = 0; q = grp = ''; Object.keys(AV).forEach(k => delete AV[k]); btn(!!c); };
+  function load() {
+    if (window.__DEMO) { P = DEMO; G = { g1: 'Aktive', g2: 'Passive' }; me = me || { chat: true }; C.uid = 'DEMO_ME'; return Promise.resolve(); }
+    if (P && Date.now() - at < 120000) return Promise.resolve();
+    const one = (c, i) => C.F.getDoc(C.F.doc(C.db, c, i)).then(s => s.exists() ? s.data() : null);
+    return busy = busy || Promise.all([one('pubnames', 'people'), one('config', 'groups').catch(() => null), one('users', C.uid).catch(() => null)]).then(([p, g, u]) => {
+      P = (p && p.p) || null; G = {}; ((g && g.list) || []).forEach(x => { G[x.id] = x.name; }); me = u || {}; at = P ? Date.now() : 0;
+    }).finally(() => { busy = null; });
+  }
+  const list = () => Object.entries(P || {}).map(([u, x]) => ({ u, n: x.n || '?', g: G[x.g] ? x.g : '', c: x.c === 1 })).sort((a, b) => a.n.localeCompare(b.n, 'de'));
+  function close() { if (!ov) return; const x = ov; ov = null; if (io) io.disconnect(); io = null; x.remove(); document.removeEventListener('keydown', key, true); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
+  function key(e) { if (e.key === 'Escape' && ov) { e.stopPropagation(); close(); } }
+  function shell(title, zur) {
+    if (!ov) {
+      back = document.activeElement; ov = document.createElement('div'); ov.className = 'wexfbM wexpM'; ov.innerHTML = '<div class="wexfbC wexpC" role="dialog" aria-modal="true"></div>';
+      ov.addEventListener('click', click); document.addEventListener('keydown', key, true); document.body.append(ov); document.documentElement.classList.add('wexfbO');
+    }
+    if (io) io.disconnect(); io = null;
+    const c = ov.firstChild; c.setAttribute('aria-label', title); c.scrollTop = 0;
+    c.innerHTML = '<div class="wexfbH">' + (zur ? '<button type="button" data-wp="back" aria-label="Zurück zur Liste">‹</button>' : '') + '<h3>' + esc(title) + '</h3><button type="button" data-wp="x" aria-label="Schließen">✕</button></div><div class="wexpB"></div>';
+    return c.lastChild;
+  }
+  function pics(root) {
+    const put = e => av(e.dataset.av).then(i => { if (i && e.isConnected) e.innerHTML = '<img src="' + esc(i) + '" alt="">'; });
+    const L = root.querySelectorAll('[data-av]'); if (io) io.disconnect(); if (!window.IntersectionObserver) return L.forEach(put);
+    io = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting && io) { io.unobserve(x.target); put(x.target); } }), { rootMargin: '120px' }); L.forEach(e => io.observe(e));
+  }
+  function rows() {
+    const b = ov && ov.querySelector('.wexpL'); if (!b) return;
+    const n = norm(q).trim().split(/\s+/).filter(Boolean), L = list().filter(x => (!grp || x.g === grp) && n.every(w => norm(x.n + ' ' + (G[x.g] || '')).split(/[\s-]+/).some(p => p.startsWith(w))));
+    b.innerHTML = L.length ? L.map(x => '<button type="button" class="wexpR" data-wp="p" data-u="' + esc(x.u) + '">' + pic(x.u, x.n, 42) + '<span><b>' + esc(x.n) + (x.u === C.uid ? ' (du)' : '') + '</b>' + (x.g ? '<small>' + esc(G[x.g]) + '</small>' : '') + '</span></button>').join('') : '<p class="wexfbT">Niemand gefunden.</p>';
+    ov.querySelector('.wexpN').textContent = L.length + (L.length === 1 ? ' Mitglied' : ' Mitglieder'); pics(b);
+  }
+  function view() {
+    const b = shell('Mitglieder');
+    if (!P) { b.innerHTML = '<p class="wexfbT">' + (navigator.onLine === false ? 'Du bist offline. Die Liste braucht Internet.' : 'Die Liste ist gerade nicht verfügbar. Bitte versuche es in ein paar Minuten noch einmal.') + '</p>'; return; }
+    const gs = [...new Set(list().map(x => x.g).filter(Boolean))].sort((a, c) => G[a].localeCompare(G[c], 'de')); if (grp && !gs.includes(grp)) grp = '';
+    b.innerHTML = '<div class="wexpF"><input type="search" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off" enterkeyhint="search" value="' + esc(q) + '">' + (gs.length > 1 ? '<select aria-label="Gruppe"><option value="">Alle Gruppen</option>' + gs.map(g => '<option value="' + esc(g) + '"' + (g === grp ? ' selected' : '') + '>' + esc(G[g]) + '</option>').join('') + '</select>' : '') + '</div><small class="wexpN" aria-live="polite"></small><div class="wexpL"></div>' +
+      '<label class="wexfbD wexpS"><input type="checkbox"' + (me && me.nl === true ? '' : ' checked') + '><span><b>Mich in dieser Liste zeigen</b><br>Alle freigeschalteten Mitglieder sehen Name, Gruppe und Profilbild.</span></label>';
+    const i = b.querySelector('input[type=search]'), s = b.querySelector('select'), t = b.querySelector('.wexpS input');
+    i.oninput = () => { q = i.value; rows(); }; if (s) s.onchange = () => { grp = s.value; rows(); };
+    t.onchange = () => {
+      const on = t.checked, u = C.uid, old = P[u];
+      if (window.__DEMO) { me.nl = !on; return say('In der Übung wird nichts geändert.'); }
+      t.disabled = true;
+      C.F.updateDoc(C.F.doc(C.db, 'users', u), { nl: !on }).then(() => { me.nl = !on; at = 0; if (!on) delete P[u]; else if (!old) P[u] = { n: me.name || '', g: me.grp || '', c: me.chat === true ? 1 : 0 }; rows(); say(on ? 'Du stehst wieder in der Liste.' : 'Du stehst nicht mehr in der Liste.'); })
+        .catch(e => { t.checked = !on; say('Nicht gespeichert: ' + (e.code || e.message)); }).finally(() => { t.disabled = false; });
+    };
+    rows();
+  }
+  function person(u, name, zur) {
+    const x = (P || {})[u], n = name || (x && x.n) || '?', b = shell(n, zur), g = x && G[x.g], mine = u === C.uid;
+    b.innerHTML = '<div class="wexpP">' + (x || mine ? pic(u, n, 200) : '<span class="wexpA" style="--s:200px">' + esc(ini(n)) + '</span>') + (g ? '<p>' + esc(g) + '</p>' : '') + (!x && !mine ? '<p class="wexfbT">Steht nicht in der Mitgliederliste.</p>' : '') + '</div>' +
+      (x && x.c === 1 && !mine && ((P[C.uid] || {}).c === 1 || (me && me.chat === true)) ? '<div class="wexfbF"><button type="button" class="pri" data-wp="dm" data-u="' + esc(u) + '">Nachricht schreiben</button></div>' : '');
+    pics(b); const c = ov.querySelector('[data-wp=back],[data-wp=x]'); try { c.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function chat(u) {
+    close();
+    if (window.__DEMO) return say('In der Übung geht das nur im Chat selbst.');
+    if (/^\/wexhainis-chat\//.test(location.pathname)) return void dispatchEvent(new CustomEvent('wexdm', { detail: u }));
+    let f = window.wexChatTo; try { if (!f && window.WEX_EMBED) f = window.parent.wexChatTo; } catch (e) {}
+    if (f) f(u); else location.href = '/wexhainis-chat/?go=' + encodeURIComponent('@dm:' + u);
+  }
+  function click(e) {
+    if (e.target === ov) return close();
+    const b = e.target.closest('[data-wp]'); if (!b) return; const k = b.dataset.wp;
+    if (k === 'x') close(); else if (k === 'back') view(); else if (k === 'p') person(b.dataset.u, '', true); else if (k === 'dm') chat(b.dataset.u);
+  }
+  const fail = e => { console.warn('Mitgliederliste', e); if (ov) view(); };
+  window.wexPeople = () => { if (!C) return; if (!P) shell('Mitglieder').innerHTML = '<p class="wexfbT">Lädt …</p>'; const had = !!P; if (had) view(); const t = at; load().then(() => { if (ov && (!had || at !== t) && !ov.querySelector('.wexpP')) view(); }, fail); };
+  window.wexPerson = (u, name) => { if (!C || !u) return; shell(name || '…').innerHTML = '<p class="wexfbT">Lädt …</p>'; load().catch(e => console.warn('Mitgliederliste', e)).then(() => { if (ov) person(u, name, false); }); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-wexpeople],[data-wexp]'); if (!b || !C) return;
+    if (b.dataset.wexp) { e.preventDefault(); window.wexPerson(b.dataset.wexp, b.dataset.wexpn || b.textContent.trim()); } else window.wexPeople();
+  });
 })();
 /* ---------- Weiterleitung zu WexApps ----------
    Der Super-Admin legt je Mitglied fest (Admin-App → Zugriffe): users/{uid}.apps = Zugang zu WexApps, .appsGo = wird aus den
@@ -1407,6 +1507,7 @@ window.wexPriv = (() => {
       '<h4>In allen Apps</h4>' + li([
         '<b>Konto:</b> Name, E-Mail-Adresse, Mitgliedsnummer, Gruppe, Zeitpunkt der Registrierung, freigeschaltete Apps und deine Bestätigung dieses Hinweises. Dein Passwort sehen wir nicht, es liegt verschlüsselt bei Google Firebase.',
         '<b>Profilbild</b> (freiwillig): sichtbar für freigeschaltete Mitglieder.',
+        '<b>Mitgliederliste:</b> Name, Gruppe, Profilbild und ob du den Chat hast, sehen alle freigeschalteten Mitglieder. Du kannst dich dort selbst ausblenden (Personen-Knopf oben). Auf Wunsch zeigt der Verein nur deinen Vornamen.',
         '<b>Nutzung:</b> wann du eine App zuletzt geöffnet hast und mit welcher Version (sehen nur Admins).',
         '<b>Benachrichtigungen</b> (freiwillig): eine Kennung deines Handys. Zugestellt wird über Google und den Hersteller deines Handys oder Browsers. Ein Verlauf der Meldungen aus Strichliste und Stundentracker bleibt 14 Tage für den Super-Admin sichtbar.',
         '<b>Kontakt &amp; Feedback:</b> deine Nachricht mit Name und E-Mail, bei Fehlern auf Wunsch Geräte-Infos und ein Screenshot. Zur Behebung kann der Super-Admin den Text und die Geräte-Infos einer Fehlermeldung an GitHub (dort öffentlich lesbar) und an den KI-Dienst Claude von Anthropic geben, ohne Name, E-Mail und Screenshot.',
