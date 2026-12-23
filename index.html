@@ -682,18 +682,7 @@ html.wex-emb .top{padding-top:0}
         <div class="bkdanger"><b>⚠️ Vorsicht – kann nicht rückgängig gemacht werden</b><button type="button" class="btn sec" id="bkImp">Backup einspielen</button></div>
         <input type="file" id="bkFile" accept=".json,application/json" hidden>
       </div></details>
-      <details class="card danger setg" id="delCard" data-k="del" hidden><summary><i class="gi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"/></svg></i><span><b>Daten löschen</b><small id="sgDel"></small></span></summary><div class="setb">
-        <small class="mut">Nur für den Super-Admin. Vorher wird dein Passwort abgefragt und automatisch ein Backup (JSON) heruntergeladen. Einsätze werden nach ihrem Datum dem Jahr zugeordnet. Konten und alle Daten der Getränke-Strichliste bleiben unberührt.</small>
-        <label for="delYear">Zeitraum</label><select id="delYear"></select>
-        <label class="chk"><input type="checkbox" id="delStd" checked><span>Arbeitsstunden</span></label>
-        <label class="chk"><input type="checkbox" id="delRem" checked><span>Erinnerungen</span></label>
-        <label class="chk"><input type="checkbox" id="delInv" checked><span>Rechnungen</span></label>
-        <label class="chk"><input type="checkbox" id="delSoll" checked><span>Individuelles Soll</span></label>
-        <label class="chk"><input type="checkbox" id="delEins" checked><span>Einsätze (mit Meldungen, Plänen und Einsatz-Nachrichten)</span></label>
-        <label class="chk"><input type="checkbox" id="delCfg"><span>Einstellungen (nur bei „Alle Jahre“)</span></label>
-        <button class="btn sec" id="bakAll">Vollständiges Backup herunterladen</button>
-        <button class="btn sec dng" id="delBtn">Ausgewählte Daten löschen …</button>
-      </div></details>
+      <button type="button" class="wexacct" id="zentralDel" data-wexadm="reset:std" hidden><span><b>Daten löschen</b><small>Einzelne Bereiche oder vergangene Jahre, jetzt in WexSuperAdmin unter Zurücksetzen.</small></span></button>
     </div>
   </section>
   <footer id="foot"><button type="button" class="btn sec fbbtn" id="fbBtn" hidden></button><div class="verline" id="ver"></div></footer>
@@ -742,7 +731,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.76.0';
+const APP_VERSION = '1.77.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1937,7 +1926,7 @@ function renderAdm() {
   if (admTab === 'msg') { renderInbox(); return; }
   if (admTab === 'log') { renderLog(); return; }
   if (admTab === 'cfg') { renderFeat(); renderWeekly(); renderBk(); setgStatus(); }
-  if (admTab === 'ok') renderOk(); else if (admTab === 'pf') renderPf(); else if (admTab === 'mg') renderMembers(); else { fillCfgForm(); renderDel(); }
+  if (admTab === 'ok') renderOk(); else if (admTab === 'pf') renderPf(); else if (admTab === 'mg') renderMembers(); else fillCfgForm();
 }
 function renderMembers() {
   const f = $('uf').value, box = $('ml'); box.replaceChildren();
@@ -2443,88 +2432,12 @@ function setgStatus() {
     put('sgWk', w.on === true ? 'an · ' + W[w.day == null ? 0 : +w.day] + ' um 18 Uhr' : 'aus');
     put('sgFeat', 'Einsätze ' + (einsOn() ? 'an' : 'aus') + ' · Versionsverlauf nur für dich · Update erzwingen');
     put('sgBk', 'Letztes Backup: ' + bkAgo() + (bkDue() ? ' · fällig' : ''));
-    put('sgDel', 'nur mit Passwort, vorher automatisch ein Backup');
   } catch (e) {}
 }
 document.addEventListener('toggle', e => {
   const d = e.target; if (!d.matches || !d.matches('details.setg') || !d.open) return;
   document.querySelectorAll('#admCfg details.setg[open]').forEach(x => { if (x !== d) x.open = false; });
 }, true);
-/* --- Daten löschen (nur Super-Admin) --- */
-function renderDel() {
-  $('delCard').hidden = !S.isSuper;
-  if (!S.isSuper) return;
-  const sel = $('delYear'), keep = sel.value, ys = pfYears();
-  sel.replaceChildren(); const a = el('option', null, 'Alle Jahre'); a.value = ''; sel.append(a);
-  ys.forEach(x => { const o = el('option', null, x); o.value = x; sel.append(o); });
-  sel.value = ys.indexOf(keep) > -1 ? keep : '';
-  $('delCfg').disabled = !!sel.value; if (sel.value) $('delCfg').checked = false;
-}
-$('delYear').onchange = renderDel;
-const stripId = list => list.map(x => Object.assign({}, x));
-// Einsätze komplett aus der Datenbank holen (auch ältere und bei ausgeschalteter Einsatzverwaltung) – nur für Backup und Löschen
-async function loadEinsAll() {
-  const get = async c => (await F.getDocs(F.collection(db, c))).docs.map(d => Object.assign({ id: d.id }, d.data()));
-  const [einsaetze, einsatzMeld, einsatzBoard] = await Promise.all([get('einsaetze'), get('einsatzMeld'), get('einsatzBoard')]);
-  return { einsaetze, einsatzMeld, einsatzBoard };
-}
-function delSelection(y, which, ex) {
-  const inY = v => !y || String(v) === y;
-  const ev = which.eins && ex ? ex.einsaetze.filter(e => inY(String(e.date || '').slice(0, 4))) : [], ids = new Set(ev.map(e => e.id));
-  const rem = S.rem.filter(r => (which.rem && inY(r.year)) || (r.eid && ids.has(r.eid)));
-  return {
-    stunden: which.std ? S.rows.filter(e => inY(e.datum.slice(0, 4))) : [],
-    stdrem: rem,
-    stdinv: which.inv ? S.inv.filter(r => inY(r.year)) : [],
-    stdsoll: which.soll ? S.soll.filter(r => inY(r.year)) : [],
-    stdcfg: which.cfg && !y && S.cfg && Object.keys(S.cfg).length ? [Object.assign({ id: 'main' }, S.cfg)] : [],
-    einsaetze: ev,
-    einsatzMeld: ev.length ? ex.einsatzMeld.filter(m => ids.has(m.eid)) : [],
-    einsatzBoard: ev.length ? ex.einsatzBoard.filter(b => ids.has(b.id)) : []
-  };
-}
-function backupFile(sel, y) {
-  const data = { app: 'wexhainis-stundentracker', typ: 'vollbackup', version: 1, exportiert: new Date().toISOString(), jahr: y || 'alle' };
-  Object.keys(sel).forEach(k => { data[k] = stripId(sel[k]); });
-  return download('stundentracker-vollbackup-' + todayISO() + (y ? '-' + y : '') + '.json', JSON.stringify(data, null, 2), 'application/json');
-}
-$('bakAll').onclick = () => busyBtn($('bakAll'), 'Backup wird erstellt …', async () => {
-  if (!(await needAllRows())) return;
-  let ex = null; try { ex = await loadEinsAll(); } catch (e) { toast('Einsätze konnten nicht geladen werden – Backup ohne Einsätze.'); }
-  if (backupFile(delSelection('', { std: 1, rem: 1, inv: 1, soll: 1, cfg: 1, eins: !!ex }, ex), '')) toast('Backup heruntergeladen.');
-});
-$('delBtn').onclick = async () => {
-  if (!S.isSuper) return;
-  if (!(await needAllRows())) return;
-  const y = $('delYear').value;
-  const which = { std: $('delStd').checked, rem: $('delRem').checked, inv: $('delInv').checked, soll: $('delSoll').checked, cfg: $('delCfg').checked, eins: $('delEins').checked };
-  let ex = null;
-  if (which.eins) { try { ex = await loadEinsAll(); } catch (e) { toast('Einsätze konnten nicht geladen werden. Es wurde nichts gelöscht.'); return; } }
-  const sel = delSelection(y, which, ex);
-  const names = { stunden: 'Arbeitsstunden', stdrem: 'Erinnerungen / Einsatz-Nachrichten', stdinv: 'Rechnungen', stdsoll: 'individuelle Soll-Werte', stdcfg: 'Einstellungen', einsaetze: 'Einsätze', einsatzMeld: 'Einsatz-Meldungen', einsatzBoard: 'Einsatz-Übersichten' };
-  const parts = Object.keys(sel).filter(k => sel[k].length).map(k => sel[k].length + ' ' + names[k]);
-  const total = Object.keys(sel).reduce((s, k) => s + sel[k].length, 0);
-  if (!total) { toast('Für diese Auswahl gibt es nichts zu löschen.'); return; }
-  const what = (y ? 'Jahr ' + y : 'alle Jahre') + ':\n' + parts.join('\n');
-  if (await ask('Folgende Daten werden gelöscht (' + what + ')\n\nWeiter mit Passwortabfrage?', ['Weiter', 'Abbrechen']) !== 0) return;
-  const pw = await askIn('Zur Bestätigung bitte dein Passwort eingeben.', 'Passwort', '', 'password');
-  if (!pw) return;
-  try { await F.reauthenticateWithCredential(S.user, F.EmailAuthProvider.credential(S.user.email, pw)); }
-  catch (e) { toast(e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' ? 'Das Passwort ist falsch. Es wurde nichts gelöscht.' : authMsg(e.code || '') + ' Es wurde nichts gelöscht.'); return; }
-  if (!backupFile(sel, y)) { toast('Backup fehlgeschlagen. Es wurde nichts gelöscht.'); return; }
-  if (await ask('Das Backup wurde heruntergeladen. Bitte prüfe, ob die Datei gespeichert ist.\n\nJetzt ' + total + ' Datensätze endgültig löschen? Das lässt sich in der App nicht rückgängig machen.', ['Endgültig löschen', 'Abbrechen']) !== 0) return;
-  const refs = [];
-  Object.keys(sel).forEach(k => sel[k].forEach(d => refs.push(F.doc(db, k, d.id))));
-  try {
-    for (let i = 0; i < refs.length; i += 400) { const b = F.writeBatch(db); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
-    toast(total + ' Datensätze gelöscht.');
-    logAct('einstellung', 'löscht ' + total + ' Datensätze (' + Object.keys(sel).filter(k => sel[k].length).map(k => k + ': ' + sel[k].length).join(', ') + (y ? ', Jahr ' + y : '') + ')');
-  } catch (e) {
-    console.error(e);
-    toast(e && e.code === 'permission-denied' ? 'Keine Berechtigung – ein Teil wurde evtl. nicht gelöscht. Sind die aktuellen Firestore-Regeln veröffentlicht?' : 'Löschen abgebrochen: ' + (e.code || e.message) + '. Ein Teil wurde evtl. schon gelöscht.');
-  }
-};
-
 /* --- Rechnung als PDF --- */
 async function loadJsPdf() {
   if (window.jspdf) return window.jspdf.jsPDF;
@@ -2608,7 +2521,7 @@ function renderAppLinks() {
   M.hidden = !(acc === 'ok' && c.home && has) || window.wexOneAcct();   // in WexApps: Wechseln über die Leiste
 }
 function renderFeat() {
-  $('featCard').hidden = !S.isSuper; $('updCard').hidden = !S.isSuper; $('zentral').hidden = !S.isSuper; if (!S.isSuper) return;
+  $('featCard').hidden = !S.isSuper; $('updCard').hidden = !S.isSuper; $('zentral').hidden = $('zentralDel').hidden = !S.isSuper; if (!S.isSuper) return;
   $('featEins').checked = einsOn();
   $('featTxt').textContent = einsOn() ? 'Der Reiter „Einsätze“ ist für alle Freigegebenen sichtbar.' : 'Ausgeschaltet: Der Reiter „Einsätze“, die Hinweise auf der Startseite und Einsatz-Nachrichten sind für niemanden sichtbar. Die Daten bleiben erhalten.';
 }
@@ -4455,6 +4368,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.77.0', ['Daten löschen ist umgezogen: Es geht jetzt zentral in WexSuperAdmin unter Backups → Zurücksetzen, auch nur für vergangene Jahre.']],
   ['1.76.0', ['Datenschutz: ein Hinweis für alle Wex-Apps. Du siehst nur die Apps, für die du freigeschaltet bist, und bestätigst neue einmal. In WexApps steht er auf der Startseite.']],
   ['1.75.0', ['Neu: zwei Übungen zum Ausprobieren (über „?“ oben), „Stunden eintragen“ und „Einsätze“, mit Beispieldaten.']],
   ['1.74.1', ['Push-Nachrichten zu einem Einsatz öffnen jetzt immer genau diesen Einsatz, auch wenn die App vorher geschlossen war.']],
@@ -4710,7 +4624,7 @@ async function srvBackup() {
     toast('Auf dem Server gesichert ✓');
   } catch (e) { console.warn('stdServerBackup', e); toast('Server-Backup fehlgeschlagen: ' + (e.message || e)); }
 }
-// ältere Vollbackups (Daten löschen / „Vollständiges Backup“ bis 1.22) ins neue Format umwandeln
+// ältere Vollbackups („Vollständiges Backup“, bis 1.76) ins neue Format umwandeln
 function bkNormalize(d) {
   if (d && d.v === 4 && d.data && typeof d.data === 'object') return d;
   if (d && d.typ === 'vollbackup') {
