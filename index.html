@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
+<script>/* Übungsmodus (core/demo/ im Stundentracker-Repo): nur aktiv, wenn in diesem Tab eine Übung läuft; muss vor allem anderen stehen */(function(){try{var t=sessionStorage.getItem('wexdemo_st');if(!t)return;window.__DEMO=t;window.__DEMOK='st';document.write('<script src="/wexhainis-stundentracker/core/demo/sandbox.js"><\/script>')}catch(e){}})()</script>
 <script>/* Hell/Dunkel gemeinsam für alle Wex-Apps: alte App-Einstellung einmalig in wex_theme übernehmen (die zuerst geöffnete App gibt sie vor) */try{if(!localStorage.getItem('wex_theme')){var __o=localStorage.getItem('stundentracker_theme');localStorage.setItem('wex_theme',__o==='dark'||__o==='light'?__o:'auto')}}catch(e){}</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -754,11 +755,12 @@ const firebaseConfig = {
   // Strichliste (gleiche Adresse firestorm1902.github.io) hat jede App die Kennung der anderen bei Google abgemeldet
   appId: "1:561283415943:web:203c9735fb257aa5421d22"
 };
-const FB = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const FB = window.__DEMO ? '/wexhainis-stundentracker/core/demo/' : 'https://www.gstatic.com/firebasejs/13.4.0/';   // Übung: Beispieldaten statt Firebase
+window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen, ändern, Genehmigung, Stempeluhr'], ['eins', 'Einsätze', 'Für Schichten melden, absagen, abgeben, einspringen']] };   // Übungen (Schritte: demo/guide.js)
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.74.1';
+const APP_VERSION = '1.75.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4616,6 +4618,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.75.0', ['Neu: zwei Übungen zum Ausprobieren (über „?“ oben), „Stunden eintragen“ und „Einsätze“, mit Beispieldaten.']],
   ['1.74.1', ['Push-Nachrichten zu einem Einsatz öffnen jetzt immer genau diesen Einsatz, auch wenn die App vorher geschlossen war.']],
   ['1.74.0', ['In WexApps gibt es nur noch eine Kontoverwaltung auf der Startseite. Hier heißt der Reiter dort „Mehr“ und enthält nur noch, was zum Stundentracker gehört.']],
   ['1.73.1', ['Behoben: We(x) Chat und Stundentracker konnten sich auf demselben Handy gegenseitig die Push-Anmeldung löschen.']],
@@ -4774,7 +4777,7 @@ const contactName = () => (S.contact && S.contact.name) || 'der Vorstand';
 // Hilfe – aufgebaut wie in der Strichliste: So funktioniert …, nummerierte Schritte, Ohne Netz, App installieren, Tipps, Fragen
 function helpHTML() {
   const ok = !!S.user && access() === 'ok', li = a => '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
-  return '<div class="hlp"><p>Der <b>Wexhainer Stunden-Tracker</b> ersetzt die Stundenliste auf Papier. Du trägst die Arbeitsstunden ein, die du für den Verein leistest, ein Admin genehmigt sie, und du siehst jederzeit, wie viele Pflichtstunden dir noch fehlen.</p>' +
+  return '<div class="hlp">' + (window.wexDemo ? wexDemo.html() : '') + '<p>Der <b>Wexhainer Stunden-Tracker</b> ersetzt die Stundenliste auf Papier. Du trägst die Arbeitsstunden ein, die du für den Verein leistest, ein Admin genehmigt sie, und du siehst jederzeit, wie viele Pflichtstunden dir noch fehlen.</p>' +
     '<h3>1. Einmal anmelden</h3><p>Hast du schon ein Konto in der Getränke-Strichliste, meldest du dich hier mit denselben Zugangsdaten an. Sonst mit <b>Registrieren</b> ein Konto mit Vor- und Nachname, E-Mail und Passwort anlegen. Bevor du Stunden eintragen kannst, muss ' + esc(contactName()) + ' dich <b>freischalten</b>.</p>' +
     '<h3>2. Stunden eintragen</h3>' + li(['Unter <b>Eintragen</b> Datum, Tätigkeit und Stunden angeben und <b>Senden</b> tippen – oder die <b>Stempeluhr</b> starten und am Ende stoppen.', 'Der Eintrag <b>wartet auf Genehmigung</b>. Solange kannst du ihn unter <b>Liste</b> noch ändern oder löschen.', 'Genehmigt oder abgelehnt? Die Glocke 🔔 meldet es – mit Push auch bei geschlossener App.']) +
     (einsOn() ? '<h3>3. Einsätze</h3>' + li(['Unter <b>Einsätze</b> meldest du dich für Schichten: <b>Wunsch</b> oder <b>geht auch</b>.', 'Nach dem Anmeldeschluss wird eingeteilt – du siehst deinen Plan und bekommst Bescheid.', 'Kannst du doch nicht? Schicht in die <b>Tauschbörse</b> geben. Später dazukommen? <b>Nachmelden</b>.', 'Die Stunden werden nach dem Einsatz automatisch gutgeschrieben.']) : '') +

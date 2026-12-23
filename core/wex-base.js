@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.17.0';
+window.WEX_BASE_VERSION = '1.18.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1227,6 +1227,23 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   window.wexAcctCard = () => '<button type="button" class="wexacct" data-wexacct><span><b>Mein Konto</b><small>Profilbild, Passwort, Benachrichtigungen, Darstellung und Abmelden: auf der Startseite von WexApps.</small></span></button>';
   window.wexHubRoute = u => !!(u && u.apps === true && u.appsGo === true);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wexacct]'); if (b) window.wexAcctGo(b.dataset.wexacct); });
+})();
+/* ---------- Übungen ----------
+   Jede App mit Übungen setzt window.WEX_DEMO = { k: Kürzel, tracks: [[id, Titel, Beschreibung], …] } und liefert demo/guide.js (Schritte, Beispieldaten).
+   wexDemo.html() = Kasten für das Hilfe-Fenster, .start(id), .exit(). Technik: core/demo/. Der Merker „wexdemo_<k>“ gilt nur in diesem Tab. */
+(function () {
+  const cfg = () => window.WEX_DEMO || (window.__DEMOK ? { k: window.__DEMOK, tracks: [] } : null);
+  const clear = k => { try { Object.keys(sessionStorage).filter(x => x === 'wexdemo_' + k || x.startsWith('demo_' + k + ':')).forEach(x => sessionStorage.removeItem(x)); } catch (e) {} };
+  const reload = () => { if (location.hash || location.search) location.replace(location.pathname); else location.reload(); };
+  const D = window.wexDemo = {
+    html: () => { const c = cfg(); if (!c || !c.tracks.length) return ''; const s = 'display:block;width:100%;text-align:left;margin:6px 0 0;padding:10px 12px;border:1.5px solid var(--line,#ccc);border-radius:12px;background:var(--wy,#f5c000);color:#141414;font:inherit;cursor:pointer';
+      return '<div class="wexdemo" style="margin:0 0 14px"><b>🎓 Übungen</b><br><small>Mit Beispieldaten in der echten App ausprobieren. Es geht nichts an den Verein.</small>' +
+        (window.__DEMO ? '<button type="button" data-wexdemo="" style="' + s + '"><b>Übung beenden</b></button>' : c.tracks.map(t => '<button type="button" data-wexdemo="' + t[0] + '" style="' + s + '"><b>' + t[1] + '</b><br><small>' + t[2] + '</small></button>').join('')) + '</div>'; },
+    start: t => { const c = cfg(); if (!c) return; clear(c.k); try { sessionStorage.setItem('wexdemo_' + c.k, t); } catch (e) { if (window.toast) toast('Die Übung geht in diesem Browser nicht.'); return; } reload(); },
+    exit: () => { const c = cfg(); if (c) clear(c.k); reload(); }
+  };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wexdemo]'); if (b) { if (b.dataset.wexdemo) D.start(b.dataset.wexdemo); else D.exit(); } });
+  if (window.__DEMO && window.__DEMOK && !window.__demoBox) D.exit();   // Schutzhülle nicht geladen: Übung nicht starten
 })();
 /* ---------- Weiterleitung zu WexApps ----------
    Der Super-Admin legt je Mitglied fest (Admin-App → Zugriffe): users/{uid}.apps = Zugang zu WexApps, .appsGo = wird aus den

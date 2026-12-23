@@ -51,3 +51,11 @@ Regeln:
 
 ## Fehler melden mit Screenshot (wexErr, wexShot)
 `wexErr` fängt Programmfehler und Fehler-Hinweise im `#toast` ab und zeigt oben „Melden“ (je Fehler einmal am Tag, höchstens 3 je Start). `wexShot()` liefert den sichtbaren Bereich als JPEG-Data-URL (`html2canvas-pro.min.js`, lädt erst bei Bedarf); im Chat sind Texte und Bilder unkenntlich. `wexContact({ …, silent: true })` = nur das Fehlerformular, `ui.report(text)` öffnet es von Hand.
+
+## Übungen (`demo/`)
+Mitglieder probieren die echte App mit Beispieldaten aus (WexUmzug, We(x) Chat, WexApps, Stundentracker; die Strichliste hat eine eigene Fassung in ihrem Ordner `demo/`).
+- `sandbox.js` – lädt der `<head>` der App nur bei laufender Übung (`sessionStorage` „wexdemo_<Kürzel>“, je App verschieden, weil sich eingebettete Apps den Speicher teilen): eigener Speicher, keine Verbindung nach außen, kein Push, kein Service Worker.
+- `firebase-*.js` – Ersatz für Firebase auf den Beispieldaten (`store.js`).
+- `coach.js` – Hinweiskarte mit Schritten, Markierung und „Zeig mir“.
+- Je App `demo/guide.js`: `seed(track)` = Beispieldaten, `tracks(api)` = Schritte. Angemeldet wird die Übung über `window.WEX_DEMO`; der Kasten im Hilfe-Fenster kommt von `wexDemo.html()`.
+- Test: `tools/uebungen-test/walk.js` folgt nur dem gelben Rahmen (Handy, `hub` = in WexApps eingebettet, `pc`).
