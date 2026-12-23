@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.22.0';
+window.WEX_BASE_VERSION = '1.22.1';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -85,15 +85,20 @@ window.WEX_BASE_VERSION = '1.22.0';
   window.wexVVdbg = () => { try { const r = W !== window ? window.frameElement.getBoundingClientRect() : { top: 0, height: innerHeight }, v = wexVV(), n = Math.round; return [n(base()), n(W.innerHeight), n(vv.height), n(vv.offsetTop), n(vv.pageTop), n(W.scrollY), n(r.top), n(r.height), v.t, v.h, v.kb ? 1 : 0].join('/'); } catch (e) { return ''; } };
   window.wexVV = () => {
     if (!vv) return { t: 0, h: innerHeight, kb: false };
-    let t = vv.offsetTop, h = vv.height;
-    if (W !== window) { const r = window.frameElement.getBoundingClientRect(); const top = Math.max(0, t - r.top), bot = Math.min(r.height, t + h - r.top); t = top; h = Math.max(0, bot - top); }
-    const kb = (base() - vv.height * (vv.scale || 1)) > 120 && /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    let t = vv.offsetTop, h = vv.height, full = Math.max(innerHeight, 0); const field = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+    if (W !== window) { const r = window.frameElement.getBoundingClientRect(); if (!r.height) return { t: 0, h: 0, kb: false }; full = r.height; const top = Math.max(0, t - r.top), bot = Math.min(r.height, t + h - r.top); t = top; h = Math.max(0, bot - top); }
+    // Kein Feld aktiv, also keine Tastatur: Ein viel zu kleiner Wert ist veraltet (z. B. nach Kamera oder Bildauswahl) → ganze Höhe
+    if (!field && h < full * .75) { t = 0; h = full; }
+    const kb = (base() - vv.height * (vv.scale || 1)) > 120 && field;
     return { t: Math.round(t), h: Math.round(h), kb };
   };
-  let raf = 0;
-  const fit = () => { raf = 0; const v = wexVV(); R.style.setProperty('--wexvvt', v.t + 'px'); R.style.setProperty('--wexvvh', v.h + 'px'); R.classList.toggle('wexkb', v.kb); if (W !== window) try { W.document.documentElement.classList.toggle('frkb', v.kb); } catch (e) {} dispatchEvent(new CustomEvent('wexvv', { detail: v })); };
+  let raf = 0, last = '';
+  const fit = () => { raf = 0; const v = wexVV(); if (!v.h) return; last = v.t + '/' + v.h + '/' + v.kb; R.style.setProperty('--wexvvt', v.t + 'px'); R.style.setProperty('--wexvvh', v.h + 'px'); R.classList.toggle('wexkb', v.kb); if (W !== window) try { W.document.documentElement.classList.toggle('frkb', v.kb); } catch (e) {} dispatchEvent(new CustomEvent('wexvv', { detail: v })); };
   const q = () => { if (!raf) raf = requestAnimationFrame(fit); };
   if (vv) { vv.addEventListener('resize', q); vv.addEventListener('scroll', q); }
+  // Nicht jede Änderung wird gemeldet (Rückkehr aus Kamera, Bildauswahl, anderer App): nachmessen und nur bei Abweichung neu anpassen
+  const chkVV = () => { if (document.hidden) return; const v = wexVV(); if (v.h && last !== v.t + '/' + v.h + '/' + v.kb) fit(); };
+  setInterval(chkVV, 1000); document.addEventListener('visibilitychange', () => [50, 400].forEach(t => setTimeout(chkVV, t)));
   addEventListener('resize', q); document.addEventListener('focusin', () => [0, 120, 350, 700].forEach(t => setTimeout(q, t))); document.addEventListener('focusout', () => setTimeout(q, 120));
   q();
   if (emb) {
