@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.20.1';
+window.WEX_BASE_VERSION = '1.20.2';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -24,6 +24,35 @@ window.WEX_BASE_VERSION = '1.20.1';
     if (e.origin !== location.origin || !e.data || typeof e.data.wexVis !== 'boolean' || e.data.wexVis === vis) return;
     vis = e.data.wexVis; document.dispatchEvent(new Event('visibilitychange'));
   });
+})();
+/* ---------- „gedrückt halten“ absichern (button.hold, alle Apps) ----------
+   Android wertet langes Drücken als eigene Geste und kann die Berührung dabei abbrechen; dann bricht auch der Halte-Knopf ab.
+   Deshalb bekommt der Knopf die Berührung allein. Klappt das Halten der App trotzdem nicht, bestätigt der Kern nach 1,1 s selbst
+   (Eingabetaste am Knopf, das kann jede App). Nach zwei Fehlversuchen (oder einem Abbruch durch das Handy) reicht danach ein Tippen. */
+(function () {
+  let t = null; const seen = new WeakMap();
+  const live = x => !x.done && x.b.isConnected && x.b.classList.contains('hold') && !x.b.disabled && x.b.offsetParent !== null && x.b.textContent === x.txt;
+  const fire = x => { x.done = true; x.b.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); };
+  document.addEventListener('touchstart', e => {
+    const b = e.target && e.target.closest && e.target.closest('button.hold'); if (t) { clearTimeout(t.tm); t = null; }
+    if (!b || b.disabled || e.touches.length !== 1) return;
+    if (e.cancelable) e.preventDefault();
+    const x = t = { b, txt: b.textContent, tap: b.dataset.holdtap === b.textContent, done: false, tm: 0 };
+    x.tm = setTimeout(() => { if (t === x && live(x)) fire(x); }, 1100);
+  }, { passive: false, capture: true });
+  const end = (e, cancel) => {
+    const x = t; if (!x) return; t = null; clearTimeout(x.tm);
+    setTimeout(() => {
+      if (!live(x)) return;
+      const p = e.changedTouches && e.changedTouches[0], r = x.b.getBoundingClientRect(), on = !!p && p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom;
+      if (x.tap) { if (on && !cancel) fire(x); return; }
+      if (!on && !cancel) return;   // Finger bewusst weggezogen
+      const s = seen.get(x.b), n = (s && s.txt === x.txt ? s.n : 0) + (cancel ? 2 : 1); seen.set(x.b, { txt: x.txt, n });
+      if (n >= 2 && /gedrückt halten/.test(x.txt)) { x.b.textContent = x.txt.replace('gedrückt halten', 'jetzt tippen'); x.b.dataset.holdtap = x.b.textContent; }
+    }, 0);
+  };
+  document.addEventListener('touchend', e => end(e, false), true); document.addEventListener('touchcancel', e => end(e, true), true);
+  document.addEventListener('click', e => { if (t && e.target === t.b) t.done = true; }, true);
 })();
 /* ---------- Kein versehentliches Zoomen als App (eingebettet oder auf dem Home-Bildschirm) ----------
    Schon 1–2 % Zoom schieben die feste Leiste aus dem Bild, und Wischen verschiebt dann den Ausschnitt statt zu scrollen.
