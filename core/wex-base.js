@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.19.0';
+window.WEX_BASE_VERSION = '1.20.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -24,6 +24,15 @@ window.WEX_BASE_VERSION = '1.19.0';
     if (e.origin !== location.origin || !e.data || typeof e.data.wexVis !== 'boolean' || e.data.wexVis === vis) return;
     vis = e.data.wexVis; document.dispatchEvent(new Event('visibilitychange'));
   });
+})();
+/* ---------- Kein versehentliches Zoomen als App (eingebettet oder auf dem Home-Bildschirm) ----------
+   Schon 1–2 % Zoom schieben die feste Leiste aus dem Bild, und Wischen verschiebt dann den Ausschnitt statt zu scrollen.
+   Im Browser-Tab bleibt der Zoom. Größere Schrift gibt es in den Einstellungen des Handys und der Apps. */
+(function () {
+  let app = !!window.WEX_EMBED; try { app = app || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch (e) {}
+  if (!app) return;
+  document.documentElement.style.touchAction = 'pan-x pan-y';
+  const m = document.querySelector('meta[name=viewport]'); if (m && !/user-scalable/.test(m.content)) m.content += ', maximum-scale=1, user-scalable=no';
 })();
 /* ---------- Sichtbarer Bereich + Bildschirmtastatur (auch in WexApps) ----------
    iOS verkleinert ein iframe nicht, wenn die Tastatur aufgeht; das sieht nur die äußere Seite (WexApps).
