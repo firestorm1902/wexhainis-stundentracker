@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.25.0';
+window.WEX_BASE_VERSION = '1.26.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -927,7 +927,7 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
   const pSet = (k, n) => { try { if (n) localStorage.setItem(k, n); else localStorage.removeItem(k); } catch (e) {} };
   const pOthers = () => { try { return Object.keys(localStorage).filter(k => k.startsWith(PK) && k !== pMe); } catch (e) { return []; } };
   let pOld = window.__DEMO ? 0 : pGet(pMe), pSettle = null;
-  const pendOk = (path, d) => !!path && !/^(\w*seen|\w*[pP]ushTokens|chatPres|chatState|chatDir|prefs|stdbcread|stdlog|pushLog)\//.test(path)
+  const pendOk = (path, d) => !!path && !/^(\w*seen|\w*[pP]ushTokens|chatPres|chatState|chatDir|chatStoryViews|prefs|stdbcread|stdlog|pushLog)\//.test(path)
     && !(d && typeof d === 'object' && Object.keys(d).length && Object.keys(d).every(k => /^(rd|dl|ty)\./.test(k)));
   const pendEv = () => { if (!window.__DEMO) pSet(pMe, pOld + pLive.size); dispatchEvent(new Event('wexpend')); };
   function pendAdd(path, d, p) {
@@ -1565,10 +1565,10 @@ window.wexPriv = (() => {
       what: ['<b>Anmeldungen:</b> zu welchem Umzug du mitkommst, ob mit dem Bus oder selbst, und ob dein Platz in der Tauschbörse steht.', '<b>Absagen:</b> dass du bei einem Umzug nicht kannst.', '<b>Kalender-Abo (freiwillig):</b> ein geheimer Schlüssel für deine persönliche Kalender-Adresse. Wer die Adresse kennt, sieht die Termine und deinen Anmeldestand.'],
       who: ['<b>Für WexUmzug Freigeschaltete:</b> wer angemeldet ist und wie er fährt.', '<b>Absagen:</b> nur Umzug-Admins, der Super-Admin und du selbst.'] },
     ch: { n: 'We(x) Chat', on: u => u.chat === true,
-      what: ['<b>Nachrichten:</b> Texte, Fotos, Sprachnachrichten, Umfragen, Standorte (nur wenn du sie sendest), Reaktionen, dazu wer wann geschrieben und gelesen hat.', '<b>Deine Einstellungen:</b> stummgeschaltete und angeheftete Chats, Sperren, geplante Nachrichten.', '<b>Online-Status:</b> wann du zuletzt im Chat warst (abschaltbar).',
+      what: ['<b>Nachrichten:</b> Texte, Fotos, Sprachnachrichten, Umfragen, Standorte (nur wenn du sie sendest), Reaktionen, dazu wer wann geschrieben und gelesen hat.', '<b>Snaps und Storys (wenn eingeschaltet):</b> das Foto, wann ein Snap geöffnet wurde und wer deine Story angesehen hat.', '<b>Flammen (wenn eingeschaltet):</b> an wie vielen Tagen in Folge ihr euch im Einzelchat geschrieben habt.', '<b>Deine Einstellungen:</b> stummgeschaltete und angeheftete Chats, Sperren, geplante Nachrichten.', '<b>Online-Status:</b> wann du zuletzt im Chat warst (abschaltbar).',
         '<b>Link-Vorschau:</b> Enthält eine Nachricht einen Link, ruft unser Server die Seite ab, nicht dein Handy.', '<b>Meldungen:</b> Wird eine Nachricht gemeldet, bekommen die Moderatoren diese eine Nachricht.', '<b>Verschlüsselung:</b> bei der Übertragung und bei Google auf dem Server, aber nicht Ende-zu-Ende.'],
-      who: ['<b>Einzel- und Gruppenchats:</b> nur die Mitglieder des Chats. In den Apps kann sie auch der Super-Admin nicht lesen; wer die Datenbank bei Google verwaltet, hätte technisch Zugriff. In Backups stehen sie nicht.', '<b>Kanäle und Ankündigungen:</b> alle, die für den Kanal freigeschaltet sind.', '<b>Name und Gruppe:</b> alle Chat-Mitglieder.', '<b>Wen du sperrst:</b> sieht nur du und die gesperrte Person.'],
-      keep: 'Nachrichten bleiben, bis sie gelöscht werden oder die eingestellte Speicherzeit des Chats abläuft. Für private Chats kann der Super-Admin die Speicherzeit zentral festlegen, sonst vereinbart ihr sie selbst.' }
+      who: ['<b>Einzel- und Gruppenchats:</b> nur die Mitglieder des Chats. In den Apps kann sie auch der Super-Admin nicht lesen; wer die Datenbank bei Google verwaltet, hätte technisch Zugriff. In Backups stehen sie nicht.', '<b>Snaps:</b> nur die Empfänger, einmal. <b>Storys:</b> wen du beim Posten auswählst; wer sie angesehen hat, siehst nur du. Eine Story für ausgewählte Personen sieht in den Apps auch der Super-Admin nicht.', '<b>Kanäle und Ankündigungen:</b> alle, die für den Kanal freigeschaltet sind.', '<b>Name und Gruppe:</b> alle Chat-Mitglieder.', '<b>Wen du sperrst:</b> sieht nur du und die gesperrte Person.'],
+      keep: 'Snaps löscht der Server nach dem Öffnen, ungeöffnet nach 7 Tagen, Storys nach 24 Stunden. Andere Nachrichten bleiben, bis sie gelöscht werden oder die eingestellte Speicherzeit des Chats abläuft. Für private Chats kann der Super-Admin die Speicherzeit zentral festlegen, sonst vereinbart ihr sie selbst.' }
   };
   const cfg = c => { const x = Object.assign({}, DEF, c || {}); x.org = x.org || DEF.org; x.keep = x.keep || DEF.keep; x.tx = x.tx || {}; x.av = x.av || {}; return x; };
   const live = u => !!u && u.pending !== true && u.blocked !== true && u.deleted !== true;
@@ -1678,7 +1678,7 @@ window.wexPrivacy = function (o) {
     if (L.includes('sl')) J.push(many('strichliste', 'buchungen', 'scans'), many('strichliste', 'zahlungen', 'pays'), many('strichliste', 'antraegeAufBegleichung', 'payreq'), many('strichliste', 'buskosten', 'buscosts'), one('strichliste', 'zaehler', 'ustats'));
     if (L.includes('st')) J.push(many('stundentracker', 'stunden', 'stunden'), many('stundentracker', 'einsatzMeldungen', 'einsatzMeld'), many('stundentracker', 'soll', 'stdsoll'), many('stundentracker', 'erinnerungen', 'stdrem'), many('stundentracker', 'rechnungen', 'stdinv'), many('stundentracker', 'nachrichtenAnStundenAdmins', 'stdmsgs'));
     if (L.includes('um')) J.push(many('umzug', 'busplaetze', 'umzSeat'), many('umzug', 'selbstfahrer', 'umzSelf'), many('umzug', 'absagen', 'umzNo'));
-    if (L.includes('ch')) J.push(one('chat', 'einstellungen', 'chatState'), many('chat', 'geplanteNachrichten', 'chatSched', 'by'), (async () => {
+    if (L.includes('ch')) J.push(one('chat', 'einstellungen', 'chatState'), many('chat', 'geplanteNachrichten', 'chatSched', 'by'), many('chat', 'storys', 'chatStory', 'by'), many('chat', 'angeseheneStorys', 'chatStoryViews', 'uid'), (async () => {
       try {
         const G = [F.query(F.collection(o.db, 'chats'), F.where('members', 'array-contains', id))], cs = (await F.getDocs(G[0])).docs.map(d => [d.id, d.data().name || (d.data().type === 'dm' ? 'Einzelchat' : 'Gruppe')]);
         cs.push(['all', 'Alle Mitglieder']); const g = (o.me() || {}).grp; if (g) cs.push(['g_' + g, 'Gruppenkanal']);
