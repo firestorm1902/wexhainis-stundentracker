@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.20.3';
+window.WEX_BASE_VERSION = '1.21.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -338,7 +338,12 @@ function zwRun() {
     e.dataset.zw = '1'; e.insertAdjacentHTML('afterbegin', ZW); e.style.textAlign = 'center';
   });
 }
-new MutationObserver(() => { if (zwT) return; zwT = setTimeout(() => { zwT = 0; try { zwRun(); } catch (e) {} }, 80); }).observe(document.body, { childList: true, subtree: true });
+new MutationObserver(ms => {
+  // Kommt ein leerer Bereich neu dazu: Wespe noch vor dem nächsten Bild einsetzen, sonst springt die Seite
+  const Q = '.empty, p.mut, .note';
+  if (ms.some(r => [...r.addedNodes].some(n => n.nodeType === 1 && (n.matches(Q) || n.querySelector(Q))))) { try { zwRun(); } catch (e) {} return; }
+  if (zwT) return; zwT = setTimeout(() => { zwT = 0; try { zwRun(); } catch (e) {} }, 80);
+}).observe(document.body, { childList: true, subtree: true });
 // Wischgesten: nach links = Löschen/Entfernen, nach rechts = Erledigt/Gelesen/Genehmigen (löst den Knopf der Zeile aus, Rückfragen bleiben)
 // Die Zeile klebt am Finger, federt am Rand nach, ein schneller kurzer Wisch reicht, Zurückfedern übernimmt den Schwung.
 (function () {
@@ -1105,6 +1110,23 @@ window.wexChangelogHTML = function (list, cur) {
       if (x.nodeName === 'SELECT' && x !== document.activeElement) x.value = y.value;
     }
   }
+  /* wexDraw(root, html): zeichnet nur neu, was sich geändert hat. html = genau ein Element (z. B. <div class="view">…</div>).
+     Gleiche Blöcke am Anfang und Ende bleiben unberührt stehen, dazwischen wird ersetzt; ist alles gleich, passiert nichts → false.
+     root._wd = null erzwingt einen vollen Neuaufbau (z. B. wenn eine Zeile schon ausgeblendet wurde und die Aktion dann fehlschlug). */
+  window.wexDraw = function (root, html) {
+    const w = root._wd, ok = w && w.el.parentNode === root && root.childNodes.length === 1;
+    if (ok && w.html === html) return false;
+    const t = document.createElement('div'); t.innerHTML = html;
+    const el = t.firstElementChild, src = n => n.nodeType === 1 ? n.outerHTML : n.nodeType + ':' + n.nodeValue, B = [...el.childNodes], N = B.map(src), head = el.cloneNode(false).outerHTML;
+    const A = ok ? [...w.el.childNodes] : [];
+    if (!ok || w.head !== head || A.length !== w.nodes.length || A.some((n, i) => n !== w.nodes[i])) { root.replaceChildren(el); root._wd = { el, html, head, nodes: B, src: N }; return true; }
+    let i = 0, k = 0; const m = Math.min(A.length, B.length);
+    while (i < m && w.src[i] === N[i]) i++;
+    while (k < m - i && w.src[A.length - 1 - k] === N[N.length - 1 - k]) k++;
+    const ref = A[A.length - k] || null, mid = B.slice(i, B.length - k);
+    A.slice(i, A.length - k).forEach(n => n.remove()); mid.forEach(n => w.el.insertBefore(n, ref));
+    root._wd = { el: w.el, html, head, nodes: [...w.el.childNodes], src: N }; return true;
+  };
   window.wexPatch = function (el, html) {
     let b = html; if (typeof html === 'string') { b = document.createElement('div'); b.innerHTML = html; }
     if (!el.firstChild) { el.replaceChildren(...b.childNodes); return; }
