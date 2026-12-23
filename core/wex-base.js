@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.24.0';
+window.WEX_BASE_VERSION = '1.25.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -919,11 +919,60 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
 
   /* 1 · Ladekreis, dann Haken */
   let W = 0, pendingFn = null;
+  /* Wartende Einträge (ohne Netz geschrieben, noch nicht beim Server): pro App in localStorage gemerkt, damit die Zahl einen Neustart übersteht.
+     Nicht mitgezählt: Hintergrund wie „gelesen“, „zuletzt da“, Push-Kennungen, Protokoll. Gesendet wird von Firestore selbst; hier wird nur gezählt.
+     Anzeige: $('net').textContent = wexNetT(online) – neu zeichnen bei Ereignis 'wexpend'. WexApps zählt alle Apps zusammen. */
+  const PK = 'wexpend:', pMe = PK + (location.pathname.split('/')[1] || 'app'), pHub = /wexhainis-apps$/.test(pMe), pLive = new Map();
+  const pGet = k => { try { return Math.max(0, +localStorage.getItem(k) || 0); } catch (e) { return 0; } };
+  const pSet = (k, n) => { try { if (n) localStorage.setItem(k, n); else localStorage.removeItem(k); } catch (e) {} };
+  const pOthers = () => { try { return Object.keys(localStorage).filter(k => k.startsWith(PK) && k !== pMe); } catch (e) { return []; } };
+  let pOld = window.__DEMO ? 0 : pGet(pMe), pSettle = null;
+  const pendOk = (path, d) => !!path && !/^(\w*seen|\w*[pP]ushTokens|chatPres|chatState|chatDir|prefs|stdbcread|stdlog|pushLog)\//.test(path)
+    && !(d && typeof d === 'object' && Object.keys(d).length && Object.keys(d).every(k => /^(rd|dl|ty)\./.test(k)));
+  const pendEv = () => { if (!window.__DEMO) pSet(pMe, pOld + pLive.size); dispatchEvent(new Event('wexpend')); };
+  function pendAdd(path, d, p) {
+    if (!p || typeof p.then !== 'function' || !pendOk(path, d)) return;
+    const o = pLive.get(path) || { n: 0, t: Date.now() }; o.n++; pLive.set(path, o); pendEv();
+    setTimeout(() => dispatchEvent(new Event('wexpend')), 2100);
+    const done = () => { if (--o.n <= 0 && pLive.get(path) === o) pLive.delete(path); pendEv(); };
+    p.then(done, done);
+  }
+  // Rest vom letzten Mal: verschwindet, sobald Firestore alles Alte bestätigt hat
+  function pendInit(F, db) {
+    if (window.__DEMO || typeof F.waitForPendingWrites !== 'function' || typeof F.onAuthStateChanged !== 'function') return;
+    let u = null;
+    const settle = async () => {
+      if (pSettle || !u || !(pOld || (pHub && pOthers().length))) return; pSettle = true;
+      const ot = pHub ? pOthers().map(k => [k, pGet(k)]) : [], me = u;
+      try { await sleep(1200); await F.waitForPendingWrites(db); if (me === u) { pOld = 0; ot.forEach(([k, n]) => { if (pGet(k) === n) pSet(k, 0); }); pendEv(); } } catch (e) {}
+      pSettle = null;
+    };
+    try { F.onAuthStateChanged(F.getAuth(), x => { u = x && x.uid; settle(); }); } catch (e) {}
+    addEventListener('online', () => setTimeout(settle, 1500));
+  }
+  if (pHub) addEventListener('storage', e => { if (e.key && e.key.startsWith(PK)) dispatchEvent(new Event('wexpend')); });
+  // on = online: ganz frische Einträge (unter 2 s) nicht zeigen, sonst blitzt die Anzeige bei jedem Speichern auf
+  window.wexPendN = on => { const t = Date.now() - 2000; let n = pOld; pLive.forEach(o => { if (!on || o.t <= t) n++; }); if (pHub) pOthers().forEach(k => { n += pGet(k); }); return n; };
+  window.wexNetT = on => { const n = window.wexPendN(on); return on ? (n ? n + (n === 1 ? ' wird gesendet' : ' werden gesendet') : 'online') : (n ? 'offline · ' + n + (n === 1 ? ' wartet' : ' warten') : 'offline'); };
+  if (!pHub) window.wexOutWarn = () => { const n = window.wexPendN(false); return n ? n + (n === 1 ? ' Eintrag ist' : ' Einträge sind') + ' noch nicht gesendet und können beim Abmelden verloren gehen.' : ''; };   // die Strichliste hat eine eigene Fassung
+  /* Auf einen Schreibvorgang warten, ohne dass die Oberfläche ohne Netz hängt: gibt 'q' zurück, wenn er auf dem Handy liegt und später gesendet wird.
+     Ein späterer Fehler (z. B. Anmeldung inzwischen geschlossen) kommt über late(e). */
+  window.wexSend = (fn, late) => new Promise((res, rej) => {
+    const had = new Set(pLive.values()), t0 = Date.now(); let end = false, q = false, iv = 0;
+    const mine = () => [...pLive.values()].some(o => !had.has(o));
+    Promise.resolve().then(fn).then(v => { end = true; clearInterval(iv); res(v); }, e => { end = true; clearInterval(iv); if (q) { if (late) late(e); } else rej(e); });
+    if (!window.__DEMO) iv = setInterval(() => { if (end) return clearInterval(iv); if (mine() && Date.now() - t0 > (navigator.onLine === false ? 500 : 8000)) { q = true; clearInterval(iv); res('q'); } }, 200);
+  });
   window.wexHook = (F, db) => {
     try {
       if (!F || F.__wex) return; F.__wex = true;
-      ['setDoc', 'updateDoc', 'addDoc', 'deleteDoc', 'runTransaction'].forEach(k => { const f = F[k]; if (typeof f === 'function') F[k] = function () { W++; if (k === 'deleteDoc') wexBinAuto(); return f.apply(this, arguments); }; });
-      const wb = F.writeBatch; if (typeof wb === 'function') F.writeBatch = function () { const x = wb.apply(this, arguments), c = x.commit, dl = x.delete; let hasDel = false; if (typeof dl === 'function') x.delete = function () { hasDel = true; return dl.apply(x, arguments); }; x.commit = function () { W++; if (hasDel) wexBinAuto(); return c.apply(x, arguments); }; return x; };
+      ['setDoc', 'updateDoc', 'addDoc', 'deleteDoc', 'runTransaction'].forEach(k => { const f = F[k]; if (typeof f === 'function') F[k] = function (r, d) {
+        W++; if (k === 'deleteDoc') wexBinAuto();
+        if (k === 'runTransaction') return navigator.onLine === false && !window.__DEMO ? Promise.reject(Object.assign(new Error('Dafür brauchst du Internet.'), { code: 'unavailable', userMsg: 'Dafür brauchst du Internet.' })) : f.apply(this, arguments);
+        const p = f.apply(this, arguments); pendAdd(k === 'addDoc' ? r && r.path + '/' + W : r && r.path, d, p); return p;
+      }; });
+      const wb = F.writeBatch; if (typeof wb === 'function') F.writeBatch = function () { const x = wb.apply(this, arguments), c = x.commit; let hasDel = false, pk = ''; ['set', 'update', 'delete'].forEach(m => { const o = x[m]; if (typeof o === 'function') x[m] = function (r, d) { if (!pk && r && pendOk(r.path, d)) pk = r.path; return o.apply(x, arguments); }; }); const dl = x.delete; if (typeof dl === 'function') x.delete = function () { hasDel = true; return dl.apply(x, arguments); }; x.commit = function () { W++; if (hasDel) wexBinAuto(); const p = c.apply(x, arguments); if (pk) pendAdd(pk, null, p); return p; }; return x; };
+      pendInit(F, db);
       if (typeof F.waitForPendingWrites === 'function') pendingFn = () => F.waitForPendingWrites(db);
     } catch (e) {}
   };

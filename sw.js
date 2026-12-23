@@ -1,14 +1,16 @@
 // Bei jeder Änderung der App hier VERSION und in index.html APP_VERSION hochzählen
-const VERSION = '1.82.0';
+const VERSION = '1.83.0';
 const C = 'stundentracker-' + VERSION;
 const HOSTS = ['www.gstatic.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.webmanifest?v=1.3.6', './icon.svg?v=5', './icon-192.png?v=5', './icon-512.png?v=5', './maskable-192.png?v=5', './maskable-512.png?v=5', './apple-touch-icon.png?v=5', './favicon-32.png?v=5', './badge-96.png?v=1'];
 
+const WEXCORE = ['wex-core.css', 'wex-base.js', 'wex-core.js'].map(f => '/wexhainis-stundentracker/core/' + f);   // gemeinsame Bausteine, schon beim ersten Öffnen sichern
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => caches.open(C)).then(c => Promise.all(WEXCORE.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== 'wex-diag').map(x => caches.delete(x)))).then(() => self.clients.claim()));
+  // nur eigene alte Stände löschen – die anderen Wexhainer Apps liegen im selben Speicher
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('stundentracker-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
 // Sonst: Netzwerk zuerst, bei fehlender Verbindung aus dem Zwischenspeicher.
 // Datenbank- und Anmelde-Aufrufe (googleapis.com) gehen nie durch den Zwischenspeicher.
@@ -29,7 +31,7 @@ self.addEventListener('fetch', e => {
     fetch(e.request, core ? { cache: 'no-cache' } : undefined).then(r => {
       if (r && (r.ok || r.type === 'opaque')) { const k = r.clone(); caches.open(C).then(c => c.put(e.request, k)); }
       return r;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
+    }).catch(() => caches.open(C).then(c => c.match(e.request)).then(r => r || caches.match(e.request)).then(r => r || caches.match('./index.html')))
   );
 });
 

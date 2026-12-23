@@ -731,7 +731,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.82.0';
+const APP_VERSION = '1.83.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1716,7 +1716,7 @@ async function pushUnregister() {
   } catch (e) { console.warn('push abmelden', e); }
 }
 async function logout() { await byeAnim(myName(), async () => { hidePw(); S.view = 'new'; seenPing(false, true); seenLogin = false; try { await Promise.race([pushUnregister(), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} await F.signOut(auth); }); }
-async function logoutAsk() { if (await ask('Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', ['Abmelden', 'Abbrechen'], 'Abmelden') === 0) logout(); }
+async function logoutAsk() { if (await ask((window.wexOutWarn && wexOutWarn() ? wexOutWarn() + '\n\n' : '') + 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', ['Abmelden', 'Abbrechen'], 'Abmelden') === 0) logout(); }
 $('lo').onclick = logoutAsk; $('gOut').onclick = logoutAsk;
 $('whoami').onclick = async () => {
   if (!S.user) return;
@@ -1730,7 +1730,7 @@ $('miniX').onclick = () => { $('acctMini').hidden = true; };
 $('miniOut').onclick = () => { $('acctMini').hidden = true; $('acctOut').click(); };
 $('acctX').onclick = () => { $('acct').hidden = true; pwClear(); $('pwSec').hidden = true; };
 $('avBtn').onclick = () => { avBusyUntil = Date.now() + 120000; $('avIn').click(); };
-$('acctOut').onclick = async () => { if (await ask('Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', ['Abmelden', 'Abbrechen'], 'Abmelden') === 0) { $('acct').hidden = true; logout(); } };
+$('acctOut').onclick = async () => { if (await ask((window.wexOutWarn && wexOutWarn() ? wexOutWarn() + '\n\n' : '') + 'Wirklich abmelden?\nDu wirst meist auch in den anderen Apps abgemeldet.', ['Abmelden', 'Abbrechen'], 'Abmelden') === 0) { $('acct').hidden = true; logout(); } };
 /* Ansicht (wie in der Strichliste, gleiche Schlüssel – gilt in beiden Apps auf diesem Handy) */
 const VM_KEYS = { simple: 'strichliste_simple', a11y: 'strichliste_a11y' };
 const vmOn = k => { try { return localStorage.getItem(VM_KEYS[k]) === '1'; } catch (e) { return false; } };
@@ -4380,6 +4380,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.83.0', ['Ohne Netz: Oben steht jetzt, wie viele Einträge noch warten und später gesendet werden.', 'Die App startet ohne Netz zuverlässiger, auch nach einem Update einer anderen Wexhainer App.']],
   ['1.82.0', ['Spitznamen stehen jetzt überall zusammen mit dem Namen (bei manchen nur der Vorname): untereinander oder, wo nur eine Zeile Platz ist, als „Spitzname (Name)“.']],
   ['1.81.0', ['Neu: Spitznamen. Wenn der Verein sie einschaltet, trägst du deinen in der Mitgliederliste (Personen-Knopf oben) oder im Konto ein. Er steht groß da, dein Name klein darunter.']],
   ['1.80.0', ['Neu: Mitgliederliste (Personen-Knopf oben). Mitglieder mit Bild suchen und ansehen, auf Wunsch gleich eine Nachricht schreiben. Ob du dort stehst, stellst du ganz unten im Fenster ein.', 'Einsätze: Tippe bei den Eingeteilten auf einen Namen, um die Person zu sehen.']],
@@ -4581,8 +4582,8 @@ function renderFoot() {
 }
 $('helpBtn').onclick = () => ovl('So funktioniert der Stunden-Tracker', helpHTML());
 // online / offline oben rechts
-function renderNet() { const n = $('net'), on = navigator.onLine !== false; n.textContent = on ? 'online' : 'offline'; n.classList.toggle('off', !on); }
-window.addEventListener('online', renderNet); window.addEventListener('offline', renderNet); renderNet();
+function renderNet() { const n = $('net'), on = navigator.onLine !== false; n.textContent = window.wexNetT ? wexNetT(on) : on ? 'online' : 'offline'; n.classList.toggle('off', !on); }
+window.addEventListener('online', renderNet); window.addEventListener('offline', renderNet); window.addEventListener('wexpend', renderNet); renderNet();
 // Nach einem Update einmal zeigen, was neu ist (nur wenn der Versionsverlauf sichtbar ist)
 // Nach einem Update: keine Meldung, nur „neu“ an der Versionsnummer unten, bis der Versionsverlauf geöffnet wurde
 function whatsNew() {
