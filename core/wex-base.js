@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.20.0';
+window.WEX_BASE_VERSION = '1.20.1';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1314,7 +1314,7 @@ window.wexPriv = (() => {
       what: ['<b>Nachrichten:</b> Texte, Fotos, Sprachnachrichten, Umfragen, Standorte (nur wenn du sie sendest), Reaktionen, dazu wer wann geschrieben und gelesen hat.', '<b>Deine Einstellungen:</b> stummgeschaltete und angeheftete Chats, Sperren, geplante Nachrichten.', '<b>Online-Status:</b> wann du zuletzt im Chat warst (abschaltbar).',
         '<b>Link-Vorschau:</b> Enthält eine Nachricht einen Link, ruft unser Server die Seite ab, nicht dein Handy.', '<b>Meldungen:</b> Wird eine Nachricht gemeldet, bekommen die Moderatoren diese eine Nachricht.', '<b>Verschlüsselung:</b> bei der Übertragung und bei Google auf dem Server, aber nicht Ende-zu-Ende.'],
       who: ['<b>Einzel- und Gruppenchats:</b> nur die Mitglieder des Chats. In den Apps kann sie auch der Super-Admin nicht lesen; wer die Datenbank bei Google verwaltet, hätte technisch Zugriff. In Backups stehen sie nicht.', '<b>Kanäle und Ankündigungen:</b> alle, die für den Kanal freigeschaltet sind.', '<b>Name und Gruppe:</b> alle Chat-Mitglieder.', '<b>Wen du sperrst:</b> sieht nur du und die gesperrte Person.'],
-      keep: 'Nachrichten bleiben, bis sie gelöscht werden oder die eingestellte Speicherzeit des Chats abläuft.' }
+      keep: 'Nachrichten bleiben, bis sie gelöscht werden oder die eingestellte Speicherzeit des Chats abläuft. Für private Chats kann der Super-Admin die Speicherzeit zentral festlegen, sonst vereinbart ihr sie selbst.' }
   };
   const cfg = c => { const x = Object.assign({}, DEF, c || {}); x.org = x.org || DEF.org; x.keep = x.keep || DEF.keep; x.tx = x.tx || {}; x.av = x.av || {}; return x; };
   const live = u => !!u && u.pending !== true && u.blocked !== true && u.deleted !== true;
