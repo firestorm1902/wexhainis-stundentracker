@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.28.0';
+window.WEX_BASE_VERSION = '1.29.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1723,3 +1723,16 @@ window.wexPrivacy = function (o) {
 /* WexSuperAdmin an einer Stelle öffnen (z. B. wexAdm('priv')): in WexApps dort, sonst als eigene Seite */
 window.wexAdm = to => { try { if (window.WEX_EMBED && typeof window.parent.wexHubOpen === 'function') return window.parent.wexHubOpen('adm', to); } catch (e) {} location.href = '/wexhainis-admin/' + (to ? '?go=' + encodeURIComponent(to) : ''); };
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wexadm]'); if (b) window.wexAdm(b.dataset.wexadm); });
+/* ---------- Online = grüner Punkt am Profilbild ----------
+   Läuft alles normal, zeigt die Kopfzeile kein Schild „online“, sondern nur einen grünen Punkt am eigenen Profilbild (html.wexon, CSS in wex-core.css).
+   Das Schild (#net, Admin #hNet) erscheint nur, wenn etwas ist: offline, wartet, wird gesendet, Fehler. In WexApps eingebettet gibt es kein
+   Profilbild in der Kopfzeile: dort schrumpft das Schild auf den Punkt (html.wexondot). Nicht angemeldet bleibt es ganz sichtbar. */
+(function () {
+  try {
+    const $ = i => document.getElementById(i), n = $('net') || $('hNet'), w = $('who') && $('who').closest('header,.acct-row') ? $('who') : $('whoami') || $('acctBtn'); if (!n || !w) return;
+    const upd = () => { const ok = n.textContent.trim() === 'online' && !/\b(off|err)\b/.test(n.className), on = ok && !w.hidden && !!w.querySelector('.av'), C = document.documentElement.classList; C.toggle('wexon', on); C.toggle('wexondot', ok && !on && !!window.WEX_EMBED); if (on) w.setAttribute('aria-description', 'online'); else w.removeAttribute('aria-description'); };
+    new MutationObserver(upd).observe(n, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(upd).observe(w, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    upd();
+  } catch (e) {}
+})();

@@ -85,5 +85,6 @@ Die Admin-App schätzt unter Mehr → Kosten & Nutzung die Monatskosten aller Ap
 
 ## Offline-Standard (gilt für alle Apps, auch neue)
 - Service Worker löscht beim Aktivieren **nur eigene** alte Caches (Namens-Präfix der App), nie alles: alle Apps teilen sich den Speicher von `firestorm1902.github.io`. Vorab gesichert werden App-Seite, WexCore (`WEXCORE`) und Firebase; offline zuerst aus dem eigenen Cache lesen.
+- Online = nur grüner Punkt am Profilbild in der Kopfzeile (`html.wexon`, Kern); das Schild `#net` erscheint nur bei offline, wartend, Fehler. Text dafür genau `online` lassen.
 - Netzanzeige mit `wexNetT(online)` aus dem Kern, neu zeichnen bei `online`, `offline` und `wexpend` (zählt wartende Einträge, auch nach Neustart). Neue Hintergrund-Schreibvorgänge („gelesen“, „zuletzt da“) in `pendOk` im Kern ausnehmen.
 - Schreibvorgänge an Knöpfen über `wexSend(fn, late)` abwarten, damit ohne Netz nichts hängt. Transaktionen gehen offline nicht: vorher eine klare Meldung zeigen.
