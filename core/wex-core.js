@@ -4,7 +4,7 @@
    Jede App setzt vorher window.WEX_CORE = { motion, af, menu, intro, gest } (siehe README.md hier im Ordner).
    Änderungen wirken sofort in allen Apps – vorher in allen vier testen.
    Jeder Baustein läuft für sich: Fehler in einem legt die anderen nicht lahm. */
-window.WEX_CORE_VERSION = '1.1.1';
+window.WEX_CORE_VERSION = '1.2.0';
 try { (function (C) {
 /* ---------- Bewegung 2: Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach oben ----------
    Einzeln ausschalten: Wert in WFX auf 0 setzen. Richtet sich nach der Effekt-Einstellung der App
@@ -324,14 +324,14 @@ try { (function (C) {
     if (root.matches(SEL)) fix(root);
     root.querySelectorAll(SEL).forEach(fix);
   }
-  const pend = new Set(); let q = 0;
-  const run = () => { q = 0; pend.forEach(n => { if (n.isConnected) { scan(n); const c = n.closest && n.closest(SEL); if (c && c !== n) fix(c); } }); pend.clear(); };
+  const pend = new Set();
+  const run = () => { pend.forEach(n => { if (n.isConnected) { scan(n); const c = n.closest && n.closest(SEL); if (c && c !== n) fix(c); } }); pend.clear(); };
   new MutationObserver(rs => {
     rs.forEach(r => {
       if (r.type === 'characterData') { const p = r.target.parentElement; if (p) pend.add(p); }
       else { r.addedNodes.forEach(n => { if (n.nodeType === 1) pend.add(n); else if (n.nodeType === 3 && n.parentElement) pend.add(n.parentElement); }); }
     });
-    if (pend.size && !q) q = requestAnimationFrame(run);
+    if (pend.size) run();   // sofort, nicht erst im nächsten Bild: sonst blitzt bei jedem Neuzeichnen kurz das bunte Emoji auf
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
   scan(document.body);
 })();
@@ -506,7 +506,9 @@ try { (function (C) {
      nicht nach Neuladen wegen Update (sessionStorage überlebt das Neuladen, aber nicht das Schließen der App). */
   function auto(o) {
     try { if (window.WEX_EMBED || sessionStorage.getItem('wex_intro_s')) return false; sessionStorage.setItem('wex_intro_s', '1'); } catch (e) { return false; }
-    return play(o);
+    // Das Intro bleibt stehen, bis die Seite darunter fertig aufgebaut ist (wexSettle), sonst springt sie danach noch
+    const rd = o.ready, st = window.wexSettle ? wexSettle(document) : null; let t1 = 0;
+    return play(st ? Object.assign({}, o, { ready: () => { if (rd && !rd()) return false; t1 = t1 || Date.now(); return st() || Date.now() - t1 > 3500; } }) : o);
   }
   // Logo schon beim Laden der App holen, wenn das Intro gleich kommen kann
   try { if (!window.WEX_EMBED && !sessionStorage.getItem('wex_intro_s') && !calm() && cfg().on !== false) pre(); } catch (e) {}

@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.27.0';
+window.WEX_BASE_VERSION = '1.28.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -25,6 +25,24 @@ window.WEX_BASE_VERSION = '1.27.0';
     vis = e.data.wexVis; document.dispatchEvent(new Event('visibilitychange'));
   });
 })();
+/* ---------- Seite fertig aufgebaut? ----------
+   const done = wexSettle(document, 400); regelmäßig aufrufen (etwa alle 80 ms): true, sobald keine Platzhalter („Lade …“, .skel) mehr zu sehen
+   sind, Schrift, sichtbare Bilder und alle laufenden Datenabfragen (wexLoadN, zählt wexHook) da sind und sich Höhe und Text seit `still` ms nicht geändert haben. Bleibt eine Seite unruhig (Uhr, laufende
+   Zahlen), gilt sie `max` ms nach dem letzten Platzhalter trotzdem als fertig. Genutzt vom Ladebildschirm in WexApps und vom Intro. */
+window.wexSettle = (doc, still = 400, max = 2000) => {
+  let sig = '', t = 0, t1 = 0;
+  const vis = x => x.getClientRects().length > 0;
+  return () => {
+    const now = performance.now(), b = doc.body; if (!b || doc.readyState === 'loading') return false;
+    const txt = b.innerText;
+    if (txt.trim().length < 41 || [...doc.querySelectorAll('.skel')].some(vis) || [...doc.querySelectorAll('.empty')].some(x => /^(Lade|Prüfe) /.test(x.textContent) && vis(x))) { t1 = 0; sig = ''; return false; }
+    if (!t1) t1 = now;
+    const H = (doc.defaultView || window).innerHeight, s = doc.documentElement.scrollHeight + ':' + txt.length;
+    if (s !== sig) { sig = s; t = now; }
+    const rest = [...doc.images].some(i => { if (i.complete || !i.getAttribute('src')) return false; const r = i.getBoundingClientRect(); return r.width > 0 && r.top < H && r.bottom > 0; }) || !!(doc.fonts && doc.fonts.status === 'loading') || (doc.defaultView && doc.defaultView.wexLoadN > 0);
+    return (!rest && now - t >= still) || now - t1 >= max;
+  };
+};
 /* ---------- „gedrückt halten“ absichern (button.hold, alle Apps) ----------
    Android wertet langes Drücken als eigene Geste und kann die Berührung dabei abbrechen; dann bricht auch der Halte-Knopf ab.
    Deshalb bekommt der Knopf die Berührung allein. Klappt das Halten der App trotzdem nicht, bestätigt der Kern nach 1,1 s selbst
@@ -966,6 +984,12 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
   window.wexHook = (F, db) => {
     try {
       if (!F || F.__wex) return; F.__wex = true;
+      // Offene Datenabfragen zählen (für wexSettle): Live-Abfragen bis zur ersten Antwort, einmalige bis zum Ende
+      const ld = d => { window.wexLoadN = Math.max(0, (window.wexLoadN || 0) + d); }, oneL = () => { let on = true; ld(1); return () => { if (on) { on = false; setTimeout(() => ld(-1), 0); } }; };
+      ['getDoc', 'getDocs'].forEach(k => { const f = F[k]; if (typeof f === 'function') F[k] = function () { const p = f.apply(this, arguments); if (p && typeof p.then === 'function') { const e = oneL(); p.then(e, e); } return p; }; });
+      { const f = F.onSnapshot; if (typeof f === 'function') F.onSnapshot = function (...a) { const e = oneL(), w = g => function () { e(); return g.apply(this, arguments); };
+        a = a.map((x, i) => typeof x === 'function' ? w(x) : i && x && typeof x === 'object' && typeof x.next === 'function' ? Object.assign({}, x, { next: w(x.next.bind(x)), error: x.error ? w(x.error.bind(x)) : e }) : x);
+        let u; try { u = f.apply(this, a); } catch (er) { e(); throw er; } return typeof u === 'function' ? function () { e(); return u.apply(this, arguments); } : u; }; }
       ['setDoc', 'updateDoc', 'addDoc', 'deleteDoc', 'runTransaction'].forEach(k => { const f = F[k]; if (typeof f === 'function') F[k] = function (r, d) {
         W++; if (k === 'deleteDoc') wexBinAuto();
         if (k === 'runTransaction') return navigator.onLine === false && !window.__DEMO ? Promise.reject(Object.assign(new Error('Dafür brauchst du Internet.'), { code: 'unavailable', userMsg: 'Dafür brauchst du Internet.' })) : f.apply(this, arguments);
