@@ -476,6 +476,7 @@ html.wex-emb .top{padding-top:0}
     <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmSimple"><span><b>🟢 Einfache Ansicht</b><small class="mut">Nur das Wichtigste: Stunden eintragen, Pflichtstunden und deine Liste. Stempeluhr und App-Links sind ausgeblendet.</small></span></label>
     <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmMenu"><span><b>📱 Neues Menü (unten)</b><small class="mut">Menüleiste unten mit Symbolen. Ausgeschaltet: klassische Leiste oben. Gilt auch für Strichliste und Verwaltung.</small></span></label>
     <div class="vmrow" style="display:block"><b>Effekte</b><small class="mut" style="display:block;margin:2px 0 8px">Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle drei Apps auf diesem Handy.</small><div class="hseg" id="fxSeg"><button type="button" data-m="normal">Normal</button><button type="button" data-m="dezent">Dezent</button><button type="button" data-m="aus">Aus</button></div></div>
+    <label class="chk vmrow"><input type="checkbox" class="wsw" data-wexfab><span><b>Schwebende Knöpfe</b><small class="mut" id="fabT"></small></span></label>
     <div class="vmrow" style="display:block"><b>Einhandmodus</b><small class="mut" style="display:block;margin:2px 0 8px">Das wichtigste Bedienelement und die Bereichsauswahl der Verwaltung sitzen unten an der gewählten Seite. Gilt nur mit dem neuen Menü, für alle drei Apps auf diesem Handy.</small><div class="hseg" id="handSeg"><button type="button" data-h="">Aus</button><button type="button" data-h="right">Rechts</button><button type="button" data-h="left">Links</button></div></div>
     <button type="button" class="btn" id="viewOk">Fertig</button>
   </div>
@@ -731,7 +732,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.83.0';
+const APP_VERSION = '1.84.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1746,6 +1747,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-nd]'
 function handApply() { const v = handMode(), r = document.documentElement; r.classList.toggle('oh', !!v); r.classList.toggle('ohl', v === 'left'); document.querySelectorAll('#handSeg button').forEach(b => b.classList.toggle('on', b.dataset.h === v)); }
 function setHandV(v) { try { if (v) localStorage.setItem('wex_hand', v); else localStorage.removeItem('wex_hand'); } catch (er) { } handApply(); }
 $('fxSeg').onclick = e => { const b = e.target.closest('[data-m]'); if (b) fxSet(b.dataset.m); };
+$('fabT').textContent = window.WEX_FAB_T || '';
 $('handSeg').onclick = e => { const b = e.target.closest('[data-h]'); if (!b) return; try { if (b.dataset.h) localStorage.setItem('wex_hand', b.dataset.h); else localStorage.removeItem('wex_hand'); } catch (er) { } handApply(); };
 $('viewBtn').addEventListener('click', handApply); handApply();
 /* Schwebender Einhand-Knopf: Tippen = Einhandmodus an/aus, Halten = Bildschirm absenken, in die Tonne ziehen = ausblenden (bis zum Neuladen) */
@@ -1787,7 +1789,7 @@ $('viewBtn').addEventListener('click', handApply); handApply();
   let hint = false;
   setInterval(() => {
     const show = !gone && !!(S.user && access() === 'ok') && document.documentElement.classList.contains('nm');
-    if (show && b.hidden) { place(); if (!hint) { hint = true; try { if (!localStorage.getItem('wex_fab_hint')) { localStorage.setItem('wex_fab_hint', '1'); toast('Schwebender Knopf: tippen = Einhandmodus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden'); } } catch (er) { } } }
+    if (show && b.hidden) { place(); if (!hint && document.documentElement.classList.contains('wexfab')) { hint = true; try { if (localStorage.getItem('wex_fab') === '1' && !localStorage.getItem('wex_fab_hint')) { localStorage.setItem('wex_fab_hint', '1'); toast('Schwebender Knopf: tippen = Einhandmodus, halten = Bildschirm absenken, in die Tonne ziehen = ausblenden'); } } catch (er) { } } }
     b.hidden = !show; if (show && !drag) place();
   }, 1000);
 })();
@@ -4011,8 +4013,8 @@ $('pushChk').addEventListener('click', async e => {
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function pushHelpHTML() {
   const host = esc(location.host);
-  const ios = '<h3>iPhone</h3><ol class="steps"><li>Voraussetzung: iOS 16.4 oder neuer.</li><li>Die Seite in <b>Safari</b> öffnen → <b>Teilen</b> (Quadrat mit Pfeil) → <b>„Zum Home-Bildschirm“</b>. Nur so geht Push auf dem iPhone.</li><li>Die App <b>vom Home-Bildschirm</b> starten, oben auf deinen <b>Namen</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Erlauben“</b> wählen.</li><li>Falls blockiert: iPhone-<b>Einstellungen</b> → <b>Mitteilungen</b> → die App suchen → <b>Mitteilungen erlauben</b>.</li></ol>';
-  const and = '<h3>Android</h3><ol class="steps"><li>Oben auf deinen <b>Namen</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Zulassen“</b> wählen.</li><li>Falls blockiert: in <b>Chrome</b> oben rechts <b>⋮</b> → <b>Einstellungen</b> → <b>Website-Einstellungen</b> → <b>Benachrichtigungen</b> → bei <b>' + host + '</b> auf <b>Zulassen</b>.</li><li>Bei installierter App: App-Symbol lange drücken → <b>App-Info</b> → <b>Benachrichtigungen</b> einschalten.</li><li>Kommt trotzdem nichts: prüfen, ob für Chrome bzw. die App Benachrichtigungen an sind und kein Energiesparmodus die App stoppt.</li></ol>';
+  const ios = '<h3>iPhone</h3><ol class="steps"><li>Voraussetzung: iOS 16.4 oder neuer.</li><li>Die Seite in <b>Safari</b> öffnen → <b>Teilen</b> (Quadrat mit Pfeil) → <b>„Zum Home-Bildschirm“</b>. Nur so geht Push auf dem iPhone.</li><li>Die App <b>vom Home-Bildschirm</b> starten, oben auf dein <b>Profilbild</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Erlauben“</b> wählen.</li><li>Falls blockiert: iPhone-<b>Einstellungen</b> → <b>Mitteilungen</b> → die App suchen → <b>Mitteilungen erlauben</b>.</li></ol>';
+  const and = '<h3>Android</h3><ol class="steps"><li>Oben auf dein <b>Profilbild</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Zulassen“</b> wählen.</li><li>Falls blockiert: in <b>Chrome</b> oben rechts <b>⋮</b> → <b>Einstellungen</b> → <b>Website-Einstellungen</b> → <b>Benachrichtigungen</b> → bei <b>' + host + '</b> auf <b>Zulassen</b>.</li><li>Bei installierter App: App-Symbol lange drücken → <b>App-Info</b> → <b>Benachrichtigungen</b> einschalten.</li><li>Kommt trotzdem nichts: prüfen, ob für Chrome bzw. die App Benachrichtigungen an sind und kein Energiesparmodus die App stoppt.</li></ol>';
   return '<p>Mit Push meldet sich dein Handy, auch wenn die App <b>geschlossen</b> ist – z. B. wenn ein Eintrag genehmigt wurde, eine Erinnerung kommt oder ein Schichtplan veröffentlicht ist.</p>' + (isIOS() ? ios + and : and + ios) +
     '<p class="mut" style="font-size:.8rem">Die Menüpunkte heißen je nach Handy leicht anders. Danach unter deinem Namen auf „Neu prüfen“ tippen – bei „angemeldet“ ✅ ist alles bereit. Die Anmeldung gilt nur für WexStunden; die Getränke-Strichliste hat ihre eigene.</p>';
 }
@@ -4380,6 +4382,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.84.0', ['Kopfzeile: alles in einer Zeile, damit mehr Platz für den Inhalt bleibt. Dein Konto öffnest du über dein Profilbild oben rechts.', 'Die schwebenden Knöpfe am Rand sind jetzt ausgeschaltet. Wer sie möchte, schaltet sie im Konto unter „Schwebende Knöpfe“ ein.']],
   ['1.83.0', ['Ohne Netz: Oben steht jetzt, wie viele Einträge noch warten und später gesendet werden.', 'Die App startet ohne Netz zuverlässiger, auch nach einem Update einer anderen Wexhainer App.']],
   ['1.82.0', ['Spitznamen stehen jetzt überall zusammen mit dem Namen (bei manchen nur der Vorname): untereinander oder, wo nur eine Zeile Platz ist, als „Spitzname (Name)“.']],
   ['1.81.0', ['Neu: Spitznamen. Wenn der Verein sie einschaltet, trägst du deinen in der Mitgliederliste (Personen-Knopf oben) oder im Konto ein. Er steht groß da, dein Name klein darunter.']],

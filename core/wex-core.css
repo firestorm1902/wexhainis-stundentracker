@@ -98,7 +98,7 @@ button:disabled{cursor:help}
 input[type=checkbox].wsw{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;min-width:46px;border-radius:14px;margin:0 8px 0 0;padding:0;border:0;background:rgb(0 0 0 / .18);position:relative;cursor:pointer;vertical-align:middle;transition:background .2s;accent-color:auto}
 :root[data-theme=dark] input[type=checkbox].wsw{background:rgb(255 255 255 / .22)}
 input[type=checkbox].wsw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);transition:transform .45s cubic-bezier(.34,1.56,.64,1),width .18s ease-out}
-input[type=checkbox].wsw:checked{background:var(--wy,#f5c000)}
+input[type=checkbox].wsw:checked,:root[data-theme] input[type=checkbox].wsw:checked{background:var(--wy,#f5c000)}
 input[type=checkbox].wsw:checked::after{transform:translateX(18px);background:#141414}
 input[type=checkbox].wsw:active::after{width:28px}
 input[type=checkbox].wsw:checked:active::after{transform:translateX(12px)}
@@ -224,3 +224,38 @@ html.wexon #who .av img,html.wexon #whoami .av img,html.wexon #acctBtn .av img{b
 html.wexon #who .av::after,html.wexon #whoami .av::after,html.wexon #acctBtn .av::after{content:'';position:absolute;right:-3px;bottom:-3px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:#2bd45a;border:2px solid #141414}
 html.wexondot body header .net{display:inline-flex;align-items:center;overflow:visible;font-size:0;gap:0;border-color:transparent;background:none;padding:0;min-width:0;width:12px;justify-content:center;align-self:center}
 html.wexondot body header .net::before{content:'';display:block;box-sizing:border-box;flex:none;width:10px!important;height:10px!important;margin:0!important;padding:0;border-radius:50%;background:#2bd45a}
+/* Schwebende Knöpfe nur, wenn im Konto eingeschaltet (html.wexfab setzt wex-base.js) */
+html:not(.wexfab) #ohFab,html:not(.wexfab) #wfab{display:none!important}
+/* ---------- Kopfzeile in einer Zeile (alle Apps) ----------
+   Links der Name, rechts Mitglieder, ?, Hell/Dunkel, Glocke, Profilbild. Knöpfe zeigen nur Symbole, am PC steht der Name neben dem Profilbild.
+   In WexApps (html.wexemb) ohne großen Schriftzug, die Leiste darüber zeigt schon, welche App offen ist. */
+html body header.top{display:grid;gap:0;padding-left:0;padding-right:0;grid-template-columns:max(0px,calc(50% - 320px)) minmax(0,1fr) auto max(0px,calc(50% - 320px))}
+html.wexpc body header.top{grid-template-columns:0 minmax(0,1fr) auto 0}
+html body header.top>*,html body header.top::after{grid-column:1/-1;min-width:0}
+html body header.top>.top-in{grid-column:2;grid-row:1;width:100%;margin:0;padding:8px 0 8px 14px!important;flex-wrap:nowrap;align-items:center;gap:8px}
+html body header.top>.acct-row{grid-column:3;grid-row:1;margin:0;padding:8px 0 8px 6px!important;gap:6px;align-items:center}
+html.wexpc body header.top>.top-in{padding-left:28px!important;padding-right:0!important}
+html.wexpc body header.top>.acct-row{padding-left:6px!important}
+html body header.top #title{min-width:0;flex:0 1 auto;overflow:hidden}
+html body header.top .brand{min-width:0;overflow:hidden}
+html body header.top #title .t1{font-size:1.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body header.top #title .t2{font-size:.8rem;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.wexemb body header.top #title .t1{display:none}
+html.wexemb body header.top #title .t2{font-size:1.15rem;line-height:1.25;margin:0}
+html body header.top .top-side{flex:none;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px;margin-left:auto}
+html body header.top>.acct-row{padding-right:14px!important}
+html body header.top:not(:has(>.acct-row button:not([hidden])))>.top-in{padding-right:14px!important}
+html.wexpc body header.top:not(:has(>.acct-row button:not([hidden])))>.top-in{padding-right:28px!important}
+html body header.top #bellBtn em:empty{display:none}html body header.top #bellBtn svg{margin:0}
+html.wexpc body header.top>.acct-row{padding-right:28px!important}
+html body header.top #helpBtn,html body header.top #themeBtn,html body header.top #wexpBtn,html body header.top #bellBtn,html body header.top #whoami,html body header.top #who,html body header.top #acctBtn,html body header .hside .hb,html body header .hacct #who{box-sizing:border-box;min-width:38px;height:38px;min-height:38px;padding:0 8px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none}
+html body header.top :is(#helpBtn,#themeBtn,#wexpBtn,#bellBtn,#whoami,#who,#acctBtn)[hidden]{display:none}
+html body header.top #themeBtn,html body header #hTheme{font-size:0;gap:0}
+html body header.top #themeBtn span,html body header #hTheme span{display:none}
+html body header.top #themeBtn svg,html body header #hTheme svg{width:20px!important;height:20px!important;margin:0!important;flex:none}
+html body header.top .net{white-space:nowrap}
+html:not(.wexpc) body header :is(#who,#whoami,#acctBtn){font-size:0;gap:0;padding:0 4px;width:38px;border-color:transparent;overflow:visible}
+html:not(.wexpc) body header :is(#who,#whoami,#acctBtn)>span:not(.av){display:none}
+html:not(.wexpc) body header :is(#who,#whoami,#acctBtn) .av{--s:30px;width:30px;height:30px;font-size:12px;margin:0}
+@media (max-width:480px){html:not(.wexon):not(.wexondot) body header:has(.net:is(.off,.err)) :is(#themeBtn,#hTheme,#ver){display:none!important}}
+@media (max-width:345px){html body header.top #themeBtn{display:none}}

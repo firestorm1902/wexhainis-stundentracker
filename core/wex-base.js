@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.29.0';
+window.WEX_BASE_VERSION = '1.30.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1735,4 +1735,17 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
     new MutationObserver(upd).observe(w, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     upd();
   } catch (e) {}
+})();
+/* ---------- Schwebende Knöpfe (Hand, App-Wechsel) ----------
+   Standard: aus. Einschalten im Konto („Schwebende Knöpfe“), gilt für alle Wex-Apps auf diesem Gerät (localStorage wex_fab, html.wexfab, CSS in wex-core.css).
+   Schalter in den Apps: <input type="checkbox" class="wsw" data-wexfab> bzw. wexFabSw(); Stand und Speichern macht der Kern. */
+(function () {
+  const on = () => { try { return localStorage.getItem('wex_fab') === '1'; } catch (e) { return false; } }, R = document.documentElement;
+  const upd = () => { R.classList.toggle('wexfab', on()); document.querySelectorAll('[data-wexfab]').forEach(x => { x.checked = on(); }); };
+  window.wexFabSw = () => '<input type="checkbox" class="wsw" data-wexfab' + (on() ? ' checked' : '') + '>';
+  window.WEX_FAB_T = 'Runde Knöpfe am Rand: Einhandmodus und App-Wechsel. Hand: tippen = Einhandmodus an/aus, halten = Bildschirm absenken. In die Tonne ziehen = bis zum nächsten Öffnen ausblenden. Gilt für alle Wex-Apps auf diesem Gerät.';
+  document.addEventListener('change', e => { const x = e.target; if (!x.matches || !x.matches('[data-wexfab]')) return; try { if (x.checked) localStorage.setItem('wex_fab', '1'); else localStorage.removeItem('wex_fab'); } catch (er) {} upd(); dispatchEvent(new Event('resize')); });
+  addEventListener('storage', e => { if (e.key === 'wex_fab' || e.key === null) upd(); });
+  R.classList.toggle('wexemb', !!window.WEX_EMBED);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upd); upd();
 })();
