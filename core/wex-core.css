@@ -259,3 +259,6 @@ html:not(.wexpc) body header :is(#who,#whoami,#acctBtn)>span:not(.av){display:no
 html:not(.wexpc) body header :is(#who,#whoami,#acctBtn) .av{--s:30px;width:30px;height:30px;font-size:12px;margin:0}
 @media (max-width:480px){html:not(.wexon):not(.wexondot) body header:has(.net:is(.off,.err)) :is(#themeBtn,#hTheme,#ver){display:none!important}}
 @media (max-width:345px){html body header.top #themeBtn{display:none}}
+/* Wischen auf Zeilen: beschriftete Farbfläche neben der Zeile (wex-base.js, WEX_CORE.rows.txt) */
+#wexswl{position:fixed;z-index:15;box-sizing:border-box;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#c0392b;color:#fff;font-weight:700;font-size:.92rem;line-height:1.2;text-align:center;pointer-events:none;opacity:.75}
+#wexswl.r{background:#1e7e45}#wexswl.go{opacity:1}#wexswl span{flex:none;width:96px;padding:0 4px;box-sizing:border-box}#wexswl.go span{transform:scale(1.08)}

@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.30.0';
+window.WEX_BASE_VERSION = '1.31.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -371,13 +371,24 @@ new MutationObserver(ms => {
 // Die Zeile klebt am Finger, federt am Rand nach, ein schneller kurzer Wisch reicht, Zurückfedern übernimmt den Schwung.
 (function () {
   const DEL = /^(🗑️?\s*)?(Löschen|Entfernen)$/, OKB = /^(✓\s*)?(Erledigt|Gelesen|Genehmigen|Annehmen)$/, ROW = 'details.pc, .rq, .msgi, .msg, .item, li';
-  /* Eigene Zeilen/Knöpfe je App möglich: WEX_CORE.rows = { row, del, ok, skip } (Selektoren statt Knopftexte) */
+  /* Eigene Zeilen/Knöpfe je App möglich: WEX_CORE.rows = { row, del, ok, skip, txt } (Selektoren statt Knopftexte;
+     txt(knopf) = Beschriftung der Farbfläche, die beim Wischen neben der Zeile erscheint). Beim ausgelösten Klick ist window.wexSwiped true. */
   const RC = () => (window.WEX_CORE || {}).rows || null, ROWS = () => (RC() && RC().row) || ROW;
   const find = (row, re) => { const c = RC(); if (c) return [...row.querySelectorAll(re === DEL ? c.del : c.ok)].find(b => !b.disabled && b.closest(c.row) === row); return [...row.querySelectorAll('button')].find(b => re.test(b.textContent.trim()) && !b.disabled); };
   const AF = () => window.wexAF;
   let t = null;
   const paint = (row, x) => { const c = x < 0 ? '224,64,47' : '43,182,115', a = Math.min(1, Math.abs(x) / 90); row.style.transform = x ? 'translateX(' + x + 'px)' : ''; row.style.boxShadow = x ? (x < 0 ? 'inset -8px' : 'inset 8px') + ' 0 0 rgba(' + c + ',' + a + ')' : ''; };
+  let lab = null;
+  const label = (t, x) => {   // Farbfläche mit Text in der Lücke, die die Zeile freigibt
+    const c = RC(), b = x < 0 ? t.del : t.ok, s = c && c.txt && b && x ? c.txt(b) : '';
+    if (!s) { if (lab) { lab.remove(); lab = null; } return; }
+    if (!lab) { lab = document.createElement('div'); lab.id = 'wexswl'; lab.setAttribute('aria-hidden', 'true'); lab.append(document.createElement('span')); document.body.append(lab); }
+    const r = t.row.getBoundingClientRect(), top = Math.max(r.top, 0), w = Math.max(0, Math.abs(x) - 8);
+    lab.className = (x < 0 ? 'l' : 'r') + (Math.abs(t.raw) >= 96 ? ' go' : ''); lab.firstChild.textContent = s;
+    lab.style.cssText = 'top:' + top + 'px;height:' + Math.max(0, Math.min(r.bottom, innerHeight) - top) + 'px;width:' + w + 'px;left:' + (x < 0 ? r.right + 8 : r.left - x) + 'px';
+  };
   addEventListener('touchstart', e => {
+    if (lab) { lab.remove(); lab = null; }
     t = null; window.__wexRow = false; if (e.touches.length !== 1 || e.target.closest('input,select,textarea,[contenteditable],.dlg,#modal,#dlg,.hseg,.mode' + (RC() && RC().skip ? ',' + RC().skip : ''))) return;
     let row = e.target.closest(ROWS());
     while (row && !find(row, DEL) && !find(row, OKB)) row = row.parentElement && row.parentElement.closest(ROWS());
@@ -397,17 +408,17 @@ new MutationObserver(ms => {
     t.raw = t.base + dx;
     const b = t.raw < 0 ? t.del : t.ok;
     t.dx = !b ? (AF() ? AF().rubber(t.raw, 0, 40) : 0) : (AF() ? AF().rubber(t.raw, 120, 90) : Math.max(-150, Math.min(150, t.raw)));
-    t.row.style.transition = 'none'; paint(t.row, t.dx);
+    t.row.style.transition = 'none'; paint(t.row, t.dx); label(t, t.dx);
   }, { passive: false });
   const end = () => {
     if (!t || t.mode !== 'h') { t = null; return; }
     const { row, dx, raw } = t, v = t.tr ? t.tr.v() : 0, b = raw < 0 ? t.del : t.ok;
     const go = !!b && (Math.abs(raw) >= 96 || (Math.abs(v) > .45 && Math.abs(raw) > 30 && Math.sign(v) === Math.sign(raw))); t = null;
-    row.style.transition = ''; paint(row, 0);
+    row.style.transition = ''; paint(row, 0); if (lab) { lab.remove(); lab = null; }
     if (AF() && AF().mode() !== 'off' && dx) {
       AF().spring(row, { transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }, { v: go ? 0 : -v, dist: Math.abs(dx), response: .36 });
     }
-    if (go) { hap(20); b.click(); }
+    if (go) { hap(20); window.wexSwiped = true; try { b.click(); } finally { window.wexSwiped = false; } }
   };
   addEventListener('touchend', end, { passive: true }); addEventListener('touchcancel', end, { passive: true });
 })();
