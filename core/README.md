@@ -68,4 +68,4 @@ Mitglieder probieren die echte App mit Beispieldaten aus (WexUmzug, We(x) Chat, 
 
 
 ## Lade-Wespe (wexWait, wexWaitBox)
-`wexWait(art, text, klein)` liefert HTML (Arten: kasse, film, type, box, album, cup, tally, clock), `wexWaitBox(art, text)` eine Karte über der Seite mit `.text()` und `.done()`. Nur einsetzen, wo man wirklich wartet; kurze Listen behalten `.skel`. Text über `[data-kwt]` ändern, nicht neu zeichnen. Neue Arten nur hier im Kern ergänzen.
+`wexWait(art, text, klein)` liefert HTML (Arten: kasse, film, type, box, album, cup, tally, clock), `wexWaitBox(art, text)` eine Karte über der Seite mit `.text()` und `.done()`. Nur einsetzen, wo man wirklich wartet; kurze Listen behalten `.skel`. Text über `[data-kwt]` ändern, nicht neu zeichnen. Neue Arten nur hier im Kern ergänzen. Damit die Wespe immer zu sehen ist: beim ersten Laden vor dem Anzeigen `await wexHold(t0)` (mindestens 1,6 s seit `t0 = Date.now()`); `wexWaitBox` hält die Zeit selbst ein.

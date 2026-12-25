@@ -732,7 +732,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.85.0';
+const APP_VERSION = '1.86.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1850,6 +1850,7 @@ $('pwBtn').onclick = async () => {
 let xlsxP = null;
 // Knopf während des Ladens sperren und anzeigen, was passiert
 // Lade-Wespe aus dem Kern (wexWait/wexWaitBox); fehlt sie noch im Zwischenspeicher, nur der Text
+let erT = 0;   // Beginn der Lade-Wespe bei „In der App erinnern“
 const waitBox = (art, text) => window.wexWaitBox ? wexWaitBox(art, text) : { text() {}, done() {} };
 async function busyBtn(btn, label, fn, art) {
   if (btn.dataset.busy) return;
@@ -3449,7 +3450,9 @@ function einsOpenTools(e) {
   const st = ER[e.id] || (ER[e.id] = { off: {}, text: null });
   if (st.text == null) st.text = 'Hallo,\nfür „' + e.title + '“ am ' + wdate(e.date) + ' sind noch Schichten offen:\n' + os.map(s => '• ' + shLabel(s)).join('\n') + '\nWenn du einspringen kannst, tippe im Reiter „Einsätze“ beim Einsatz auf „Ich kann einspringen“. Danke!';
   box.append(el('h3', 'eh3', '🔔 In der App erinnern'));
-  if (!S.users.length) { const w = el('div', ''); if (window.wexWait) w.innerHTML = wexWait('clock', 'Mitgliederliste wird geladen …', true); else w.textContent = 'Mitgliederliste wird geladen …'; box.append(w); return box; }
+  if (!S.users.length && !erT) erT = Date.now();
+  const rest = erT && window.wexHold ? wexHold.left(erT) : 0; if (rest && S.users.length) setTimeout(render, rest + 20);   // Wespe kurz zeigen, auch wenn die Liste schon da ist
+  if (!S.users.length || rest) { const w = el('div', ''); if (window.wexWait) w.innerHTML = wexWait('clock', 'Mitgliederliste wird geladen …', true); else w.textContent = 'Mitgliederliste wird geladen …'; box.append(w); return box; }
   box.append(el('small', 'mut', 'Alle Freigegebenen, die nicht eingeteilt sind und nicht abgesagt haben. Häkchen entfernen, wer keine Erinnerung bekommen soll.'));
   const ta = el('textarea'); ta.maxLength = 1000; ta.value = st.text; ta.oninput = () => { st.text = ta.value; }; box.append(ta);
   const all = el('div', 'ok-btns');
@@ -4385,6 +4388,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.86.0', ['Die Lade-Wespen sind jetzt immer kurz zu sehen, auch bei schnellem Netz.']],
   ['1.85.0', ['Neue Lade-Wespen: Beim Excel-Export und bei der Mitgliederliste stempelt sie an der Stechuhr, beim Backup trägt sie Kisten ins Regal.', 'Behoben: Der Excel-Export konnte 20 Sekunden hängen und dann abbrechen, wenn alle Einträge schon auf dem Gerät waren.']],
   ['1.84.0', ['Kopfzeile: alles in einer Zeile, damit mehr Platz für den Inhalt bleibt. Dein Konto öffnest du über dein Profilbild oben rechts.', 'Die schwebenden Knöpfe am Rand sind jetzt ausgeschaltet. Wer sie möchte, schaltet sie im Konto unter „Schwebende Knöpfe“ ein.']],
   ['1.83.0', ['Ohne Netz: Oben steht jetzt, wie viele Einträge noch warten und später gesendet werden.', 'Die App startet ohne Netz zuverlässiger, auch nach einem Update einer anderen Wexhainer App.']],

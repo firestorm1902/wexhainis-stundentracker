@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.37.0';
+window.WEX_BASE_VERSION = '1.38.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -321,7 +321,9 @@ function hap(p) { try { if (fxMode() !== 'aus' && navigator.vibrate && !(typeof 
    wexWait(art, text, klein) → HTML: Wespe bei der Arbeit, nur dort, wo man wirklich wartet (kurze Listen behalten graue Platzhalter).
    Arten: kasse (zählt Münzen), film (Kamera), type (Schreibmaschine), box (Kisten ins Regal), album, cup (Pokal), tally (Striche), clock (Stechuhr).
    Text später ändern: Element [data-kwt] beschreiben, nicht neu zeichnen, sonst beginnt die Bewegung von vorn.
-   wexWaitBox(art, text) → { text(t), done() }: Karte über der Seite für längere Vorgänge ohne eigenen Platz. Kommt erst nach 0,3 s, sperrt nichts.
+   wexWaitBox(art, text) → { text(t), done() }: Karte über der Seite für längere Vorgänge ohne eigenen Platz. Kommt sofort, bleibt mindestens HOLD, sperrt nichts.
+   await wexHold(t0): wartet, bis seit t0 (Date.now() beim Start) mindestens HOLD vergangen ist, damit die Wespe immer zu sehen ist. Nur beim ersten Laden,
+   nie wenn schon Daten da sind. Bei „weniger Bewegung“ und in der Übung ohne Wartezeit.
    Bei Effekte „Aus“ oder „Bewegung reduzieren“ steht das Bild still. Aussehen: .kwait in wex-core.css (bewegt nur transform und opacity). */
 (function () {
   const G = '#f5c400', K = '#111', L = 'stroke="currentColor" fill="none" stroke-linecap="round"';
@@ -362,11 +364,13 @@ function hap(p) { try { if (fxMode() !== 'aus' && navigator.vibrate && !(typeof 
   };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   window.wexWait = (art, text, sm) => `<div class="kwait${sm ? ' sm' : ''}${RM() ? ' still' : ''}" role="status"><svg viewBox="0 0 184 112" aria-hidden="true"><path d="M4 101H180" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".25"/>${(ART[art] || ART.kasse)()}</svg><span data-kwt>${esc(text)}</span></div>`;
+  const HOLD = 1600, left = t0 => RM() || window.__DEMO ? 0 : Math.max(0, HOLD - (Date.now() - t0));
+  window.wexHold = t0 => new Promise(ok => setTimeout(ok, left(t0))); window.wexHold.left = left;
   window.wexWaitBox = (art, text) => {
     let el = null, t = text, end = false, t0 = 0;
-    const show = () => { if (end) return; el = document.createElement('div'); el.className = 'kwbox'; el.innerHTML = window.wexWait(art, t); document.body.append(el); t0 = performance.now(); }, T = setTimeout(show, 300);
+    const show = () => { el = document.createElement('div'); el.className = 'kwbox'; el.innerHTML = window.wexWait(art, t); document.body.append(el); t0 = Date.now(); }; show();
     return { text: x => { t = x; const s = el && el.querySelector('[data-kwt]'); if (s) s.textContent = x; },
-      done: () => { if (end) return; end = true; clearTimeout(T); if (el) setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, Math.max(0, 700 - (performance.now() - t0))); } };   // kurz gezeigt: nicht sofort wieder weg
+      done: () => { if (end) return; end = true; setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, Math.max(RM() ? 700 - (Date.now() - t0) : 0, left(t0))); } };
   };
 })();
 // Schlafende Wespe bei leeren Listen
