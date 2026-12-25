@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.35.0';
+window.WEX_BASE_VERSION = '1.35.1';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -226,11 +226,13 @@ function checkPop(b) {
     d.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: .3 }, { transform: 'scale(1)', opacity: 1, offset: .4 }, { transform: 'scale(1)', opacity: 1, offset: .78 }, { transform: 'translateY(-14px) scale(.85)', opacity: 0 }], { duration: 1000, easing: 'ease-out' }).onfinish = () => d.remove();
   } catch (e) {}
 }
+// Knöpfe, die nur etwas zeigen („Erledigte anzeigen“, „Gelesene ausblenden“), sind keine erledigte Aktion: kein Haken, keine Meldung
+const WEX_VIEW = /(anzeigen|ansehen|zeigen|einblenden|ausblenden|filtern|laden|suchen)( [·(].*)?$/i;
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return;
   if (b.closest('.tabs, nav, #nav, #navb, #sbar, [role=tablist], summary') || b.hasAttribute('aria-expanded') || b.dataset.t) return; /* Reiter und Menüs sind keine Aktionen */
   const t = (b.textContent || '').trim();
-  if (/^(✓\s*)?(Erledigt|Genehmigen|Annehmen|Freischalten|Freigeben|Gelesen|Bestätigen)/.test(t) || t === '✓' || /^Stundentracker freigeben/.test(t)) checkPop(b);
+  if (/^(✓\s*)?(Erledigt|Genehmigen|Annehmen|Freischalten|Freigeben|Gelesen|Bestätigen)(?![a-zäöüß])/.test(t) && !WEX_VIEW.test(t) || t === '✓' || /^Stundentracker freigeben/.test(t)) checkPop(b);
 }, true);
 // Neu laden mit Animation (Update, Herunterziehen): Bildschirm blendet ein, dreht einen Kreis und lädt neu; danach blendet er wieder aus
 function rlOverlay(show) {
@@ -514,11 +516,11 @@ new MutationObserver(() => {
 // Rückmeldung bei Knöpfen: kurzer Impuls am Knopf; Text unten nur, wenn sich danach wirklich etwas geändert hat (Knopf verschwunden/umbenannt)
 (function () {
   const SKIP = 'nav,.tabs,#sbar,#navpill,.hseg,.mode,summary,.dlg,.dlg-in,#modal,.modal-x,.hold,[data-nofx],.bcat,.chk,.swi,label';
-  const MAP = [[/^wieder öffnen/i, 'Wieder geöffnet'], [/^(als )?gelesen/i, 'Als gelesen markiert'], [/^erledigt/i, 'Erledigt'], [/^genehmigen/i, 'Genehmigt'], [/^annehmen/i, 'Angenommen'], [/^ablehnen/i, 'Abgelehnt'], [/^freischalten/i, 'Freigeschaltet'], [/^freigeben/i, 'Freigegeben'], [/^sperren/i, 'Gesperrt'], [/^entsperren/i, 'Entsperrt'], [/^aktivieren/i, 'Aktiviert'], [/^deaktivieren/i, 'Deaktiviert'], [/^(archivieren|ablegen)/i, 'Archiviert'], [/^wiederherstellen/i, 'Wiederhergestellt'], [/^abschlie(ß|ss)en/i, 'Abgeschlossen'], [/^übernehmen/i, 'Übernommen'], [/^hinzufügen/i, 'Hinzugefügt'], [/^speichern/i, 'Gespeichert'], [/^kopieren/i, 'Kopiert']];
+  const MAP = [[/^wieder öffnen/i, 'Wieder geöffnet'], [/^(als )?gelesen(?![a-zäöüß])/i, 'Als gelesen markiert'], [/^erledigt(?![a-zäöüß])/i, 'Erledigt'], [/^genehmigen/i, 'Genehmigt'], [/^annehmen/i, 'Angenommen'], [/^ablehnen/i, 'Abgelehnt'], [/^freischalten/i, 'Freigeschaltet'], [/^freigeben/i, 'Freigegeben'], [/^sperren/i, 'Gesperrt'], [/^entsperren/i, 'Entsperrt'], [/^aktivieren/i, 'Aktiviert'], [/^deaktivieren/i, 'Deaktiviert'], [/^(archivieren|ablegen)/i, 'Archiviert'], [/^wiederherstellen/i, 'Wiederhergestellt'], [/^abschlie(ß|ss)en/i, 'Abgeschlossen'], [/^übernehmen/i, 'Übernommen'], [/^hinzufügen/i, 'Hinzugefügt'], [/^speichern/i, 'Gespeichert'], [/^kopieren/i, 'Kopiert']];
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.closest(SKIP)) return;
     try { if (!RM() && b.animate) b.animate([{ transform: 'scale(.94)', boxShadow: '0 0 0 0 rgba(245,196,0,.6)' }, { transform: 'scale(1)', boxShadow: '0 0 0 12px rgba(245,196,0,0)' }], { duration: 420, easing: 'ease-out' }); } catch (x) {}
-    const t0 = b.textContent, label = (t0 || '').trim().replace(/^[^A-Za-zÄÖÜäöü]+/, ''), hit = MAP.find(m => m[0].test(label)); if (!hit) return;
+    const t0 = b.textContent, label = (t0 || '').trim().replace(/^[^A-Za-zÄÖÜäöü]+/, ''), hit = !WEX_VIEW.test(label) && MAP.find(m => m[0].test(label)); if (!hit) return;
     const T = () => document.querySelectorAll('#toastStack .ti, #toast .ti').length, n0 = T();
     setTimeout(() => {
       try {
