@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.36.0';
+window.WEX_BASE_VERSION = '1.37.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1488,7 +1488,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
    Knopf oben vor „?“ in jeder App (erscheint mit wexNmStart, also erst nach der Freischaltung) und data-wexpeople auf beliebigen Knöpfen.
    Daten: pubnames/people = { p: { uid: { n: Name (bei „Nur Vorname“ nur die Kurzform), g: Gruppe, c: 1 = hat den Chat } } }, schreibt nur der
    Server (functions/names.js). Dort fehlen Gesperrte, Entfernte, Wartende und alle mit users/{uid}.nl (nicht in der Liste zeigen).
-   nl stellt jedes Mitglied hier im Fenster selbst ein, der Super-Admin auch in WexSuperAdmin.
+   nl setzt nur der Super-Admin (WexSuperAdmin); Mitglieder können sich nicht selbst ausblenden.
    Bilder kommen aus avatars/{uid} und werden erst geladen, wenn die Zeile zu sehen ist.
    Namen in den Apps: data-wexp="uid" data-wexpn="Name" macht einen Namen antippbar (öffnet die Person). Keine E-Mail, Nummer, Stunden, Beträge. */
 (function () {
@@ -1546,16 +1546,9 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
     if (!P) { b.innerHTML = '<p class="wexfbT">' + (navigator.onLine === false ? 'Du bist offline. Die Liste braucht Internet.' : 'Die Liste ist gerade nicht verfügbar. Bitte versuche es in ein paar Minuten noch einmal.') + '</p>'; return; }
     const gs = [...new Set(list().map(x => x.g).filter(Boolean))].sort((a, c) => G[a].localeCompare(G[c], 'de')); if (grp && !gs.includes(grp)) grp = '';
     b.innerHTML = '<div class="wexpF"><input type="search" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off" enterkeyhint="search" value="' + esc(q) + '">' + (gs.length > 1 ? '<select aria-label="Gruppe"><option value="">Alle Gruppen</option>' + gs.map(g => '<option value="' + esc(g) + '"' + (g === grp ? ' selected' : '') + '>' + esc(G[g]) + '</option>').join('') + '</select>' : '') + '</div><small class="wexpN" aria-live="polite"></small><div class="wexpL"></div>' +
-      (pick ? (pick.note ? '<p class="wexfbT">' + esc(pick.note) + '</p>' : '') : wexNkOn() ? '<button type="button" class="wexpK" data-wp="nick"><b>Dein Spitzname</b><span data-wexnkv>' + (esc(wexNk(C.uid)) || 'noch keiner') + '</span></button>' : '') + '<label class="wexfbD wexpS"' + (pick ? ' hidden' : '') + '><input type="checkbox"' + (me && me.nl === true ? '' : ' checked') + '><span><b>Mich in dieser Liste zeigen</b><br>Alle freigeschalteten Mitglieder sehen Name, Gruppe und Profilbild.</span></label>';
-    const i = b.querySelector('input[type=search]'), s = b.querySelector('select'), t = b.querySelector('.wexpS input');
+      (pick ? (pick.note ? '<p class="wexfbT">' + esc(pick.note) + '</p>' : '') : wexNkOn() ? '<button type="button" class="wexpK" data-wp="nick"><b>Dein Spitzname</b><span data-wexnkv>' + (esc(wexNk(C.uid)) || 'noch keiner') + '</span></button>' : '');
+    const i = b.querySelector('input[type=search]'), s = b.querySelector('select');
     i.oninput = () => { q = i.value; rows(); }; if (s) s.onchange = () => { grp = s.value; rows(); };
-    t.onchange = () => {
-      const on = t.checked, u = C.uid, old = P[u];
-      if (window.__DEMO) { me.nl = !on; return say('In der Übung wird nichts geändert.'); }
-      t.disabled = true;
-      C.F.updateDoc(C.F.doc(C.db, 'users', u), { nl: !on }).then(() => { me.nl = !on; at = 0; if (!on) delete P[u]; else if (!old) P[u] = { n: me.name || '', g: me.grp || '', c: me.chat === true ? 1 : 0 }; rows(); say(on ? 'Du stehst wieder in der Liste.' : 'Du stehst nicht mehr in der Liste.'); })
-        .catch(e => { t.checked = !on; say('Nicht gespeichert: ' + (e.code || e.message)); }).finally(() => { t.disabled = false; });
-    };
     rows();
   }
   function person(u, name, zur) {
@@ -1644,11 +1637,11 @@ window.wexPriv = (() => {
   const APPS = {
     sl: { n: 'Strichliste', on: u => u.slBlock !== true,
       what: ['<b>Buchungen:</b> welches Getränk, wann und an welchem Tag; Korrekturen und Rückfragen dazu.', '<b>Abrechnung:</b> Zahlungen und Anträge mit Kommentar, Buskosten, Zahlungsaufforderungen, Rechnungen und Belege. Dazu interne Kommentare der Kasse zu Zahlungen; sie sehen nur Kassenwart, Vorstand und Super-Admin, Auskunft darüber gibt es auf Anfrage.',
-        '<b>Familie (freiwillig):</b> wer deine Getränke mitbezahlt oder für wen du bezahlst, und seit wann.',
+        '<b>Familie (freiwillig):</b> wer deine Getränke mitbezahlt oder für wen du bezahlst, seit wann, ein Limit je Monat und ob du deine einzelnen Getränke freigibst. Für Kinder ohne Handy der Name, den du einträgst, und was du für sie buchst.',
         '<b>Jugendschutz:</b> ob du unter 18 bist – nur wenn ein Admin das einträgt, damit für dich kein Alkohol gebucht werden kann.',
         '<b>Bus-Check-in:</b> dass und wann du im Bus eingecheckt hast. Bei „Ich bin im Bus“ wird einmal dein Standort ermittelt und mit dem des Bus-Leiters verglichen (der teilt seinen, solange der Check-in läuft). Standorte sehen nur Admins; sie werden gelöscht, wenn der Check-in beendet wird.',
         '<b>Spiele und Extras:</b> Spielergebnisse, Easter Eggs und „Ich fahre heute“ (freiwillig, nur für den Tag).'],
-      who: ['<b>Getränke-Admins, Vorstand, Kassenwart, Super-Admin:</b> deine Buchungen und die Abrechnung.', '<b>Wer in der Familie für dich bezahlt:</b> nur deine Summen (Anzahl, Kosten, bezahlt, offen), nicht was und wann du getrunken hast.', '<b>Andere Mitglieder:</b> nichts von deinen Buchungen. Je nach Einstellung des Vereins Name, Profilbild und Gruppe bei gemeinsamen Hinweisen, in einer Bestenliste und bei Spielen.'] },
+      who: ['<b>Getränke-Admins, Vorstand, Kassenwart, Super-Admin:</b> deine Buchungen und die Abrechnung.', '<b>Wer in der Familie für dich bezahlt:</b> deine Summen (Anzahl, Kosten, bezahlt, offen, bei einem Limit der laufende Monat) und nach jedem Ausflug den Betrag der ganzen Familie. Einzelne Getränke nur, wenn du sie freigibst.', '<b>Andere Mitglieder:</b> nichts von deinen Buchungen. Je nach Einstellung des Vereins Name, Profilbild und Gruppe bei gemeinsamen Hinweisen, in einer Bestenliste und bei Spielen.'] },
     st: { n: 'Stundentracker', on: u => u.std === true && u.stdBlock !== true,
       what: ['<b>Arbeitsstunden:</b> Datum, Tätigkeit, Stunden, Notiz und ob sie genehmigt wurden (von wem, wann).', '<b>Einsätze:</b> deine Meldungen (Wunsch- und Ausweichschichten, Höchstzahl, Kommentar), Absagen, Einteilung und abgegebene Schichten.',
         '<b>Pflichtstunden:</b> Soll, Erinnerungen und ggf. Rechnungen über fehlende Stunden.', '<b>Lesebestätigungen</b> für „Nachricht an alle“.'],
@@ -1677,7 +1670,7 @@ window.wexPriv = (() => {
       '<h4>In allen Apps</h4>' + li([
         '<b>Konto:</b> Name, E-Mail-Adresse, Mitgliedsnummer, Gruppe, Zeitpunkt der Registrierung, freigeschaltete Apps und deine Bestätigung dieses Hinweises. Dein Passwort sehen wir nicht, es liegt verschlüsselt bei Google Firebase.',
         '<b>Profilbild</b> (freiwillig): sichtbar für freigeschaltete Mitglieder.',
-        '<b>Mitgliederliste:</b> Name, Gruppe, Profilbild und ob du den Chat hast, sehen alle freigeschalteten Mitglieder. Ein Spitzname (freiwillig) steht für sie über deinem Namen. Du kannst dich dort selbst ausblenden (Personen-Knopf oben). Auf Wunsch zeigt der Verein nur deinen Vornamen.',
+        '<b>Mitgliederliste:</b> Name, Gruppe, Profilbild und ob du den Chat hast, sehen alle freigeschalteten Mitglieder. Ein Spitzname (freiwillig) steht für sie über deinem Namen. Auf Wunsch zeigt der Verein nur deinen Vornamen.',
         '<b>Nutzung:</b> wann du eine App zuletzt geöffnet hast und mit welcher Version (sehen nur Admins).',
         '<b>Benachrichtigungen</b> (freiwillig): eine Kennung deines Handys. Zugestellt wird über Google und den Hersteller deines Handys oder Browsers. Ein Verlauf der Meldungen aus Strichliste und Stundentracker bleibt 14 Tage für den Super-Admin sichtbar.',
         '<b>Kontakt &amp; Feedback:</b> deine Nachricht mit Name und E-Mail, bei Fehlern auf Wunsch Geräte-Infos und ein Screenshot. Zur Behebung kann der Super-Admin den Text und die Geräte-Infos einer Fehlermeldung an GitHub (dort öffentlich lesbar) und an den KI-Dienst Claude von Anthropic geben, ohne Name, E-Mail und Screenshot.',
@@ -1767,7 +1760,7 @@ window.wexPrivacy = function (o) {
     const many = async (g, n, c, f = 'uid') => { try { const s = await F.getDocs(F.query(F.collection(o.db, c), F.where(f, '==', id))); if (s.docs.length) (out[g] = out[g] || {})[n] = s.docs.map(d => conv(d.data())); } catch (e) { miss.push(n); console.warn('Auskunft', c, e.code || e); } };
     const J = [one('konto', 'profil', 'users'), many('konto', 'nachrichtenAnDenVerein', 'msgs')];
     if (L.includes('sl') || L.includes('st')) J.push(one('konto', 'profilbild', 'avatars'));
-    if (L.includes('sl')) J.push(many('strichliste', 'buchungen', 'scans'), many('strichliste', 'zahlungen', 'pays'), many('strichliste', 'antraegeAufBegleichung', 'payreq'), many('strichliste', 'buskosten', 'buscosts'), one('strichliste', 'zaehler', 'ustats'), one('strichliste', 'familie', 'fam'), many('strichliste', 'familieFuerDieIchZahle', 'fam', 'payer'));
+    if (L.includes('sl')) J.push(many('strichliste', 'buchungen', 'scans'), many('strichliste', 'zahlungen', 'pays'), many('strichliste', 'antraegeAufBegleichung', 'payreq'), many('strichliste', 'buskosten', 'buscosts'), one('strichliste', 'zaehler', 'ustats'), one('strichliste', 'familie', 'fam'), many('strichliste', 'familieFuerDieIchZahle', 'fam', 'payer'), one('strichliste', 'kinderOhneHandy', 'famkids'));
     if (L.includes('st')) J.push(many('stundentracker', 'stunden', 'stunden'), many('stundentracker', 'einsatzMeldungen', 'einsatzMeld'), many('stundentracker', 'soll', 'stdsoll'), many('stundentracker', 'erinnerungen', 'stdrem'), many('stundentracker', 'rechnungen', 'stdinv'), many('stundentracker', 'nachrichtenAnStundenAdmins', 'stdmsgs'));
     if (L.includes('um')) J.push(many('umzug', 'busplaetze', 'umzSeat'), many('umzug', 'selbstfahrer', 'umzSelf'), many('umzug', 'absagen', 'umzNo'));
     if (L.includes('ch')) J.push(one('chat', 'einstellungen', 'chatState'), many('chat', 'geplanteNachrichten', 'chatSched', 'by'), many('chat', 'storys', 'chatStory', 'by'), many('chat', 'angeseheneStorys', 'chatStoryViews', 'uid'), (async () => {
