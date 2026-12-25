@@ -28,6 +28,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="description" content="Einsätze und Arbeitsstunden der Wexhainer Narrenzunft." />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="de_DE" />
+<meta property="og:title" content="WexStunden" />
+<meta property="og:description" content="Einsätze und Arbeitsstunden der Wexhainer Narrenzunft." />
+<meta property="og:url" content="https://firestorm1902.github.io/wexhainis-stundentracker/" />
+<meta property="og:image" content="https://firestorm1902.github.io/wexhainis-stundentracker/share.jpg?v=1" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
 <title>Wexhainer Stundentracker</title>
 <link rel="stylesheet" href="/wexhainis-stundentracker/core/wex-core.css">
 <style>
@@ -732,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.86.0';
+const APP_VERSION = '1.86.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4388,6 +4399,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.86.1', ['Link verschickt: In WhatsApp und Co. erscheint jetzt ein Vorschaubild mit kurzer Beschreibung.', 'Falsche Links führen auf eine eigene Seite mit Knopf zurück in die App.', 'Suchmaschinen wie Google werden gebeten, die App nicht anzuzeigen.']],
   ['1.86.0', ['Die Lade-Wespen sind jetzt immer kurz zu sehen, auch bei schnellem Netz.']],
   ['1.85.0', ['Neue Lade-Wespen: Beim Excel-Export und bei der Mitgliederliste stempelt sie an der Stechuhr, beim Backup trägt sie Kisten ins Regal.', 'Behoben: Der Excel-Export konnte 20 Sekunden hängen und dann abbrechen, wenn alle Einträge schon auf dem Gerät waren.']],
   ['1.84.0', ['Kopfzeile: alles in einer Zeile, damit mehr Platz für den Inhalt bleibt. Dein Konto öffnest du über dein Profilbild oben rechts.', 'Die schwebenden Knöpfe am Rand sind jetzt ausgeschaltet. Wer sie möchte, schaltet sie im Konto unter „Schwebende Knöpfe“ ein.']],
