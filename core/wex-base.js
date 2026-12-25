@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.38.0';
+window.WEX_BASE_VERSION = '1.39.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -332,6 +332,7 @@ function hap(p) { try { if (fxMode() !== 'aus' && navigator.vibrate && !(typeof 
     cap: '<path d="M81 37Q82 25 97 25Q112 25 113 37Q97 32 81 37Z" fill="#c8402f"/><path d="M96 33Q110 32 121 38Q112 41 98 38Z" fill="#93291c"/>',
     beret: '<path d="M80 35Q78 22 97 23Q118 22 115 33Q98 29 80 35Z" fill="#5a4a8c"/><path d="M96 23v-4" stroke="#5a4a8c" stroke-width="2.4" stroke-linecap="round"/>',
     phones: '<path d="M80.500 43Q79 24.500 97 24.500Q115 24.500 113.500 43" stroke="#d94b4b" stroke-width="3.6" fill="none"/><rect x="77" y="38" width="7" height="13" rx="3.500" fill="#a52c2c"/><rect x="110.500" y="38" width="6" height="13" rx="3" fill="#a52c2c"/>',
+    helm: '<path d="M81 37Q81 22 97 22Q113 22 113 37Z" fill="#f07800"/><path d="M93 23Q97 20 101 23V35H93Z" fill="#ffa03c"/><path d="M77 38Q97 31 118 38" stroke="#b85a00" stroke-width="3.400" stroke-linecap="round" fill="none"/>',
     none: ''
   };
   const wasp = (h, arm, specs) => '<g class="kb"><g class="kf" fill="#fff" stroke="#a9a493" stroke-width="1"><ellipse cx="78" cy="58" rx="9" ry="17" transform="rotate(-48 78 58)" fill-opacity=".8"/><ellipse cx="80" cy="70" rx="6" ry="12" transform="rotate(-72 80 70)" fill-opacity=".65"/></g>' +
@@ -359,6 +360,10 @@ function hap(p) { try { if (fxMode() !== 'aus' && navigator.vibrate && !(typeof 
       wasp('none', `<g class="kw"><path d="M109 70Q120 72 133 62" stroke-width="3" ${L}/><path d="M129 56Q137 53 142 59Q143 66 137 69Q129 69 129 56Z" fill="#fffdf3" stroke="#a9a493" stroke-width="1.200"/></g>`) + [[172, 38, 0], [130, 36, .8], [160, 32, 1.6]].map(([x, y, d]) => `<path class="kx" style="animation-delay:${d}s;transform-origin:${x}px ${y}px" d="M${x} ${y - 6}L${x + 1.600} ${y - 1.600}L${x + 6} ${y}L${x + 1.600} ${y + 1.600}L${x} ${y + 6}L${x - 1.600} ${y + 1.600}L${x - 6} ${y}L${x - 1.600} ${y - 1.600}Z" fill="${G}" stroke="#b98d00" stroke-width=".6"/>`).join(''),
     tally: () => `<path d="M153 88L146 101M153 88L160 101" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/><circle cx="153" cy="64" r="26" fill="#f3e7cb" stroke="#b99c62" stroke-width="2"/><circle cx="153" cy="64" r="21.500" fill="none" stroke="#c23b2c" stroke-width="1.200"/>${R.map(i => i < 4 ? `<path class="kl" style="animation-name:kwL${i}" d="M${143 + i * 6.500} 54v20" stroke="#2b2a26" stroke-width="2.800" stroke-linecap="round"/>` : `<path class="kl" style="animation-name:kwL4" d="M139 70L167 58" stroke="#c23b2c" stroke-width="2.800" stroke-linecap="round"/>`).join('')}` +
       wasp('none', `<g class="ka"><path d="M109 70Q119 73 127 65" stroke-width="3" ${L}/><path d="M122 72L135 58" stroke="#e08a2c" stroke-width="3.600"/><path d="M135 58l3.200-3.500" stroke="#2b2a26" stroke-width="2.600" stroke-linecap="round"/></g>`),
+    // Umleitung: Bauhelm und Kelle, daneben das gelbe Schild mit laufendem Pfeil
+    umleitung: () => `<path d="M154 100V56M142 101H166" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/><rect x="128" y="24" width="52" height="34" rx="3" fill="${G}" stroke="${K}" stroke-width="1.800"/><text x="154" y="36" text-anchor="middle" font-size="9.500" font-weight="700" fill="${K}">Umleitung</text><g class="kv"><path d="M139 47.500h22" stroke="${K}" stroke-width="4"/><path d="M160 41l10 6.500-10 6.500z" fill="${K}"/></g>` +
+      `<rect x="130" y="72" width="48" height="10" rx="2" fill="#fff" stroke="#8d8877" stroke-width="1"/><path d="M134 82l6-10h7l-6 10zM148 82l6-10h7l-6 10zM162 82l6-10h7l-6 10z" fill="#d93a2b"/><circle class="kd" cx="133" cy="68" r="3" fill="#ff9a1f"/><circle class="kd" cx="175" cy="68" r="3" fill="#ff9a1f" style="animation-delay:.5s"/>` +
+      wasp('helm', `<g class="kq"><path d="M109 70Q117 72 121 62" stroke-width="3" ${L}/><path d="M121 64V50" stroke="#8d8877" stroke-width="2.400" stroke-linecap="round"/><circle cx="121" cy="45" r="6.500" fill="#fff" stroke="#d93a2b" stroke-width="2.600"/><circle cx="121" cy="45" r="2.400" fill="#d93a2b"/></g>`),
     clock: () => `<rect x="134" y="28" width="40" height="72" rx="4" fill="#38362f" stroke="#8d8877" stroke-width="1.500"/><circle cx="154" cy="47" r="13" fill="#fffdf3" stroke="#8d8877" stroke-width="1.500"/><path d="M154 37v2.500M154 54.500V57M144 47h2.500M161.500 47H164" stroke="${K}" stroke-width="1.500"/><path class="kr ks" style="transform-origin:154px 47px" d="M154 47v-8" stroke="${K}" stroke-width="2" stroke-linecap="round"/><path class="kr k3" style="transform-origin:154px 47px" d="M154 47v-5.500" stroke="#c23b2c" stroke-width="2.400" stroke-linecap="round"/><rect x="140" y="68" width="28" height="5" rx="2" fill="${K}"/><circle class="kd" cx="167" cy="91" r="2.200" fill="#6fe08f"/><path d="M142 91h14" stroke="${G}" stroke-width="2.600" stroke-linecap="round"/>` +
       wasp('cap', `<g class="kz"><path d="M109 72Q122 78 136 70" stroke-width="3" ${L}/><path d="M136 60H156V84H136Z" fill="#fffdf3" stroke="#b8b3a4" stroke-width="1.200"/><path d="M139.500 65.500h13M139.500 70h13M139.500 74.500h8" stroke="#a9a493" stroke-width="1.500"/></g>`) + `<path d="M134.700 73H173.300V96H134.700Z" fill="#38362f"/><path d="M142 91h14" stroke="${G}" stroke-width="2.600" stroke-linecap="round"/><circle class="kd" cx="167" cy="91" r="2.200" fill="#6fe08f"/>`
   };
@@ -1615,6 +1620,8 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
     if (gone || !free || navigator.onLine === false) return false;
     // Aus einer installierten App: WexApps liegt dann außerhalb und kann sich dort nicht selbst installieren (Hinweis in WexApps)
     try { if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) sessionStorage.setItem('wex_frompwa', '1'); } catch (e) {}
+    // WexApps zeigt damit die Umleitungs-Seite (Wespe, Anleitung zum Installieren): woher, mit welchem Ziel
+    try { sessionStorage.setItem('wex_via', JSON.stringify({ k, q: q.has('go') || q.has('e') || q.has('scan'), t: Date.now() })); } catch (e) {}
     gone = true; location.replace('/wexhainis-apps/#' + k + (q.toString() ? '?' + q.toString() : '')); return true;
   }
   window.wexHubFlag = u => { try { if (on(u)) localStorage.setItem(K, '1'); else localStorage.removeItem(K); } catch (e) {} };
