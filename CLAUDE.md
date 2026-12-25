@@ -90,3 +90,6 @@ Die Admin-App schätzt unter Mehr → Kosten & Nutzung die Monatskosten aller Ap
 - Online = nur grüner Punkt am Profilbild in der Kopfzeile (`html.wexon`, Kern); das Schild `#net` erscheint nur bei offline, wartend, Fehler. Text dafür genau `online` lassen.
 - Netzanzeige mit `wexNetT(online)` aus dem Kern, neu zeichnen bei `online`, `offline` und `wexpend` (zählt wartende Einträge, auch nach Neustart). Neue Hintergrund-Schreibvorgänge („gelesen“, „zuletzt da“) in `pendOk` im Kern ausnehmen.
 - Schreibvorgänge an Knöpfen über `wexSend(fn, late)` abwarten, damit ohne Netz nichts hängt. Transaktionen gehen offline nicht: vorher eine klare Meldung zeigen.
+
+## Ladeanimationen
+Nur über den Kern: `wexWait(art, text, klein)` und `wexWaitBox(art, text)` (siehe `core/README.md` im Stundentracker). Nur dort, wo man wirklich wartet; kurze Listen behalten `.skel`. Fortschritt über `[data-kwt]` ändern, nicht neu zeichnen.

@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.34.3';
+window.WEX_BASE_VERSION = '1.35.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -35,7 +35,7 @@ window.wexSettle = (doc, still = 400, max = 2000) => {
   return () => {
     const now = performance.now(), b = doc.body; if (!b || doc.readyState === 'loading') return false;
     const txt = b.innerText;
-    if (txt.trim().length < 41 || [...doc.querySelectorAll('.skel')].some(vis) || [...doc.querySelectorAll('.empty')].some(x => /^(Lade|Prüfe) /.test(x.textContent) && vis(x))) { t1 = 0; sig = ''; return false; }
+    if (txt.trim().length < 41 || [...doc.querySelectorAll('.skel')].some(vis) || [...doc.querySelectorAll('.empty')].some(x => /^(Lade|Prüfe) /.test(x.textContent) && vis(x)) || [...doc.querySelectorAll('.kwait')].some(x => !x.closest('.kwbox') && vis(x))) { t1 = 0; sig = ''; return false; }
     if (!t1) t1 = now;
     const H = (doc.defaultView || window).innerHeight, s = doc.documentElement.scrollHeight + ':' + txt.length;
     if (s !== sig) { sig = s; t = now; }
@@ -315,6 +315,58 @@ const FXL = () => fxMode() !== 'normal';
 fxApply();
 // Haptik (kurzes Vibrieren; aus bei Effekte „Aus“)
 function hap(p) { try { if (fxMode() !== 'aus' && navigator.vibrate && !(typeof dndOn === 'function' && dndOn())) navigator.vibrate(p); } catch (e) {} }
+/* ---------- Lade-Wespe (wexWait, wexWaitBox) ----------
+   wexWait(art, text, klein) → HTML: Wespe bei der Arbeit, nur dort, wo man wirklich wartet (kurze Listen behalten graue Platzhalter).
+   Arten: kasse (zählt Münzen), film (Kamera), type (Schreibmaschine), box (Kisten ins Regal), album, cup (Pokal), tally (Striche), clock (Stechuhr).
+   Text später ändern: Element [data-kwt] beschreiben, nicht neu zeichnen, sonst beginnt die Bewegung von vorn.
+   wexWaitBox(art, text) → { text(t), done() }: Karte über der Seite für längere Vorgänge ohne eigenen Platz. Kommt erst nach 0,3 s, sperrt nichts.
+   Bei Effekte „Aus“ oder „Bewegung reduzieren“ steht das Bild still. Aussehen: .kwait in wex-core.css (bewegt nur transform und opacity). */
+(function () {
+  const G = '#f5c400', K = '#111', L = 'stroke="currentColor" fill="none" stroke-linecap="round"';
+  const hat = {
+    visor: '<path d="M80 38Q82 24 97 24Q112 24 114 38Q97 32 80 38Z" fill="#2f8f5b"/><path d="M80 38Q98 31 119 40Q117 43 113 42Q97 36 81 41Z" fill="#1f6b42"/>',
+    cap: '<path d="M81 37Q82 25 97 25Q112 25 113 37Q97 32 81 37Z" fill="#c8402f"/><path d="M96 33Q110 32 121 38Q112 41 98 38Z" fill="#93291c"/>',
+    beret: '<path d="M80 35Q78 22 97 23Q118 22 115 33Q98 29 80 35Z" fill="#5a4a8c"/><path d="M96 23v-4" stroke="#5a4a8c" stroke-width="2.4" stroke-linecap="round"/>',
+    phones: '<path d="M80.500 43Q79 24.500 97 24.500Q115 24.500 113.500 43" stroke="#d94b4b" stroke-width="3.6" fill="none"/><rect x="77" y="38" width="7" height="13" rx="3.500" fill="#a52c2c"/><rect x="110.500" y="38" width="6" height="13" rx="3" fill="#a52c2c"/>',
+    none: ''
+  };
+  const wasp = (h, arm, specs) => '<g class="kb"><g class="kf" fill="#fff" stroke="#a9a493" stroke-width="1"><ellipse cx="78" cy="58" rx="9" ry="17" transform="rotate(-48 78 58)" fill-opacity=".8"/><ellipse cx="80" cy="70" rx="6" ry="12" transform="rotate(-72 80 70)" fill-opacity=".65"/></g>' +
+    `<ellipse cx="96" cy="78" rx="16" ry="22" fill="${G}"/><path d="M81.500 70Q96 75 110.500 70M80 80Q96 85 112 80M83 90Q96 95 109 90" stroke="${K}" stroke-width="5" fill="none"/>` +
+    `<path d="M91 27Q88 15 80 14M102 27Q105 15 113 15" stroke-width="2.200" ${L}/><circle cx="80" cy="14" r="2.400" fill="currentColor"/><circle cx="113" cy="15" r="2.400" fill="currentColor"/><circle cx="97" cy="42" r="16" fill="${G}"/>` + hat[h] +
+    `<g fill="#fff" stroke="${K}" stroke-width="${specs ? 1.6 : .8}"><circle cx="93" cy="45" r="5"/><circle cx="106" cy="45" r="5"/></g>${specs ? `<path d="M98 45h3" stroke="${K}" stroke-width="1.600"/>` : ''}<g class="ke" fill="${K}"><circle cx="93.500" cy="45" r="2"/><circle cx="106.500" cy="45" r="2"/></g><path d="M96 53.500q4 2.500 7.500 0" stroke="${K}" stroke-width="1.700" fill="none" stroke-linecap="round"/>` +
+    `<path d="M84 72Q76 82 84 88" stroke-width="3" ${L}/>${arm || `<path class="ka" d="M109 70Q120 70 128 58" stroke-width="3" ${L}/>`}</g>`;
+  // Teil i (0–4) erscheint an der Hand und wandert an seinen Platz; h = Höhe der Hand gegenüber dem Platz, x = Abstand zur Hand
+  const drop = (i, h, x, s) => `<g class="kc" style="--h:${h}px;--x:${x}px;animation-name:kwC${i}">${s}</g>`;
+  const R = [0, 1, 2, 3, 4], ok = (x, y) => `<g class="kp"><path d="M${x - 5} ${y}l3.500 4 7-8" stroke="#1f8a4c" stroke-width="2.800" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  const ART = {
+    kasse: () => '<g stroke="#8d8877" stroke-width="1.5"><path d="M18 60L24 42H54L62 60Z" fill="#4a483f"/><rect x="26" y="29" width="26" height="14" rx="3" fill="#1d3326"/><rect x="11" y="60" width="56" height="40" rx="4" fill="#38362f"/><rect x="16" y="80" width="46" height="15" rx="2.5" fill="#4a483f"/></g>' +
+      `<path d="M34 87.500h10" stroke="${G}" stroke-width="2.6" stroke-linecap="round"/><g fill="#d9d4c4"><circle cx="28" cy="50" r="2"/><circle cx="35.500" cy="50" r="2"/><circle cx="43" cy="50" r="2"/><circle cx="50.500" cy="50" r="2"/><circle cx="25" cy="70" r="2.200"/><circle cx="35" cy="70" r="2.200"/><circle cx="45" cy="70" r="2.200"/><circle cx="55" cy="70" r="2.200" fill="${G}"/></g><text x="39" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#6fe08f">€</text>` +
+      wasp('visor', '', true) + R.map(i => drop(i, i * 6 - 40, -24, `<ellipse cx="152" cy="${95 - i * 6}" rx="14" ry="4.6" fill="${G}" stroke="#7d5f00" stroke-width="1.6"/>`)).join('') + ok(152, 54),
+    film: () => { const reel = (x, y) => `<g class="kr" style="transform-origin:${x}px ${y}px"><circle cx="${x}" cy="${y}" r="11" fill="#4a483f" stroke="#8d8877" stroke-width="1.5"/><g fill="#d9d4c4"><circle cx="${x}" cy="${y - 6}" r="2.600"/><circle cx="${x + 5.2}" cy="${y + 3}" r="2.600"/><circle cx="${x - 5.2}" cy="${y + 3}" r="2.600"/></g></g>`;
+      return `<path d="M148 72L134 100M148 72V100M148 72L162 100" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/>${reel(139, 35)}${reel(160, 38)}<rect x="130" y="48" width="36" height="25" rx="3" fill="#38362f" stroke="#8d8877" stroke-width="1.5"/><path d="M166 55l11-5v21l-11-5z" fill="#4a483f" stroke="#8d8877" stroke-width="1.5"/><circle class="kd" cx="137" cy="55" r="2.600" fill="#e0402f"/>` +
+        wasp('beret', `<path class="kq" d="M109 70Q119 73 130 66" stroke-width="3" ${L}/>`, false) + `<g class="kr" style="transform-origin:130px 66px"><path d="M130 66v-7" stroke="#d9d4c4" stroke-width="2.600" stroke-linecap="round"/><circle cx="130" cy="59" r="2.400" fill="${G}"/></g>`; },
+    type: () => `<path d="M118 88H180M124 88V100M174 88V100" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/><g class="kv"><rect x="134" y="38" width="32" height="34" rx="1.500" fill="#fffdf3" stroke="#b8b3a4" stroke-width="1"/>${R.map(i => `<path class="kl" style="animation-name:kwL${i}" d="M139 ${44 + i * 5.500}h${[20, 22, 14, 21, 11][i]}" stroke="#55524a" stroke-width="1.800" stroke-linecap="round"/>`).join('')}<path d="M128 70H172" stroke="#8d8877" stroke-width="5" stroke-linecap="round"/></g><path d="M130 72H170L175 87H125Z" fill="#2f6f8f" stroke="#1c4a61" stroke-width="1.500"/><g fill="#e9e4d4"><circle cx="136" cy="78" r="1.900"/><circle cx="143" cy="78" r="1.900"/><circle cx="150" cy="78" r="1.900"/><circle cx="157" cy="78" r="1.900"/><circle cx="164" cy="78" r="1.900"/><circle cx="139" cy="83" r="1.900"/><circle cx="146" cy="83" r="1.900"/><circle cx="153" cy="83" r="1.900"/><circle cx="160" cy="83" r="1.900"/></g>` +
+      wasp('phones', `<path class="kt" d="M109 70Q122 66 134 77" stroke-width="3" ${L}/><path class="kt k2" d="M106 77Q118 74 130 82" stroke-width="3" ${L}/>`, true),
+    box: () => { const P = [[128, 82], [152, 82], [128, 57], [152, 57], [140, 32]], C = ['#c98f4e', '#b67c3c', '#d6a263', '#c98f4e', '#b67c3c'];
+      return '<path d="M124 101V42M178 101V42M124 75H178M124 50H178M124 100H178" stroke="#8d8877" stroke-width="2.600" stroke-linecap="round"/>' + wasp('cap') + P.map(([x, y], i) => drop(i, 50 - y, 112 - x, `<rect x="${x}" y="${y}" width="22" height="17" rx="1.500" fill="${C[i]}" stroke="#7a4f1f" stroke-width="1.300"/><path d="M${x + 11} ${y}v6" stroke="#f1d9b0" stroke-width="4"/><path d="M${x + 4} ${y + 12}h6" stroke="#7a4f1f" stroke-width="1.300"/>`)).join(''); },
+    album: () => { const pg = (x, c1, c2) => `<rect x="${x}" y="58" width="26" height="34" rx="1.500" fill="#fffdf3" stroke="#b8b3a4" stroke-width="1"/><rect x="${x + 4}" y="62" width="18" height="12" rx="1" fill="${c1}"/><rect x="${x + 4}" y="78" width="11" height="9" rx="1" fill="${c2}"/>`;
+      return `<path d="M120 54H179V95H120Z" fill="#8c2f39" stroke="#5e1c25" stroke-width="1.500" stroke-linejoin="round"/><path d="M130 95L126 101M169 95L173 101" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/>${pg(123.5, '#7fb8d8', G)}${pg(149.5, '#e58a4a', '#7dbb74')}<g class="kg">${pg(149.5, '#d678a0', '#7fb8d8')}</g>` + wasp('none', '', true); },
+    cup: () => `<path d="M134 101H166V94H134Z" fill="#4a483f" stroke="#8d8877" stroke-width="1.500"/><path d="M146 94Q149 82 149 78H151Q151 82 154 94Z" fill="#d9a400" stroke="#7d5f00" stroke-width="1.300"/><path d="M135 50Q122 50 126 61Q129 69 139 69M165 50Q178 50 174 61Q171 69 161 69" fill="none" stroke="#d9a400" stroke-width="3.400"/><path d="M134 44H166Q167 78 150 79Q133 78 134 44Z" fill="${G}" stroke="#7d5f00" stroke-width="1.500"/><path d="M141 50Q141 65 146 71" stroke="#fff6c4" stroke-width="3" fill="none" stroke-linecap="round"/><text x="152" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#7d5f00">1</text>` +
+      wasp('none', `<g class="kw"><path d="M109 70Q120 72 133 62" stroke-width="3" ${L}/><path d="M129 56Q137 53 142 59Q143 66 137 69Q129 69 129 56Z" fill="#fffdf3" stroke="#a9a493" stroke-width="1.200"/></g>`) + [[172, 38, 0], [130, 36, .8], [160, 32, 1.6]].map(([x, y, d]) => `<path class="kx" style="animation-delay:${d}s;transform-origin:${x}px ${y}px" d="M${x} ${y - 6}L${x + 1.600} ${y - 1.600}L${x + 6} ${y}L${x + 1.600} ${y + 1.600}L${x} ${y + 6}L${x - 1.600} ${y + 1.600}L${x - 6} ${y}L${x - 1.600} ${y - 1.600}Z" fill="${G}" stroke="#b98d00" stroke-width=".6"/>`).join(''),
+    tally: () => `<path d="M153 88L146 101M153 88L160 101" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/><circle cx="153" cy="64" r="26" fill="#f3e7cb" stroke="#b99c62" stroke-width="2"/><circle cx="153" cy="64" r="21.500" fill="none" stroke="#c23b2c" stroke-width="1.200"/>${R.map(i => i < 4 ? `<path class="kl" style="animation-name:kwL${i}" d="M${143 + i * 6.500} 54v20" stroke="#2b2a26" stroke-width="2.800" stroke-linecap="round"/>` : `<path class="kl" style="animation-name:kwL4" d="M139 70L167 58" stroke="#c23b2c" stroke-width="2.800" stroke-linecap="round"/>`).join('')}` +
+      wasp('none', `<g class="ka"><path d="M109 70Q119 73 127 65" stroke-width="3" ${L}/><path d="M122 72L135 58" stroke="#e08a2c" stroke-width="3.600"/><path d="M135 58l3.200-3.500" stroke="#2b2a26" stroke-width="2.600" stroke-linecap="round"/></g>`),
+    clock: () => `<rect x="134" y="28" width="40" height="72" rx="4" fill="#38362f" stroke="#8d8877" stroke-width="1.500"/><circle cx="154" cy="47" r="13" fill="#fffdf3" stroke="#8d8877" stroke-width="1.500"/><path d="M154 37v2.500M154 54.500V57M144 47h2.500M161.500 47H164" stroke="${K}" stroke-width="1.500"/><path class="kr ks" style="transform-origin:154px 47px" d="M154 47v-8" stroke="${K}" stroke-width="2" stroke-linecap="round"/><path class="kr k3" style="transform-origin:154px 47px" d="M154 47v-5.500" stroke="#c23b2c" stroke-width="2.400" stroke-linecap="round"/><rect x="140" y="68" width="28" height="5" rx="2" fill="${K}"/><circle class="kd" cx="167" cy="91" r="2.200" fill="#6fe08f"/><path d="M142 91h14" stroke="${G}" stroke-width="2.600" stroke-linecap="round"/>` +
+      wasp('cap', `<g class="kz"><path d="M109 72Q122 78 136 70" stroke-width="3" ${L}/><path d="M136 60H156V84H136Z" fill="#fffdf3" stroke="#b8b3a4" stroke-width="1.200"/><path d="M139.500 65.500h13M139.500 70h13M139.500 74.500h8" stroke="#a9a493" stroke-width="1.500"/></g>`) + `<path d="M134.700 73H173.300V96H134.700Z" fill="#38362f"/><path d="M142 91h14" stroke="${G}" stroke-width="2.600" stroke-linecap="round"/><circle class="kd" cx="167" cy="91" r="2.200" fill="#6fe08f"/>`
+  };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  window.wexWait = (art, text, sm) => `<div class="kwait${sm ? ' sm' : ''}${RM() ? ' still' : ''}" role="status"><svg viewBox="0 0 184 112" aria-hidden="true"><path d="M4 101H180" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".25"/>${(ART[art] || ART.kasse)()}</svg><span data-kwt>${esc(text)}</span></div>`;
+  window.wexWaitBox = (art, text) => {
+    let el = null, t = text, end = false, t0 = 0;
+    const show = () => { if (end) return; el = document.createElement('div'); el.className = 'kwbox'; el.innerHTML = window.wexWait(art, t); document.body.append(el); t0 = performance.now(); }, T = setTimeout(show, 300);
+    return { text: x => { t = x; const s = el && el.querySelector('[data-kwt]'); if (s) s.textContent = x; },
+      done: () => { if (end) return; end = true; clearTimeout(T); if (el) setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, Math.max(0, 700 - (performance.now() - t0))); } };   // kurz gezeigt: nicht sofort wieder weg
+  };
+})();
 // Schlafende Wespe bei leeren Listen
 /* Mütze der schlafenden Wespe (WEX_HAT): 'x' = Weihnachtsmütze 1.–26. Dezember, 'f' = Fasnetsmütze (orange, gelbe Streifen und Bommel)
    vom 27. Dezember bis Fasnetsdienstag, '' = ohne Mütze ab Aschermittwoch bis Ende November. Aschermittwoch = Ostersonntag − 46 Tage. */

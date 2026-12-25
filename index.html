@@ -732,7 +732,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.84.0';
+const APP_VERSION = '1.85.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1115,7 +1115,8 @@ function rowsListen() {
   stopL('rows');
   const col = F.collection(db, 'stunden');
   const qq = !canAll() ? F.query(col, F.where('uid', '==', S.user.uid)) : S.rowsAll ? col : F.query(col, F.where('datum', '>=', rowsCutoff()));
-  unsub.rows = F.onSnapshot(qq, snap => {
+  // Bei „alle“ auch Statusmeldungen: Liegt alles schon im Zwischenspeicher, kommt vom Server nur „ist aktuell“ ohne neue Daten (sonst wartet ensureAllRows vergeblich)
+  unsub.rows = F.onSnapshot(qq, { includeMetadataChanges: !!S.rowsAll }, snap => {
     S.rows = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(r => !delPend.has(r.id)); S.dbError = '';
     const server = !snap.metadata || !snap.metadata.fromCache;
     if (server && S.rowsAll && rowsWait.length) { rowsWait.forEach(f => f()); rowsWait = []; }
@@ -1848,10 +1849,12 @@ $('pwBtn').onclick = async () => {
 // Excel-Bibliothek (ca. 880 KB) erst beim ersten Export laden – nicht beim Start der App
 let xlsxP = null;
 // Knopf während des Ladens sperren und anzeigen, was passiert
-async function busyBtn(btn, label, fn) {
+// Lade-Wespe aus dem Kern (wexWait/wexWaitBox); fehlt sie noch im Zwischenspeicher, nur der Text
+const waitBox = (art, text) => window.wexWaitBox ? wexWaitBox(art, text) : { text() {}, done() {} };
+async function busyBtn(btn, label, fn, art) {
   if (btn.dataset.busy) return;
-  const old = btn.textContent; btn.dataset.busy = '1'; btn.disabled = true; btn.textContent = '⏳ ' + label;
-  try { await fn(); } finally { btn.textContent = old; btn.disabled = false; delete btn.dataset.busy; }
+  const old = btn.textContent; btn.dataset.busy = '1'; btn.disabled = true; btn.textContent = '⏳ ' + label; const w = art ? waitBox(art, label.replace(/^Sichere .*/, 'Backup wird auf dem Server erstellt …')) : null;
+  try { await fn(); } finally { if (w) w.done(); btn.textContent = old; btn.disabled = false; delete btn.dataset.busy; }
 }
 function loadXLSX() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -1865,7 +1868,7 @@ function download(name, data, mime) {
   try { const u = URL.createObjectURL(new Blob([data], { type: mime })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return true; }
   catch (e) { toast('Speichern nicht möglich.'); return false; }
 }
-$('bx').onclick = () => busyBtn($('bx'), 'Excel wird erstellt …', exportXlsx);
+$('bx').onclick = () => busyBtn($('bx'), 'Excel wird erstellt …', exportXlsx, 'clock');
 async function exportXlsx() {
   if (!(await needAllRows())) return;
   const y = $('xjahr').value, xw = canAll() ? $('xwho').value : '', wu = xw === 'me' ? S.user.uid : xw;
@@ -3032,7 +3035,7 @@ function einsMatrix(e) {
       f.append(b);
     }
   }
-  const x = el('button', 'btn sec', '📊 Meldungen und Plan als Excel'); x.onclick = () => busyBtn(x, 'Excel wird erstellt …', () => einsExcel(e)); f.append(x);
+  const x = el('button', 'btn sec', '📊 Meldungen und Plan als Excel'); x.onclick = () => busyBtn(x, 'Excel wird erstellt …', () => einsExcel(e), 'clock'); f.append(x);
   return f;
 }
 
@@ -3446,7 +3449,7 @@ function einsOpenTools(e) {
   const st = ER[e.id] || (ER[e.id] = { off: {}, text: null });
   if (st.text == null) st.text = 'Hallo,\nfür „' + e.title + '“ am ' + wdate(e.date) + ' sind noch Schichten offen:\n' + os.map(s => '• ' + shLabel(s)).join('\n') + '\nWenn du einspringen kannst, tippe im Reiter „Einsätze“ beim Einsatz auf „Ich kann einspringen“. Danke!';
   box.append(el('h3', 'eh3', '🔔 In der App erinnern'));
-  if (!S.users.length) { box.append(el('small', 'mut', 'Mitgliederliste wird geladen …')); return box; }
+  if (!S.users.length) { const w = el('div', ''); if (window.wexWait) w.innerHTML = wexWait('clock', 'Mitgliederliste wird geladen …', true); else w.textContent = 'Mitgliederliste wird geladen …'; box.append(w); return box; }
   box.append(el('small', 'mut', 'Alle Freigegebenen, die nicht eingeteilt sind und nicht abgesagt haben. Häkchen entfernen, wer keine Erinnerung bekommen soll.'));
   const ta = el('textarea'); ta.maxLength = 1000; ta.value = st.text; ta.oninput = () => { st.text = ta.value; }; box.append(ta);
   const all = el('div', 'ok-btns');
@@ -4382,6 +4385,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.85.0', ['Neue Lade-Wespen: Beim Excel-Export und bei der Mitgliederliste stempelt sie an der Stechuhr, beim Backup trägt sie Kisten ins Regal.', 'Behoben: Der Excel-Export konnte 20 Sekunden hängen und dann abbrechen, wenn alle Einträge schon auf dem Gerät waren.']],
   ['1.84.0', ['Kopfzeile: alles in einer Zeile, damit mehr Platz für den Inhalt bleibt. Dein Konto öffnest du über dein Profilbild oben rechts.', 'Die schwebenden Knöpfe am Rand sind jetzt ausgeschaltet. Wer sie möchte, schaltet sie im Konto unter „Schwebende Knöpfe“ ein.']],
   ['1.83.0', ['Ohne Netz: Oben steht jetzt, wie viele Einträge noch warten und später gesendet werden.', 'Die App startet ohne Netz zuverlässiger, auch nach einem Update einer anderen Wexhainer App.']],
   ['1.82.0', ['Spitznamen stehen jetzt überall zusammen mit dem Namen (bei manchen nur der Vorname): untereinander oder, wo nur eine Zeile Platz ist, als „Spitzname (Name)“.']],
@@ -4705,8 +4709,8 @@ function renderBk() {
   $('bkDue').hidden = !bkDue();
   if (!(ae && ae.id === 'bkEvery')) $('bkEvery').value = k.every || 0;
 }
-$('bkSave').onclick = () => busyBtn($('bkSave'), 'Backup wird erstellt …', async () => { if (!navigator.onLine) { toast('Backup braucht Internet.'); return; } try { await makeBackup(); } catch (e) { console.error(e); toast('Backup fehlgeschlagen – Internet nötig.'); } });
-$('bkSrv').onclick = () => busyBtn($('bkSrv'), 'Sichere auf dem Server …', srvBackup);
+$('bkSave').onclick = () => busyBtn($('bkSave'), 'Backup wird erstellt …', async () => { if (!navigator.onLine) { toast('Backup braucht Internet.'); return; } try { await makeBackup(); } catch (e) { console.error(e); toast('Backup fehlgeschlagen – Internet nötig.'); } }, 'box');
+$('bkSrv').onclick = () => busyBtn($('bkSrv'), 'Sichere auf dem Server …', srvBackup, 'box');
 $('bkEvery').onchange = () => {
   const v = Math.max(0, Math.min(365, parseInt($('bkEvery').value) || 0));
   bkCfgDoc = Object.assign({}, bkCfg(), { every: v }); fire(F.setDoc(F.doc(db, 'config', 'stdbackup'), bkCfgDoc), 'Backup-Erinnerung');

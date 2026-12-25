@@ -65,3 +65,7 @@ Mitglieder probieren die echte App mit Beispieldaten aus (WexUmzug, We(x) Chat, 
 - `coach.js` – Hinweiskarte mit Schritten, Markierung und „Zeig mir“.
 - Je App `demo/guide.js`: `seed(track)` = Beispieldaten, `tracks(api)` = Schritte. Angemeldet wird die Übung über `window.WEX_DEMO`; der Kasten im Hilfe-Fenster kommt von `wexDemo.html()`.
 - Test: `tools/uebungen-test/walk.js` folgt nur dem gelben Rahmen (Handy, `hub` = in WexApps eingebettet, `pc`).
+
+
+## Lade-Wespe (wexWait, wexWaitBox)
+`wexWait(art, text, klein)` liefert HTML (Arten: kasse, film, type, box, album, cup, tally, clock), `wexWaitBox(art, text)` eine Karte über der Seite mit `.text()` und `.done()`. Nur einsetzen, wo man wirklich wartet; kurze Listen behalten `.skel`. Text über `[data-kwt]` ändern, nicht neu zeichnen. Neue Arten nur hier im Kern ergänzen.
