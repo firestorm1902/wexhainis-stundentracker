@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.35.1';
+window.WEX_BASE_VERSION = '1.36.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1497,7 +1497,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const say = t => { try { if (window.toast) window.toast(t); } catch (e) {} };
   const SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8"/></svg>';
-  let C = null, P = null, G = {}, me = null, at = 0, ov = null, back = null, io = null, q = '', grp = '', busy = null;
+  let C = null, P = null, G = {}, me = null, at = 0, ov = null, back = null, io = null, q = '', grp = '', busy = null, pick = null;   // pick: Auswahl-Modus (wexPeoplePick)
   const AV = {};
   const av = u => AV[u] || (AV[u] = window.__DEMO ? Promise.resolve('') : C.F.getDoc(C.F.doc(C.db, 'avatars', u)).then(s => (s.exists() && s.data().img) || '').catch(() => { delete AV[u]; return ''; }));
   const pic = (u, n, s) => '<span class="wexpA" style="--s:' + s + 'px" data-av="' + esc(u) + '">' + esc(ini(n)) + '</span>';
@@ -1518,7 +1518,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
     }).finally(() => { busy = null; });
   }
   const list = () => Object.entries(P || {}).map(([u, x]) => ({ u, n: x.n || '?', g: G[x.g] ? x.g : '', c: x.c === 1 })).sort((a, b) => wexNkT(a.u, a.n).localeCompare(wexNkT(b.u, b.n), 'de'));
-  function close() { if (!ov) return; const x = ov; ov = null; if (io) io.disconnect(); io = null; x.remove(); document.removeEventListener('keydown', key, true); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
+  function close() { if (!ov) return; const x = ov, pk = pick; ov = null; pick = null; if (pk) { q = grp = ''; pk.done(null); } if (io) io.disconnect(); io = null; x.remove(); document.removeEventListener('keydown', key, true); document.documentElement.classList.remove('wexfbO'); if (back && back.isConnected) try { back.focus({ preventScroll: true }); } catch (e) {} }
   function key(e) { if (e.key === 'Escape' && ov) { e.stopPropagation(); close(); } }
   function shell(title, zur) {
     if (!ov) {
@@ -1537,16 +1537,16 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   }
   function rows() {
     const b = ov && ov.querySelector('.wexpL'); if (!b) return;
-    const n = norm(q).trim().split(/\s+/).filter(Boolean), L = list().filter(x => (!grp || x.g === grp) && n.every(w => norm(wexNk(x.u) + ' ' + x.n + ' ' + (G[x.g] || '')).split(/[\s-]+/).some(p => p.startsWith(w))));
+    const n = norm(q).trim().split(/\s+/).filter(Boolean), L = list().filter(x => !(pick && pick.skip.includes(x.u))).filter(x => (!grp || x.g === grp) && n.every(w => norm(wexNk(x.u) + ' ' + x.n + ' ' + (G[x.g] || '')).split(/[\s-]+/).some(p => p.startsWith(w))));
     b.innerHTML = L.length ? L.map(x => '<button type="button" class="wexpR" data-wp="p" data-u="' + esc(x.u) + '">' + pic(x.u, x.n, 42) + '<span><b>' + wexNkH(x.u, x.n + (x.u === C.uid ? ' (du)' : '')) + '</b>' + (x.g ? '<small>' + esc(G[x.g]) + '</small>' : '') + '</span></button>').join('') : '<p class="wexfbT">Niemand gefunden.</p>';
     ov.querySelector('.wexpN').textContent = L.length + (L.length === 1 ? ' Mitglied' : ' Mitglieder'); pics(b);
   }
   function view() {
-    const b = shell('Mitglieder');
+    const b = shell(pick ? pick.title : 'Mitglieder');
     if (!P) { b.innerHTML = '<p class="wexfbT">' + (navigator.onLine === false ? 'Du bist offline. Die Liste braucht Internet.' : 'Die Liste ist gerade nicht verfügbar. Bitte versuche es in ein paar Minuten noch einmal.') + '</p>'; return; }
     const gs = [...new Set(list().map(x => x.g).filter(Boolean))].sort((a, c) => G[a].localeCompare(G[c], 'de')); if (grp && !gs.includes(grp)) grp = '';
     b.innerHTML = '<div class="wexpF"><input type="search" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off" enterkeyhint="search" value="' + esc(q) + '">' + (gs.length > 1 ? '<select aria-label="Gruppe"><option value="">Alle Gruppen</option>' + gs.map(g => '<option value="' + esc(g) + '"' + (g === grp ? ' selected' : '') + '>' + esc(G[g]) + '</option>').join('') + '</select>' : '') + '</div><small class="wexpN" aria-live="polite"></small><div class="wexpL"></div>' +
-      (wexNkOn() ? '<button type="button" class="wexpK" data-wp="nick"><b>Dein Spitzname</b><span data-wexnkv>' + (esc(wexNk(C.uid)) || 'noch keiner') + '</span></button>' : '') + '<label class="wexfbD wexpS"><input type="checkbox"' + (me && me.nl === true ? '' : ' checked') + '><span><b>Mich in dieser Liste zeigen</b><br>Alle freigeschalteten Mitglieder sehen Name, Gruppe und Profilbild.</span></label>';
+      (pick ? (pick.note ? '<p class="wexfbT">' + esc(pick.note) + '</p>' : '') : wexNkOn() ? '<button type="button" class="wexpK" data-wp="nick"><b>Dein Spitzname</b><span data-wexnkv>' + (esc(wexNk(C.uid)) || 'noch keiner') + '</span></button>' : '') + '<label class="wexfbD wexpS"' + (pick ? ' hidden' : '') + '><input type="checkbox"' + (me && me.nl === true ? '' : ' checked') + '><span><b>Mich in dieser Liste zeigen</b><br>Alle freigeschalteten Mitglieder sehen Name, Gruppe und Profilbild.</span></label>';
     const i = b.querySelector('input[type=search]'), s = b.querySelector('select'), t = b.querySelector('.wexpS input');
     i.oninput = () => { q = i.value; rows(); }; if (s) s.onchange = () => { grp = s.value; rows(); };
     t.onchange = () => {
@@ -1590,10 +1590,12 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
   function click(e) {
     if (e.target === ov) return close();
     const b = e.target.closest('[data-wp]'); if (!b) return; const k = b.dataset.wp;
-    if (k === 'x') close(); else if (k === 'back') view(); else if (k === 'nick') nick(true); else if (k === 'p') person(b.dataset.u, '', true); else if (k === 'dm') chat(b.dataset.u);
+    if (k === 'x') close(); else if (k === 'back') view(); else if (k === 'nick') nick(true); else if (k === 'p' && pick) { const pk = pick, u = b.dataset.u; pick = null; q = grp = ''; close(); pk.done({ uid: u, n: ((P || {})[u] || {}).n || '' }); } else if (k === 'p') person(b.dataset.u, '', true); else if (k === 'dm') chat(b.dataset.u);
   }
   const fail = e => { console.warn('Mitgliederliste', e); if (ov) view(); };
   window.wexPeople = () => { if (!C) return; if (!P) shell('Mitglieder').innerHTML = '<p class="wexfbT">Lädt …</p>'; const had = !!P; if (had) view(); const t = at; load().then(() => { if (ov && (!had || at !== t) && !ov.querySelector('.wexpP')) view(); }, fail); };
+  // Eine Person aus der Mitgliederliste auswählen: await wexPeoplePick({ title, note, skip: [uid …] }) → { uid, n } oder null (abgebrochen)
+  window.wexPeoplePick = o => new Promise(done => { if (!C) return done(null); close(); q = grp = ''; pick = { title: o.title || 'Person auswählen', note: o.note || '', skip: (o.skip || []).concat(C.uid), done }; shell(pick.title).innerHTML = '<p class="wexfbT">Lädt …</p>'; load().then(() => { if (ov && pick) view(); }, fail); });
   window.wexPerson = (u, name) => { if (!C || !u) return; shell(name || '…').innerHTML = '<p class="wexfbT">Lädt …</p>'; load().catch(e => console.warn('Mitgliederliste', e)).then(() => { if (ov) person(u, name, false); }); };
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-wexpeople],[data-wexp],[data-wexnick]'); if (!b || !C) return;
@@ -1642,10 +1644,11 @@ window.wexPriv = (() => {
   const APPS = {
     sl: { n: 'Strichliste', on: u => u.slBlock !== true,
       what: ['<b>Buchungen:</b> welches Getränk, wann und an welchem Tag; Korrekturen und Rückfragen dazu.', '<b>Abrechnung:</b> Zahlungen und Anträge mit Kommentar, Buskosten, Zahlungsaufforderungen, Rechnungen und Belege. Dazu interne Kommentare der Kasse zu Zahlungen; sie sehen nur Kassenwart, Vorstand und Super-Admin, Auskunft darüber gibt es auf Anfrage.',
+        '<b>Familie (freiwillig):</b> wer deine Getränke mitbezahlt oder für wen du bezahlst, und seit wann.',
         '<b>Jugendschutz:</b> ob du unter 18 bist – nur wenn ein Admin das einträgt, damit für dich kein Alkohol gebucht werden kann.',
         '<b>Bus-Check-in:</b> dass und wann du im Bus eingecheckt hast. Bei „Ich bin im Bus“ wird einmal dein Standort ermittelt und mit dem des Bus-Leiters verglichen (der teilt seinen, solange der Check-in läuft). Standorte sehen nur Admins; sie werden gelöscht, wenn der Check-in beendet wird.',
         '<b>Spiele und Extras:</b> Spielergebnisse, Easter Eggs und „Ich fahre heute“ (freiwillig, nur für den Tag).'],
-      who: ['<b>Getränke-Admins, Vorstand, Kassenwart, Super-Admin:</b> deine Buchungen und die Abrechnung.', '<b>Andere Mitglieder:</b> nichts von deinen Buchungen. Je nach Einstellung des Vereins Name, Profilbild und Gruppe bei gemeinsamen Hinweisen, in einer Bestenliste und bei Spielen.'] },
+      who: ['<b>Getränke-Admins, Vorstand, Kassenwart, Super-Admin:</b> deine Buchungen und die Abrechnung.', '<b>Wer in der Familie für dich bezahlt:</b> nur deine Summen (Anzahl, Kosten, bezahlt, offen), nicht was und wann du getrunken hast.', '<b>Andere Mitglieder:</b> nichts von deinen Buchungen. Je nach Einstellung des Vereins Name, Profilbild und Gruppe bei gemeinsamen Hinweisen, in einer Bestenliste und bei Spielen.'] },
     st: { n: 'Stundentracker', on: u => u.std === true && u.stdBlock !== true,
       what: ['<b>Arbeitsstunden:</b> Datum, Tätigkeit, Stunden, Notiz und ob sie genehmigt wurden (von wem, wann).', '<b>Einsätze:</b> deine Meldungen (Wunsch- und Ausweichschichten, Höchstzahl, Kommentar), Absagen, Einteilung und abgegebene Schichten.',
         '<b>Pflichtstunden:</b> Soll, Erinnerungen und ggf. Rechnungen über fehlende Stunden.', '<b>Lesebestätigungen</b> für „Nachricht an alle“.'],
@@ -1764,7 +1767,7 @@ window.wexPrivacy = function (o) {
     const many = async (g, n, c, f = 'uid') => { try { const s = await F.getDocs(F.query(F.collection(o.db, c), F.where(f, '==', id))); if (s.docs.length) (out[g] = out[g] || {})[n] = s.docs.map(d => conv(d.data())); } catch (e) { miss.push(n); console.warn('Auskunft', c, e.code || e); } };
     const J = [one('konto', 'profil', 'users'), many('konto', 'nachrichtenAnDenVerein', 'msgs')];
     if (L.includes('sl') || L.includes('st')) J.push(one('konto', 'profilbild', 'avatars'));
-    if (L.includes('sl')) J.push(many('strichliste', 'buchungen', 'scans'), many('strichliste', 'zahlungen', 'pays'), many('strichliste', 'antraegeAufBegleichung', 'payreq'), many('strichliste', 'buskosten', 'buscosts'), one('strichliste', 'zaehler', 'ustats'));
+    if (L.includes('sl')) J.push(many('strichliste', 'buchungen', 'scans'), many('strichliste', 'zahlungen', 'pays'), many('strichliste', 'antraegeAufBegleichung', 'payreq'), many('strichliste', 'buskosten', 'buscosts'), one('strichliste', 'zaehler', 'ustats'), one('strichliste', 'familie', 'fam'), many('strichliste', 'familieFuerDieIchZahle', 'fam', 'payer'));
     if (L.includes('st')) J.push(many('stundentracker', 'stunden', 'stunden'), many('stundentracker', 'einsatzMeldungen', 'einsatzMeld'), many('stundentracker', 'soll', 'stdsoll'), many('stundentracker', 'erinnerungen', 'stdrem'), many('stundentracker', 'rechnungen', 'stdinv'), many('stundentracker', 'nachrichtenAnStundenAdmins', 'stdmsgs'));
     if (L.includes('um')) J.push(many('umzug', 'busplaetze', 'umzSeat'), many('umzug', 'selbstfahrer', 'umzSelf'), many('umzug', 'absagen', 'umzNo'));
     if (L.includes('ch')) J.push(one('chat', 'einstellungen', 'chatState'), many('chat', 'geplanteNachrichten', 'chatSched', 'by'), many('chat', 'storys', 'chatStory', 'by'), many('chat', 'angeseheneStorys', 'chatStoryViews', 'uid'), (async () => {
