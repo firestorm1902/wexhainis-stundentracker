@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.42.3';
+window.WEX_BASE_VERSION = '1.42.4';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -992,7 +992,9 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
      Die App ruft wexHint(text) im toast() auf: liefert das Symbol (SVG) für Hinweise, sonst ''. */
   const HINT = /eingeben|eintragen|bitte|wähle|auswählen|zuerst|mindestens|höchstens|fehlt|zu (lang|kurz|groß)|ungültig|darf nicht|kann nicht|geht nicht|nicht erlaubt|noch nicht|nicht mehr|braucht internet|internet benötigt|konnte nicht|hat nicht geklappt|nicht überein|stimmt schon|nicht verfügbar|nicht gefunden|unbekannt|liegt (vor|nach|in der vergangenheit)|müssen|muss |schon |überschneidet|zurzeit ausgeschaltet|gerade ausgeschaltet|gerade ausgeblendet|unterstützt das nicht|sieht nicht wie|kein gültiges|denselben|erst ab|gehört schon|z\. ?b\.|\d ?bis \d|^(kein|keine|nichts|niemand|nur|erst|schon|noch keine|nicht(?! stören))\b/i;
   const FIX = /eingeben|eintragen|bitte|wähle|auswählen|zuerst|mindestens|höchstens|ungültig|zu (lang|kurz)|darf nicht|nicht überein/i;
-  window.wexHint = m => HINT.test(String(m || '')) ? '<svg class="ck hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M12 7v6.5M12 17v.2" pathLength="1"/></svg>' : '';
+  /* Haken nur, wenn wirklich etwas geklappt hat: Verneinungen („stimmt nicht“, „nichts gelöscht“) bekommen „!“, Laufendes („Wird gesendet …“) drei Punkte. */
+  const NO = /\bnicht\b(?! stören)|\bnichts\b|\bkeine?[mnrs]?\b|\bfalsch\b|\bleer\b|lädt noch|nochmal versuchen|gibt es schon|(hast du|haben .*) schon\b|brauch(st|en|t) .*internet|\b(geht|gehen|kann) nur\b|ein anderer admin/i, RUN = /…\s*(\d+\s*%?)?$/;
+  window.wexHint = m => RUN.test(String(m || '').trim()) ? '<svg class="ck hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M7.5 12h.2M12 12h.2M16.5 12h.2" pathLength="1"/></svg>' : HINT.test(String(m || '')) || NO.test(String(m || '')) ? '<svg class="ck hi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" pathLength="1"/><path d="M12 7v6.5M12 17v.2" pathLength="1"/></svg>' : '';
 
   /* Fehlermeldungen (Toasts) beobachten: role=alert oder typischer Fehlertext */
   let errT = 0, errMsg = '';
