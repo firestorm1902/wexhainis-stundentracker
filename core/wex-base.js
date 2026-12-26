@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.42.2';
+window.WEX_BASE_VERSION = '1.42.3';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -929,7 +929,7 @@ const handMode = () => { try { return localStorage.getItem('wex_hand') || ''; } 
    7 „Kopiert“: Nach dem Kopieren in die Zwischenablage zeigt der Knopf kurz „✓ Kopiert“.
    8 Grauer Knopf sagt, warum: Antippen eines gesperrten Knopfs zeigt den Grund (data-why, sonst title, sonst
      leere Pflichtfelder darüber, sonst „läuft gerade“).
-   10 Federnder Schalter: input.wsw (und .swi der Strichliste) federn nach und vibrieren kurz. */
+   10 Federnder Schalter: input.wsw (und .swi der Getränke-App) federn nach und vibrieren kurz. */
 (function () {
   const R = document.documentElement;
   const SAVE = /^(?:[✓💾📨📤➕+]\s*)?(Speichern|Sichern|Senden|Absenden|Abschicken|Eintragen|Anlegen|Erstellen|Hinzufügen|Übernehmen|Ändern|Aktualisieren|Registrieren|Einreichen|Beantragen|Bestellen|Mit dem Bus|Ich fahre selber|Fahre selber|Doch selber fahren|Doch mit dem Bus|Busplatz in der Tauschbörse freigeben|Freigabe zurückziehen)\b/i;
@@ -1636,7 +1636,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
    Ein Text für alle Apps: allgemeiner Teil + je App ein Abschnitt. Gezeigt werden nur die Apps, für die die Person freigeschaltet ist.
    Verwaltet wird alles in WexSuperAdmin → „Datenschutz“ (config/privacy, vor der Anmeldung lesbar):
      { org, keep, extra, tx: { sl, st, um, ch }, ver, av: { sl, … }, t }   ver = neue Fassung für alle, av.{app} = neue Fassung nur dieser App (ms)
-   Bestätigung: users/{uid}.dsapps.{app} (ms), dazu dsgvo = letzte Bestätigung. Bei der Registrierung gilt dsgvo für die Strichliste;
+   Bestätigung: users/{uid}.dsapps.{app} (ms), dazu dsgvo = letzte Bestätigung. Bei der Registrierung gilt dsgvo für die Getränke-App;
    jede weitere App wird nach der Freigabe einmal bestätigt. dsremind = Erinnerung aus WexSuperAdmin (Fenster kommt sofort wieder).
    Neue App: Abschnitt in wexPriv.APPS ergänzen (on = Freigabe wie in WexApps) und wexPrivacy({ … }) in der App aufrufen.
    Texte müssen zu dem passen, was die Apps wirklich speichern: Bei neuen Daten hier im selben Zug ergänzen.
@@ -1646,7 +1646,7 @@ window.wexPriv = (() => {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const DEF = { org: '1. Wexhainer Narrenzunft', keep: 'Buchungen bewahren wir auf, bis die Getränke der jeweiligen Saison abgerechnet und von der Kassenprüfung geprüft sind. Danach werden sie gelöscht. Dein Konto bleibt bestehen, bis du die Löschung beantragst oder nicht mehr Mitglied bist.', extra: '', tx: {}, av: {} };
   const APPS = {
-    sl: { n: 'Strichliste', on: u => u.slBlock !== true,
+    sl: { n: 'Getränke', on: u => u.slBlock !== true,
       what: ['<b>Buchungen:</b> welches Getränk, wann und an welchem Tag; Korrekturen und Rückfragen dazu.', '<b>Abrechnung:</b> Zahlungen und Anträge mit Kommentar, Buskosten, Zahlungsaufforderungen, Rechnungen und Belege. Dazu interne Kommentare der Kasse zu Zahlungen; sie sehen nur Kassenwart, Vorstand und Super-Admin, Auskunft darüber gibt es auf Anfrage.',
         '<b>Familie (freiwillig):</b> wer deine Getränke mitbezahlt oder für wen du bezahlst, seit wann, ein Limit je Monat und ob du deine einzelnen Getränke freigibst. Für Kinder ohne Handy der Name, den du einträgst, und was du für sie buchst.',
         '<b>Jugendschutz:</b> ob du unter 18 bist – nur wenn ein Admin das einträgt, damit für dich kein Alkohol gebucht werden kann.',
@@ -1683,7 +1683,7 @@ window.wexPriv = (() => {
         '<b>Profilbild</b> (freiwillig): sichtbar für freigeschaltete Mitglieder.',
         '<b>Mitgliederliste:</b> Name, Gruppe, Profilbild und ob du den Chat hast, sehen alle freigeschalteten Mitglieder. Ein Spitzname (freiwillig) steht für sie über deinem Namen. Auf Wunsch zeigt der Verein nur deinen Vornamen.',
         '<b>Nutzung:</b> wann du eine App zuletzt geöffnet hast und mit welcher Version (sehen nur Admins).',
-        '<b>Benachrichtigungen</b> (freiwillig): eine Kennung deines Handys. Zugestellt wird über Google und den Hersteller deines Handys oder Browsers. Ein Verlauf der Meldungen aus Strichliste und Stundentracker bleibt 14 Tage für den Super-Admin sichtbar.',
+        '<b>Benachrichtigungen</b> (freiwillig): eine Kennung deines Handys. Zugestellt wird über Google und den Hersteller deines Handys oder Browsers. Ein Verlauf der Meldungen aus Getränke-App und Stundentracker bleibt 14 Tage für den Super-Admin sichtbar.',
         '<b>Kontakt &amp; Feedback:</b> deine Nachricht mit Name und E-Mail, bei Fehlern auf Wunsch Geräte-Infos und ein Screenshot. Zur Behebung kann der Super-Admin den Text und die Geräte-Infos einer Fehlermeldung an GitHub (dort öffentlich lesbar) und an den KI-Dienst Claude von Anthropic geben, ohne Name, E-Mail und Screenshot.',
         '<b>Protokoll und Backups:</b> Änderungen (wer, was, wann) zur Nachvollziehbarkeit und regelmäßige Sicherungen. Gelöschtes kann in älteren Backups noch eine Zeit lang enthalten sein. Beides sieht nur der Super-Admin.',
         '<b>Auf deinem Handy:</b> Anmeldung, Einstellungen und Zwischenspeicher, damit die Apps offline funktionieren. Keine Werbe- oder Analyse-Cookies.']) +

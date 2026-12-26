@@ -482,10 +482,10 @@ html.wex-emb .top{padding-top:0}
   <div class="card bellp" id="bellPanel" hidden></div>
   <div class="card" id="viewPanel" hidden>
     <div class="acctTop"><h2 style="flex:1;margin:0">👓 Ansicht</h2><button type="button" class="ic" id="viewX" aria-label="Schließen">✕</button></div>
-    <small class="mut">Gilt nur für dieses Handy – und gemeinsam mit der Getränke-Strichliste.</small>
+    <small class="mut">Gilt nur für dieses Handy – und gemeinsam mit der Getränke-App.</small>
     <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmA11y"><span><b>♿ Barrierefreie Ansicht</b><small class="mut">Größere Schrift und Knöpfe, stärkere Kontraste und Rahmen, deutlich sichtbare Auswahl, keine Animationen und Bewegungen.</small></span></label>
     <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmSimple"><span><b>🟢 Einfache Ansicht</b><small class="mut">Nur das Wichtigste: Stunden eintragen, Pflichtstunden und deine Liste. Stempeluhr und App-Links sind ausgeblendet.</small></span></label>
-    <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmMenu"><span><b>📱 Neues Menü (unten)</b><small class="mut">Menüleiste unten mit Symbolen. Ausgeschaltet: klassische Leiste oben. Gilt auch für Strichliste und Verwaltung.</small></span></label>
+    <label class="chk vmrow"><input type="checkbox" class="wsw" id="vmMenu"><span><b>📱 Neues Menü (unten)</b><small class="mut">Menüleiste unten mit Symbolen. Ausgeschaltet: klassische Leiste oben. Gilt auch für Getränke-App und Verwaltung.</small></span></label>
     <div class="vmrow" style="display:block"><b>Effekte</b><small class="mut" style="display:block;margin:2px 0 8px">Normal: alle Animationen. Dezent: nur Haken, Zahlen und Überblenden. Aus: keine Animationen. Gilt für alle drei Apps auf diesem Handy.</small><div class="hseg" id="fxSeg"><button type="button" data-m="normal">Normal</button><button type="button" data-m="dezent">Dezent</button><button type="button" data-m="aus">Aus</button></div></div>
     <label class="chk vmrow"><input type="checkbox" class="wsw" data-wexfab><span><b>Schwebende Knöpfe</b><small class="mut" id="fabT"></small></span></label>
     <div class="vmrow" style="display:block"><b>Einhandmodus</b><small class="mut" style="display:block;margin:2px 0 8px">Das wichtigste Bedienelement und die Bereichsauswahl der Verwaltung sitzen unten an der gewählten Seite. Gilt nur mit dem neuen Menü, für alle drei Apps auf diesem Handy.</small><div class="hseg" id="handSeg"><button type="button" data-h="">Aus</button><button type="button" data-h="right">Rechts</button><button type="button" data-h="left">Links</button></div></div>
@@ -495,7 +495,7 @@ html.wex-emb .top{padding-top:0}
   <div class="card acct" id="acct" hidden>
     <div class="acctTop"><button type="button" class="avbtn" id="avBtn" aria-label="Profilbild ändern"><span id="acctAv"></span><i>Bild</i></button><div><b id="acctName"></b><small class="mut" id="acctRole"></small><small class="mut" id="acctMail"></small></div><button type="button" class="ic" id="acctX" aria-label="Schließen">✕</button></div>
     <div class="acctBtns"><button type="button" class="btn sec" id="avSelfie"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z'/></svg>Foto aufnehmen</button><button type="button" class="btn sec" id="avPick"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='4' width='18' height='16' rx='2'/><path d='M3 16l5-5 4 4 3-3 6 6M9 9h.01'/></svg>Bild wählen</button><button type="button" class="btn sec" id="avEdit" hidden><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'/></svg>Bild bearbeiten</button><button type="button" class="btn sec" id="avDel" hidden>Bild entfernen</button><button type="button" class="btn sec" id="viewBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='9'/><path d='M12 3v18M12 3a9 9 0 010 18'/></svg>Ansicht</button><button type="button" class="btn sec" id="pwToggle">Passwort ändern</button><button type="button" class="btn sec" id="dsBtn"><svg class="bi" viewBox="0 0 24 24" aria-hidden="true"><path d='M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'/></svg>Datenschutz</button><button type="button" class="btn sec" id="acctOut">Abmelden</button></div>
-    <small class="mut">Profilbild und Passwort gelten auch in der Getränke-Strichliste.</small>
+    <small class="mut">Profilbild und Passwort gelten auch in der Getränke-App.</small>
     <div class="pushbox" id="pushChk" hidden></div>
     <input id="avIn" type="file" accept="image/*" hidden><input id="avCam" type="file" accept="image/*" capture="user" hidden>
     <div id="pwSec" hidden>
@@ -532,7 +532,7 @@ html.wex-emb .top{padding-top:0}
       </div>
       <button class="btn" id="aBtn">Anmelden</button>
       <button class="btn sec" id="aForgot">Passwort vergessen?</button>
-      <small class="mut" style="display:block;margin-top:10px">Hast du schon ein Konto in der Getränke-Strichliste, melde dich hier mit denselben Zugangsdaten an.</small>
+      <small class="mut" style="display:block;margin-top:10px">Hast du schon ein Konto in der Getränke-App, melde dich hier mit denselben Zugangsdaten an.</small>
     </div>
     <div id="appLinksA" class="applinks" hidden></div>
   </section>
@@ -645,7 +645,7 @@ html.wex-emb .top{padding-top:0}
     <div id="admMg" hidden>
     <div class="card">
       <h2>Mitglieder und Rechte</h2>
-      <small class="mut">Hier werden nur die Rechte für den Stundentracker vergeben. Konten freischalten, umbenennen und sperren geschieht in der Getränke-Strichliste. Getränke-Admins haben hier keine Rechte, Stunden-Admins keine in der Strichliste.</small>
+      <small class="mut">Hier werden nur die Rechte für den Stundentracker vergeben. Konten freischalten, umbenennen und sperren geschieht in der Getränke-App. Getränke-Admins haben hier keine Rechte, Stunden-Admins keine in der Getränke-App.</small>
       <label for="uf">Anzeigen</label>
       <select id="uf"><option value="">Alle</option><option value="nostd">Ohne Freigabe für den Stundentracker</option><option value="std">Mit Freigabe</option></select>
       <label for="mq">Person suchen</label><input id="mq" type="search" placeholder="Name oder E-Mail" autocomplete="off">
@@ -724,7 +724,7 @@ html.wex-emb .top{padding-top:0}
 /* Für WexBase (gemeinsame Hilfsfunktionen, core/wex-base.js im Stundentracker-Repo): App-Funktionen freigeben */
 Object.assign(window, { toast, themeFlip, titleBreak });
 /* =========================================================
-   KONFIGURATION – dieselbe Firebase-Web-App wie die Getränke-Strichliste,
+   KONFIGURATION – dieselbe Firebase-Web-App wie die Getränke-App,
    damit beide Apps die gleichen Konten nutzen. Der Web-API-Schlüssel darf
    öffentlich sein; geschützt sind die Daten durch die Firestore-Regeln.
    ========================================================= */
@@ -743,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.86.1';
+const APP_VERSION = '1.86.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1084,7 +1084,7 @@ function syncRows() {
   if (S.isSuper) {
     const byId = snap => { const o = {}; snap.docs.forEach(d => { o[d.id] = d.data(); }); return o; };
     unsub.seen = F.onSnapshot(F.collection(db, 'stdseen'), snap => { S.seen = byId(snap); render(); }, quiet('Online-Status'));
-    unsub.slseen = F.onSnapshot(F.collection(db, 'slseen'), snap => { S.slseen = byId(snap); render(); }, quiet('Online-Status Strichliste'));
+    unsub.slseen = F.onSnapshot(F.collection(db, 'slseen'), snap => { S.slseen = byId(snap); render(); }, quiet('Online-Status Getränke'));
   }
   seenPing(true);
   // „Update erzwingen“ des Super-Admins (config/stdapp.force): beim ersten Lesen nur merken, bei späterer Änderung neu laden
@@ -1208,7 +1208,7 @@ function renderKonto() {
     '<div class="kg">' + kRow('mnr', 'user', 'Mitgliedsnummer', mnrOf() ? String(mnrOf()) : 'noch nicht eingetragen') + (wexNkOn() ? kRow('nick', 'user', 'Spitzname', esc(wexNk(uid)) || 'noch keiner') : '') + kRow('push', 'bell', 'Benachrichtigungen', 'Meldungen auch bei geschlossener App') + '</div>' +
     '<div class="kg">' + kRow('data', 'data', 'Daten und Export', 'Excel-Export, Backup, eigene Daten löschen') + '</div>' +
     '<div class="kg">' + kRow('look', 'look', 'Darstellung', 'Menü, Ansicht, Hell oder Dunkel') + (S.isSuper ? kRow('wsp', 'egg', 'Wespen testen', 'Nur Super-Admin: jede Wespe und den Papierflieger einzeln zeigen') : '') + '</div>' +
-    '<div class="kg">' + kRow('pw', 'lock', 'Passwort ändern', 'Gilt auch in der Getränke-Strichliste') + kRow('help', 'help', 'Hilfe und Infos', 'Anleitung, Version, Neuerungen') + kRow('priv', 'shield', 'Datenschutz', 'Was die App speichert') + kRow('out', 'out', 'Abmelden', '', false) + '</div>';
+    '<div class="kg">' + kRow('pw', 'lock', 'Passwort ändern', 'Gilt auch in der Getränke-App') + kRow('help', 'help', 'Hilfe und Infos', 'Anleitung, Version, Neuerungen') + kRow('priv', 'shield', 'Datenschutz', 'Was die App speichert') + kRow('out', 'out', 'Abmelden', '', false) + '</div>';
   $('kpAv').replaceChildren(avatarEl(uid, myName(), 56));
 }
 $('vKonto').addEventListener('click', e => {
@@ -1737,7 +1737,7 @@ $('whoami').onclick = async () => {
   if (access() === 'ok' && menuNew()) { const m = $('acctMini'); m.hidden = !m.hidden; if (!m.hidden) { $('bellPanel').hidden = true; $('miniName').textContent = myName(); $('miniRole').textContent = roleLabel(); m.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   if (access() === 'ok') { const a = $('acct'); a.hidden = !a.hidden; if (!a.hidden) { $('bellPanel').hidden = true; renderAcct(); a.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } return; }
   const who = access() === 'ok' ? myName() + ' (' + roleLabel() + ')' : (S.user.email || '');
-  if (await ask('Angemeldet als ' + who + (S.user.email && access() === 'ok' ? '\n' + S.user.email : '') + '\n\nDu wirst meist auch in der Getränke-Strichliste abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout();
+  if (await ask('Angemeldet als ' + who + (S.user.email && access() === 'ok' ? '\n' + S.user.email : '') + '\n\nDu wirst meist auch in der Getränke-App abgemeldet.', ['Abmelden', 'Abbrechen']) === 0) logout();
 };
 $('miniX').onclick = () => { $('acctMini').hidden = true; };
 $('miniOut').onclick = () => { $('acctMini').hidden = true; $('acctOut').click(); };
@@ -1753,7 +1753,7 @@ function ndNotice() {
   if (ndTry || wexOneAcct() || !S.user) return; ndTry = true;
   try { if (localStorage.getItem('wex_nd_std')) return; localStorage.setItem('wex_nd_std', '1'); } catch (e) { return; }
   if (!menuNew()) return;
-  setTimeout(() => { if (!$('ovl').hidden) return; ovl('Neues Design', '<ul><li><b>Untere Leiste</b> statt der Leiste oben.</li><li><b>Konto</b> als eigener Reiter: Profil, Passwort, Benachrichtigungen, Darstellung.</li><li><b>Bereichsauswahl</b> der Verwaltung als aufklappbare Liste.</li><li><b>Einhandmodus</b>: „Senden“ und die Auswahl sitzen unten rechts oder links.</li></ul><p>Zurückstellen: <b>Konto → Darstellung → „Neues Menü (unten)“</b> ausschalten. Gilt auch für Strichliste und Verwaltung.</p><div class="ok-btns"><button type="button" class="btn" data-nd="ok">Verstanden</button><button type="button" class="btn sec" data-nd="old">Altes Menü zurück</button></div>'); }, 1200);
+  setTimeout(() => { if (!$('ovl').hidden) return; ovl('Neues Design', '<ul><li><b>Untere Leiste</b> statt der Leiste oben.</li><li><b>Konto</b> als eigener Reiter: Profil, Passwort, Benachrichtigungen, Darstellung.</li><li><b>Bereichsauswahl</b> der Verwaltung als aufklappbare Liste.</li><li><b>Einhandmodus</b>: „Senden“ und die Auswahl sitzen unten rechts oder links.</li></ul><p>Zurückstellen: <b>Konto → Darstellung → „Neues Menü (unten)“</b> ausschalten. Gilt auch für Getränke-App und Verwaltung.</p><div class="ok-btns"><button type="button" class="btn" data-nd="ok">Verstanden</button><button type="button" class="btn sec" data-nd="old">Altes Menü zurück</button></div>'); }, 1200);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-nd]'); if (!b) return; if (b.dataset.nd === 'old') { try { localStorage.setItem('wex_menu', 'old'); } catch (er) { } vmApply(); } ovlClose(); });
 function handApply() { const v = handMode(), r = document.documentElement; r.classList.toggle('oh', !!v); r.classList.toggle('ohl', v === 'left'); document.querySelectorAll('#handSeg button').forEach(b => b.classList.toggle('on', b.dataset.h === v)); }
@@ -1834,7 +1834,7 @@ $('viewOk').onclick = $('viewX').onclick = () => { $('viewPanel').hidden = true;
 $('avPick').onclick = () => { avBusyUntil = Date.now() + 120000; $('avIn').click(); }; $('avSelfie').onclick = () => { avBusyUntil = Date.now() + 120000; $('avCam').click(); };
 $('avIn').onchange = avFile; $('avCam').onchange = avFile;
 $('avDel').onclick = async () => {
-  if (!S.user || await ask('Profilbild entfernen? Es verschwindet auch in der Strichliste.', ['Entfernen', 'Abbrechen']) !== 0) return;
+  if (!S.user || await ask('Profilbild entfernen? Es verschwindet auch in der Getränke-App.', ['Entfernen', 'Abbrechen']) !== 0) return;
   setAvatarCache(S.user.uid, null); render(); fire(F.deleteDoc(F.doc(db, 'avatars', S.user.uid)), 'Profilbild entfernen'); toast('Profilbild entfernt.');
 };
 $('gCreate').onclick = async () => {
@@ -1852,7 +1852,7 @@ $('pwBtn').onclick = async () => {
   if (n !== $('pwNew2').value) { toast('Die neuen Passwörter stimmen nicht überein.'); return; }
   try {
     await F.reauthenticateWithCredential(S.user, F.EmailAuthProvider.credential(S.user.email, o));
-    await F.updatePassword(S.user, n); pwClear(); $('pwSec').hidden = true; toast('Passwort geändert – gilt auch für die Strichliste.');
+    await F.updatePassword(S.user, n); pwClear(); $('pwSec').hidden = true; toast('Passwort geändert – gilt auch für die Getränke-App.');
   } catch (e) { toast(e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password' ? 'Das aktuelle Passwort ist falsch.' : authMsg(e.code || '')); }
 };
 
@@ -1964,7 +1964,7 @@ function renderMembers() {
   if (S.isSuper) {
     const on = S.users.filter(u => !u.deleted && (isOnline(S.seen[u.id]) || isOnline(S.slseen[u.id])));
     const c = el('div', 'card onl'); c.append(el('b', null, '🟢 Gerade online (' + on.length + ')'));
-    const cw = el('div', 'chips'); on.forEach(u => { const ch = el('span', 'chip in'); ch.append(avatarEl(u.id, u.name, 20), el('span', null, ' ' + (u.name || '?') + (isOnline(S.seen[u.id]) && isOnline(S.slseen[u.id]) ? ' · beide Apps' : isOnline(S.seen[u.id]) ? ' · WexStunden' : ' · Strichliste'))); cw.append(ch); });
+    const cw = el('div', 'chips'); on.forEach(u => { const ch = el('span', 'chip in'); ch.append(avatarEl(u.id, u.name, 20), el('span', null, ' ' + (u.name || '?') + (isOnline(S.seen[u.id]) && isOnline(S.slseen[u.id]) ? ' · beide Apps' : isOnline(S.seen[u.id]) ? ' · WexStunden' : ' · Getränke'))); cw.append(ch); });
     if (!on.length) cw.append(el('small', 'mut', 'Niemand.'));
     c.append(cw, el('small', 'mut', 'Online = App geöffnet und in den letzten 5 Minuten aktiv. Nur für dich als Super-Admin sichtbar.')); box.append(c);
   }
@@ -1993,7 +1993,7 @@ async function memberMenu(u) {
   // Nur Stundentracker-Rechte. Konten freischalten, umbenennen und sperren geschieht in der Getränke-Strichliste.
   // Super-Admin: Freigabe, Vorstand, Stunden-Admin. Stunden-Admin: Freigabe und Vorstand, nicht für Admins und nicht für sich selbst.
   const self = u.id === S.user.uid, sup = S.isSuper, adm = u.sr === 'admin', o = [];
-  if (u.pending || u.blocked) { await ask((u.name || '') + ': Dieses Konto ist ' + (u.pending ? 'noch nicht freigeschaltet' : 'gesperrt') + '. Das wird in der Getränke-Strichliste verwaltet.', ['OK']); return; }
+  if (u.pending || u.blocked) { await ask((u.name || '') + ': Dieses Konto ist ' + (u.pending ? 'noch nicht freigeschaltet' : 'gesperrt') + '. Das wird in der Getränke-App verwaltet.', ['OK']); return; }
   if ((sup || isStdAdm()) && !self && u.std === true) o.push('Stunden nachtragen');
   if (sup || (!self && !adm)) o.push(u.std === true ? 'Stundentracker-Zugang entziehen' : 'Stundentracker freigeben');
   if (!self && !adm) o.push(u.sr === 'vorstand' ? 'Vorstand entziehen' : 'Zum Vorstand machen');
@@ -2017,7 +2017,7 @@ async function memberMenu(u) {
   else if (a === 'Stundentracker freigeben') { fire(F.updateDoc(ref, { std: true }), 'Freigeben'); logAct('rechte', 'gibt ' + u.name + ' für WexStunden frei'); toast('Stundentracker freigegeben.'); }
   else if (a === 'Stundentracker-Zugang entziehen') { fire(F.updateDoc(ref, { std: false }), 'Zugang entziehen'); logAct('rechte', 'entzieht ' + u.name + ' den Zugang zu WexStunden'); toast('Zugang entzogen.'); }
   else if (a === 'Zum Stunden-Admin machen') {
-    if (await ask(u.name + ' zum Stunden-Admin machen? Er sieht, ändert und löscht dann alle Stunden und kann Mitglieder freigeben. In der Getränke-Strichliste ändert sich nichts.', ['Zum Admin machen', 'Abbrechen']) === 0) { fire(F.updateDoc(ref, { sr: 'admin', std: true }), 'Rolle'); logAct('rechte', 'macht ' + u.name + ' zum Stunden-Admin'); toast('Jetzt Stunden-Admin.'); }
+    if (await ask(u.name + ' zum Stunden-Admin machen? Er sieht, ändert und löscht dann alle Stunden und kann Mitglieder freigeben. In der Getränke-App ändert sich nichts.', ['Zum Admin machen', 'Abbrechen']) === 0) { fire(F.updateDoc(ref, { sr: 'admin', std: true }), 'Rolle'); logAct('rechte', 'macht ' + u.name + ' zum Stunden-Admin'); toast('Jetzt Stunden-Admin.'); }
   }
   else if (a === 'Stunden-Admin entziehen') { fire(F.updateDoc(ref, { sr: '' }), 'Rolle'); toast('Admin-Rolle entzogen.'); logAct('rechte', 'entzieht ' + u.name + ' die Rolle Stunden-Admin'); }
   else if (a === 'Zum Vorstand machen') { fire(F.updateDoc(ref, { sr: 'vorstand' }), 'Rolle'); logAct('rechte', 'macht ' + u.name + ' zum Vorstand'); toast('Jetzt Vorstand (sieht alle Einträge).'); }
@@ -2054,7 +2054,7 @@ try { remOpen = JSON.parse(localStorage.getItem('st_remopen') || '{}') || {}; } 
 function setRemOpen(id, open) { remOpen[id] = open; try { localStorage.setItem('st_remopen', JSON.stringify(remOpen)); } catch (e) {} render(); }
 
 /* ---------- Profilbilder (gemeinsam mit der Getränke-Strichliste: avatars/{uid} = { img, t }) ----------
-   Zwischenspeicher im Browser mit denselben Schlüsseln wie die Strichliste (gleiche Adresse) – Bilder erscheinen sofort in beiden Apps */
+   Zwischenspeicher im Browser mit denselben Schlüsseln wie die Getränke-App (gleiche Adresse) – Bilder erscheinen sofort in beiden Apps */
 const AV = {}, avAsked = new Set();
 try { Object.keys(localStorage).forEach(k => { if (k.startsWith('strichliste_av_')) { const v = JSON.parse(localStorage.getItem(k)); if (v) AV[k.slice(15)] = v; } }); } catch (e) {}
 function setAvatarCache(uid, v) {
@@ -2122,7 +2122,7 @@ const agoTxt = ms => { const m = Math.round((Date.now() - ms) / 60000); if (m < 
 const isOnline = x => !!x && x.on === true && Date.now() - tsMs(x.open) < 300000;
 function seenText(uid) {
   const a = S.seen[uid], b = S.slseen[uid], part = (lab, x) => !x || !tsMs(x.open) ? null : isOnline(x) ? '🟢 ' + lab + ' online' : lab + ' ' + agoTxt(tsMs(x.open)) + ' (' + new Date(tsMs(x.open)).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')';
-  return [part('WexStunden', a), part('Strichliste', b)].filter(Boolean).join(' · ') || 'noch nie aktiv';
+  return [part('WexStunden', a), part('Getränke', b)].filter(Boolean).join(' · ') || 'noch nie aktiv';
 }
 
 /* ---------- Glocke: alle offenen Meldungen an einem Ort ---------- */
@@ -3839,7 +3839,7 @@ function renderLog() {
 }
 
 /* ---------- Push-Nachrichten (Firebase Cloud Messaging) ----------
-   Jedes Handy trägt seine Kennung in stdPushTokens/{Nutzer-ID} ein (getrennt von der Strichliste, eigener Service Worker).
+   Jedes Handy trägt seine Kennung in stdPushTokens/{Nutzer-ID} ein (getrennt von der Getränke-App, eigener Service Worker).
    Gesendet wird vom Server-Teil (functions/stundentracker.js im Strichliste-Repo). */
 var PUSH_VAPID = 'BFqUNbJQCfukqVMHkv-oUEIZM9eJTLNxw6nBfjCZlA1PvU0gT9z2OOXucGPe2qr4JiPPPUA9Qtcz8UplqJaqefg';
 var PT_KEY = 'wexstunden_pushtok', pushStarted = '', pushChk = null, pushHealed = false, pushLastErr = ''; // Selbstheilung höchstens einmal je App-Start
@@ -4033,7 +4033,7 @@ function pushHelpHTML() {
   const ios = '<h3>iPhone</h3><ol class="steps"><li>Voraussetzung: iOS 16.4 oder neuer.</li><li>Die Seite in <b>Safari</b> öffnen → <b>Teilen</b> (Quadrat mit Pfeil) → <b>„Zum Home-Bildschirm“</b>. Nur so geht Push auf dem iPhone.</li><li>Die App <b>vom Home-Bildschirm</b> starten, oben auf dein <b>Profilbild</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Erlauben“</b> wählen.</li><li>Falls blockiert: iPhone-<b>Einstellungen</b> → <b>Mitteilungen</b> → die App suchen → <b>Mitteilungen erlauben</b>.</li></ol>';
   const and = '<h3>Android</h3><ol class="steps"><li>Oben auf dein <b>Profilbild</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Zulassen“</b> wählen.</li><li>Falls blockiert: in <b>Chrome</b> oben rechts <b>⋮</b> → <b>Einstellungen</b> → <b>Website-Einstellungen</b> → <b>Benachrichtigungen</b> → bei <b>' + host + '</b> auf <b>Zulassen</b>.</li><li>Bei installierter App: App-Symbol lange drücken → <b>App-Info</b> → <b>Benachrichtigungen</b> einschalten.</li><li>Kommt trotzdem nichts: prüfen, ob für Chrome bzw. die App Benachrichtigungen an sind und kein Energiesparmodus die App stoppt.</li></ol>';
   return '<p>Mit Push meldet sich dein Handy, auch wenn die App <b>geschlossen</b> ist – z. B. wenn ein Eintrag genehmigt wurde, eine Erinnerung kommt oder ein Schichtplan veröffentlicht ist.</p>' + (isIOS() ? ios + and : and + ios) +
-    '<p class="mut" style="font-size:.8rem">Die Menüpunkte heißen je nach Handy leicht anders. Danach unter deinem Namen auf „Neu prüfen“ tippen – bei „angemeldet“ ✅ ist alles bereit. Die Anmeldung gilt nur für WexStunden; die Getränke-Strichliste hat ihre eigene.</p>';
+    '<p class="mut" style="font-size:.8rem">Die Menüpunkte heißen je nach Handy leicht anders. Danach unter deinem Namen auf „Neu prüfen“ tippen – bei „angemeldet“ ✅ ist alles bereit. Die Anmeldung gilt nur für WexStunden; die Getränke-App hat ihre eigene.</p>';
 }
 
 /* ---------- Nicht stören (pro Handy) und Später erinnern ---------- */
@@ -4271,7 +4271,7 @@ async function avFile(ev, cur, restore) {
     const v = { img: ed.img, t: Date.now() };
     if (ed.src) avSrc('put', S.user.uid, { blob: ed.src, st: ed.st, t: v.t }); else avSrc('del', S.user.uid);
     setAvatarCache(S.user.uid, v); render();
-    fire(F.setDoc(F.doc(db, 'avatars', S.user.uid), v), 'Profilbild speichern'); toast('Profilbild gespeichert – auch in der Strichliste.');
+    fire(F.setDoc(F.doc(db, 'avatars', S.user.uid), v), 'Profilbild speichern'); toast('Profilbild gespeichert – auch in der Getränke-App.');
   } catch (err) { toast(err.message || 'Bild konnte nicht verarbeitet werden'); }
 }
 $('avEdit').onclick = async () => {
@@ -4399,6 +4399,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.86.2', ['Die Strichliste heißt jetzt überall „Getränke“ bzw. „Getränke-App“, wie in WexApps.']],
   ['1.86.1', ['Link verschickt: In WhatsApp und Co. erscheint jetzt ein Vorschaubild mit kurzer Beschreibung.', 'Falsche Links führen auf eine eigene Seite mit Knopf zurück in die App.', 'Suchmaschinen wie Google werden gebeten, die App nicht anzuzeigen.']],
   ['1.86.0', ['Die Lade-Wespen sind jetzt immer kurz zu sehen, auch bei schnellem Netz.']],
   ['1.85.0', ['Neue Lade-Wespen: Beim Excel-Export und bei der Mitgliederliste stempelt sie an der Stechuhr, beim Backup trägt sie Kisten ins Regal.', 'Behoben: Der Excel-Export konnte 20 Sekunden hängen und dann abbrechen, wenn alle Einträge schon auf dem Gerät waren.']],
@@ -4571,7 +4572,7 @@ const contactName = () => (S.contact && S.contact.name) || 'der Vorstand';
 function helpHTML() {
   const ok = !!S.user && access() === 'ok', li = a => '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
   return '<div class="hlp">' + (window.wexDemo ? wexDemo.html() : '') + '<p>Der <b>Wexhainer Stunden-Tracker</b> ersetzt die Stundenliste auf Papier. Du trägst die Arbeitsstunden ein, die du für den Verein leistest, ein Admin genehmigt sie, und du siehst jederzeit, wie viele Pflichtstunden dir noch fehlen.</p>' +
-    '<h3>1. Einmal anmelden</h3><p>Hast du schon ein Konto in der Getränke-Strichliste, meldest du dich hier mit denselben Zugangsdaten an. Sonst mit <b>Registrieren</b> ein Konto mit Vor- und Nachname, E-Mail und Passwort anlegen. Bevor du Stunden eintragen kannst, muss ' + esc(contactName()) + ' dich <b>freischalten</b>.</p>' +
+    '<h3>1. Einmal anmelden</h3><p>Hast du schon ein Konto in der Getränke-App, meldest du dich hier mit denselben Zugangsdaten an. Sonst mit <b>Registrieren</b> ein Konto mit Vor- und Nachname, E-Mail und Passwort anlegen. Bevor du Stunden eintragen kannst, muss ' + esc(contactName()) + ' dich <b>freischalten</b>.</p>' +
     '<h3>2. Stunden eintragen</h3>' + li(['Unter <b>Eintragen</b> Datum, Tätigkeit und Stunden angeben und <b>Senden</b> tippen – oder die <b>Stempeluhr</b> starten und am Ende stoppen.', 'Der Eintrag <b>wartet auf Genehmigung</b>. Solange kannst du ihn unter <b>Liste</b> noch ändern oder löschen.', 'Genehmigt oder abgelehnt? Die Glocke 🔔 meldet es – mit Push auch bei geschlossener App.']) +
     (einsOn() ? '<h3>3. Einsätze</h3>' + li(['Unter <b>Einsätze</b> meldest du dich für Schichten: <b>Wunsch</b> oder <b>geht auch</b>.', 'Nach dem Anmeldeschluss wird eingeteilt – du siehst deinen Plan und bekommst Bescheid.', 'Kannst du doch nicht? Schicht in die <b>Tauschbörse</b> geben. Später dazukommen? <b>Nachmelden</b>.', 'Die Stunden werden nach dem Einsatz automatisch gutgeschrieben.']) : '') +
     '<h3>' + (einsOn() ? '4' : '3') + '. Was du sonst siehst</h3>' + li(['<b>Pflichtstunden</b> oben auf der Startseite: wie viel geschafft ist und was noch fehlt.', '<b>Daten</b>: deine Stunden als Excel und als Backup.', '<b>Mitglieder:</b> Über den Personen-Knopf oben suchst du andere Mitglieder, siehst ihr Bild und schreibst ihnen, wenn ihr beide den Chat habt. Ganz unten im Fenster kannst du dich selbst ausblenden.', '<b>Dein Name oben</b>: Profilbild, Passwort, Ansicht, Benachrichtigungen, Datenschutz, Abmelden.', '<b>Hell / Dunkel</b> oben rechts: Farbschema umschalten.']) +
@@ -4617,14 +4618,14 @@ const clIsNew = () => verVisible() && LS.get('wexstunden_clnew') === APP_VERSION
 function openChangelog() { LS.set('wexstunden_clseen', APP_VERSION); ovl('🕘 Versionsverlauf', changelogHTML()); renderFoot(); }
 
 /* ---------- Backup wie in der Strichliste (ab 1.23.0, nur Super-Admin) ----------
-   Backup speichern: alles aus WexStunden als Datei (Format v4 wie die Strichliste). Backup auf Server sichern: stdServerBackup
+   Backup speichern: alles aus WexStunden als Datei (Format v4 wie die Getränke-App). Backup auf Server sichern: stdServerBackup
    legt die Datei im Firebase Storage ab (backups/wexstunden-manuell-…). Der Server sichert außerdem jede Nacht und nach jeder
    Einsatz-Abrechnung. Erinnerung, wenn das letzte Backup älter als „every“ Tage ist (config/stdbackup). */
 const BK_COLS = [['stunden', 'Arbeitsstunden'], ['stdcfg', 'Einstellungen und Kontakte'], ['stdsoll', 'Individuelles Soll'], ['stdrem', 'Erinnerungen'], ['stdinv', 'Rechnungen (Pflichtstunden)'],
   ['einsaetze', 'Einsätze'], ['einsatzBoard', 'Einsatz-Übersichten'], ['einsatzMeld', 'Einsatz-Meldungen'], ['stdmsgs', 'Nachrichten an Stunden-Admins'], ['stdbc', 'Nachrichten an alle'],
-  ['stdbcread', 'Lesebestätigungen'], ['stdlog', 'Protokoll'], ['config', 'App-Schalter (Einsätze, Version, Wochenübersicht)'], ['users', 'Personen (gemeinsam mit der Strichliste)']];
+  ['stdbcread', 'Lesebestätigungen'], ['stdlog', 'Protokoll'], ['config', 'App-Schalter (Einsätze, Version, Wochenübersicht)'], ['users', 'Personen (gemeinsam mit der Getränke-App)']];
 const BK_OFF = ['users', 'stdlog'];   // beim Einspielen standardmäßig aus
-const BK_HINT = { users: 'gilt auch für die Strichliste und WexSuperAdmin – überschreibt Rollen und Sperren mit dem alten Stand', stdlog: 'wird nur ergänzt, nie überschrieben' };
+const BK_HINT = { users: 'gilt auch für die Getränke-App und WexSuperAdmin – überschreibt Rollen und Sperren mit dem alten Stand', stdlog: 'wird nur ergänzt, nie überschrieben' };
 var bkCfgDoc = null;
 const bkCfg = () => Object.assign({ every: 30, t: 0 }, bkCfgDoc || {});
 const bkDue = () => { const c = bkCfg(); return c.every > 0 && Date.now() - (c.t || 0) > c.every * 864e5; };
@@ -4692,7 +4693,7 @@ function bkPick(d) {
       const cols = [...box.querySelectorAll('[data-bkc]:checked')].map(x => x.dataset.bkc);
       if (!cols.length) { toast('Bitte mindestens einen Bereich wählen.'); return; }
       const mode = (box.querySelector('[name=bkMode]:checked') || {}).value || 'over';
-      if (cols.includes('users') && mode === 'over' && await ask('Personen überschreiben? Rollen, Freigaben und Sperren werden auf den Stand des Backups gesetzt – auch für die Strichliste und WexSuperAdmin.', ['Ja, überschreiben', 'Abbrechen']) !== 0) return;
+      if (cols.includes('users') && mode === 'over' && await ask('Personen überschreiben? Rollen, Freigaben und Sperren werden auf den Stand des Backups gesetzt – auch für die Getränke-App und WexSuperAdmin.', ['Ja, überschreiben', 'Abbrechen']) !== 0) return;
       done({ cols, mode });
     };
     box.addEventListener('click', on);
@@ -4701,7 +4702,7 @@ function bkPick(d) {
 }
 async function restoreBackup(raw) {
   const d = bkNormalize(raw);
-  if (!d || (d.kind && d.kind !== 'wexstunden')) { toast(raw && raw.v === 4 ? 'Das ist ein Backup der Strichliste – bitte dort einspielen.' : 'Die Datei ist kein Backup von WexStunden.'); return; }
+  if (!d || (d.kind && d.kind !== 'wexstunden')) { toast(raw && raw.v === 4 ? 'Das ist ein Backup der Getränke-App – bitte dort einspielen.' : 'Die Datei ist kein Backup von WexStunden.'); return; }
   const sel = await bkPick(d); if (!sel) return;
   const { cols, mode } = sel, ops = [], have = {};
   try {
