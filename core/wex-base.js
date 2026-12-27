@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.43.0';
+window.WEX_BASE_VERSION = '1.44.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1692,6 +1692,7 @@ window.wexPriv = (() => {
         '<b>Benachrichtigungen</b> (freiwillig): eine Kennung deines Handys. Zugestellt wird über Google und den Hersteller deines Handys oder Browsers. Ein Verlauf der Meldungen aus Getränke-App und Stundentracker bleibt 14 Tage für den Super-Admin sichtbar.',
         '<b>Kontakt &amp; Feedback:</b> deine Nachricht mit Name und E-Mail, bei Fehlern auf Wunsch Geräte-Infos und ein Screenshot. Zur Behebung kann der Super-Admin den Text und die Geräte-Infos einer Fehlermeldung an GitHub (dort öffentlich lesbar) und an den KI-Dienst Claude von Anthropic geben, ohne Name, E-Mail und Screenshot.',
         '<b>Protokoll und Backups:</b> Änderungen (wer, was, wann) zur Nachvollziehbarkeit und regelmäßige Sicherungen. Gelöschtes kann in älteren Backups noch eine Zeit lang enthalten sein. Beides sieht nur der Super-Admin.',
+        '<b>Wetter:</b> Wählst du auf der Startseite von WexApps einen Ort, holt dein Gerät das Wetter direkt bei Open-Meteo; dorthin gehen der Ort auf etwa 1 km gerundet und deine IP-Adresse. Nimmst du deinen Standort, fragt es auch OpenStreetMap nach dem Ortsnamen. Der Ort bleibt nur auf deinem Gerät. In WexUmzug holt es genauso das Wetter für die Orte der Umzüge.',
         '<b>Auf deinem Handy:</b> Anmeldung, Einstellungen und Zwischenspeicher, damit die Apps offline funktionieren. Keine Werbe- oder Analyse-Cookies.']) +
       L.map(k => { const a = APPS[k], isO = op.includes(k); return '<details data-pvk="' + k + '"' + (isO || (o.show || []).includes(k) ? ' open' : '') + '><summary>' + a.n + (isO ? '<em>neu</em>' : '') + '</summary><h5>Was wird gespeichert?</h5>' + li(a.what) + '<h5>Wer sieht was?</h5>' + li(a.who) + (a.keep ? '<h5>Wie lange?</h5><p>' + a.keep + '</p>' : '') + (c.tx[k] ? '<p>' + nl(c.tx[k]) + '</p>' : '') + '</details>'; }).join('') +
       '<h4>Wofür?</h4><p>Für die Organisation des Vereins: Abrechnung, Arbeitsstunden, Ausfahrten und den Austausch untereinander. Rechtsgrundlage ist deine Mitgliedschaft im Verein; für freiwillige Angaben deine Einwilligung, die du jederzeit zurücknehmen kannst.</p>' +
