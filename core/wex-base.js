@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.45.1';
+window.WEX_BASE_VERSION = '1.45.2';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1449,6 +1449,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
    Konto löschen und Abmelden nur dort auf der Startseite. Die App zeigt statt „Konto“ den Reiter „Mehr“ mit dem, was nur sie betrifft.
    wexOneAcct() = gilt das gerade? (nicht im Übungsmodus, nicht bei älterem WexApps) · wexAcctGo(bereich) öffnet das Konto in WexApps
    wexAcctCard() = Knopf „Mein Konto“ als HTML · wexHubRoute(users-Dokument) = wird weitergeleitet, Push läuft über WexApps
+   Familie: einladen, Kinder, Limit … liegt nur in WexApps (Startseite). Eingebettete Apps zeigen keine eigene Verwaltung und springen mit wexAcctGo('fam') dorthin.
    WexApps meldet ein neues Profilbild mit dem Ereignis „wexav“ ({ uid, v: { img, t } | null }) auf window.
    Vor dem Abmelden ruft WexApps in jeder offenen App window.wexOutWarn() (Text oder '') und window.wexOut() (Push dieses Geräts abmelden). */
 (function () {
@@ -1664,7 +1665,7 @@ window.wexPriv = (() => {
   const APPS = {
     sl: { n: 'Getränke', on: u => u.slBlock !== true,
       what: ['<b>Buchungen:</b> welches Getränk, wann und an welchem Tag; Korrekturen und Rückfragen dazu.', '<b>Abrechnung:</b> Zahlungen und Anträge mit Kommentar, Buskosten, Zahlungsaufforderungen, Rechnungen und Belege. Dazu interne Kommentare der Kasse zu Zahlungen; sie sehen nur Kassenwart, Vorstand und Super-Admin, Auskunft darüber gibt es auf Anfrage.',
-        '<b>Familie (freiwillig):</b> wer deine Getränke mitbezahlt oder für wen du bezahlst, seit wann, ein Limit je Monat und ob du deine einzelnen Getränke freigibst. Für Kinder ohne Handy der Name, den du einträgst, und was du für sie buchst.',
+        '<b>Familie (freiwillig):</b> wer deine Getränke mitbezahlt oder für wen du bezahlst, seit wann, ein Limit je Monat und ob du deine einzelnen Getränke freigibst. Der Super-Admin sieht die Familien und kann jemanden zuordnen, dann bekommt ihr beide eine Nachricht. Für Kinder ohne Handy der Name, den du einträgst, und was du für sie buchst.',
         '<b>Jugendschutz:</b> ob du unter 18 bist – nur wenn ein Admin das einträgt, damit für dich kein Alkohol gebucht werden kann.',
         '<b>Bus-Check-in:</b> dass und wann du im Bus eingecheckt hast. Bei „Ich bin im Bus“ wird einmal dein Standort ermittelt und mit dem des Bus-Leiters verglichen (der teilt seinen, solange der Check-in läuft). Standorte sehen nur Admins; sie werden gelöscht, wenn der Check-in beendet wird.',
         '<b>Spiele und Extras:</b> Spielergebnisse, Easter Eggs und „Ich fahre heute“ (freiwillig, nur für den Tag).'],
