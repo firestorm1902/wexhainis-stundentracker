@@ -75,3 +75,6 @@ Erst bei Bedarf laden. `wexPay`: `ibanOk`, `ibanFmt`, `epc` (Text des GiroCodes)
 
 ## Lade-Wespe (wexWait, wexWaitBox)
 `wexWait(art, text, klein)` liefert HTML (Arten: kasse, film, type, box, album, cup, tally, clock, umleitung), `wexWaitBox(art, text)` eine Karte über der Seite mit `.text()` und `.done()`. Nur einsetzen, wo man wirklich wartet; kurze Listen behalten `.skel`. Text über `[data-kwt]` ändern, nicht neu zeichnen. Neue Arten nur hier im Kern ergänzen. Damit die Wespe immer zu sehen ist: beim ersten Laden vor dem Anzeigen `await wexHold(t0)` (mindestens 1,6 s seit `t0 = Date.now()`); `wexWaitBox` hält die Zeit selbst ein.
+
+## Zurück an dieselbe Stelle (wexPos)
+`wexPos.keep(k, selektor)` vor dem Öffnen eines Eintrags, `wexPos.back(k)` nach dem Zeichnen der Liste (false = nichts gemerkt), `wexPos.drop(k)` beim Wechsel des Reiters. Neue Listen mit Detailansicht immer damit bauen.

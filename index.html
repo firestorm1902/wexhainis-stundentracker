@@ -743,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.86.2';
+const APP_VERSION = '1.86.3';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1228,6 +1228,7 @@ function setView(v) {
   if (v === 'data' && canAll() && !S.rowsAll) ensureAllRows().catch(() => {});
   if (v === 'data') setTimeout(() => loadXLSX().catch(() => {}), 300);   // Excel-Bibliothek im Hintergrund vorladen
   if (v === 'eins' && S.view !== 'eins') eEdit = null;
+  if (v !== S.view) { einsWas = ''; if (window.wexPos) { wexPos.drop('eins'); wexPos.drop('einsF'); } }
   if (v === 'new') ckClean();
   S.view = v; syncUsers(); render(); window.scrollTo(0, 0);
 }
@@ -2741,7 +2742,14 @@ function renderEinsHint() {
 }
 
 /* --- Reiter Einsätze --- */
-function renderEins() { keepUI(renderEins0); }
+let einsWas = '';   // '' Liste, 'd' Einsatz offen, 'f' Formular: beim Zurück wieder an die gemerkte Stelle (wexPos)
+const posKeep = (k, sel) => { if (window.wexPos) wexPos.keep(k, sel); };
+function renderEins() {
+  keepUI(renderEins0); if (S.view !== 'eins') return;
+  const now = eEdit ? 'f' : S.einsSel ? 'd' : '', was = einsWas; einsWas = now; if (!window.wexPos || was === now) return;
+  if (now === '' && !wexPos.back('eins')) window.scrollTo(0, 0);
+  if (was === 'f' && now === 'd' && !wexPos.back('einsF')) window.scrollTo(0, 0);
+}
 addEventListener('wexpc', () => { try { if (S.view === 'eins') renderEins(); } catch (e) {} });
 function renderEins0() {
   const v = $('vEins');
@@ -2753,7 +2761,7 @@ function renderEins0() {
   if (S.einsSel && !e) S.einsSel = null;
   document.documentElement.classList.toggle('ewide', !!(e && canEins()));   // PC: Einsatz mit Planung über die volle Breite
   if (e) { v.append(einsDetail(e)); return; }
-  if (canEins()) { const b = el('button', 'btn', '+ Neuer Einsatz'); b.onclick = () => { eEdit = newEins(); renderEins(); window.scrollTo(0, 0); }; v.append(b); }
+  if (canEins()) { const b = el('button', 'btn', '+ Neuer Einsatz'); b.onclick = () => { posKeep('eins'); if (window.wexPos) wexPos.drop('einsF'); eEdit = newEins(); renderEins(); window.scrollTo(0, 0); }; v.append(b); }
   const up = S.eins.filter(e => !ePast(e)), past = S.eins.filter(ePast).reverse();
   if (!up.length) v.append(el('p', 'mut', 'Zurzeit sind keine Einsätze geplant.'));
   up.forEach(e => v.append(einsCard(e)));
@@ -2765,7 +2773,7 @@ function renderEins0() {
   }
 }
 function einsCard(e) {
-  const c = el('button', 'card ecard'), st = eState(e), b = eBoard(e.id), mine = myShift(e), mm = myMeld(e.id);
+  const c = el('button', 'card ecard'); c.dataset.eid = e.id; const st = eState(e), b = eBoard(e.id), mine = myShift(e), mm = myMeld(e.id);
   const free = (e.shifts || []).reduce((s, x) => s + (+x.need || 0), 0), reg = Object.values(b).filter(x => x.s && Object.keys(x.s).length).length;
   c.append(el('b', null, e.title), el('small', 'mut', wdate(e.date) + (e.place ? ' · ' + e.place : '') + ' · ' + realSh(e).length + ' Schichten' + (eCats(e).length ? ' (' + eCats(e).join(', ') + ')' : '') + (taskSh(e).length ? ' · 🎂 ' + taskSh(e).map(shLabel).join(', ') : '')));
   // Kurzangabe Belegung: nach Veröffentlichung besetzt, vorher Plätze mit Meldung (je Schicht höchstens so viele wie gesucht)
@@ -2783,14 +2791,14 @@ function einsCard(e) {
   else if (eOpen(e)) tag('Noch nicht gemeldet', 'warn');
   if (canEins()) { const L = lateFor(e).length, SW = swapFor(e).length; if (L) tag('🙋 ' + L + (L === 1 ? ' Nachmeldung' : ' Nachmeldungen') + ' – eintragen', 'warn'); if (SW) tag('🔄 ' + SW + ' Abgabe' + (SW === 1 ? '' : 'n'), 'warn'); tag(reg + ' Meldungen · ' + free + ' Plätze'); }
   c.append(tags);
-  c.onclick = () => { S.einsSel = e.id; eSub = 'anm'; render(); window.scrollTo(0, 0); };
+  c.onclick = () => { posKeep('eins', '#vEins [data-eid="' + CSS.escape(e.id) + '"]'); S.einsSel = e.id; eSub = 'anm'; render(); window.scrollTo(0, 0); };
   return c;
 }
 
 function einsDetail(e) {
   const f = document.createDocumentFragment();
   const back = el('button', 'btn sec', '← Alle Einsätze'); back.style.marginTop = '0';
-  back.onclick = () => { S.einsSel = null; render(); window.scrollTo(0, 0); }; f.append(back);
+  back.onclick = () => { S.einsSel = null; render(); }; f.append(back);
   const st = eState(e), head = el('div', 'card');
   head.append(el('h2', null, e.title), el('div', null, wdate(e.date) + (e.place ? ' · ' + e.place : '')));
   if (e.desc) head.append(el('p', 'pre', e.desc));
@@ -3559,7 +3567,7 @@ function einsAbr(e) {
 function einsMore(e) {
   const f = document.createDocumentFragment();
   const wa = el('button', 'btn', '💬 Aufruf für WhatsApp'); wa.onclick = () => einsShare(e);
-  const ed = el('button', 'btn sec', '✎ Einsatz bearbeiten'); ed.onclick = () => { eEdit = JSON.parse(JSON.stringify(e)); renderEins(); window.scrollTo(0, 0); };
+  const ed = el('button', 'btn sec', '✎ Einsatz bearbeiten'); ed.onclick = () => { posKeep('einsF'); eEdit = JSON.parse(JSON.stringify(e)); renderEins(); window.scrollTo(0, 0); };
   const op = eOpen(e);
   const cl = el('button', 'btn sec', op ? 'Anmeldung jetzt schließen' : 'Anmeldung wieder öffnen');
   cl.onclick = async () => {
@@ -4399,6 +4407,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.86.3', ['Aus einem Einsatz zurück landest du wieder an derselben Stelle der Liste, auch nach dem Bearbeiten.']],
   ['1.86.2', ['Die Strichliste heißt jetzt überall „Getränke“ bzw. „Getränke-App“, wie in WexApps.']],
   ['1.86.1', ['Link verschickt: In WhatsApp und Co. erscheint jetzt ein Vorschaubild mit kurzer Beschreibung.', 'Falsche Links führen auf eine eigene Seite mit Knopf zurück in die App.', 'Suchmaschinen wie Google werden gebeten, die App nicht anzuzeigen.']],
   ['1.86.0', ['Die Lade-Wespen sind jetzt immer kurz zu sehen, auch bei schnellem Netz.']],

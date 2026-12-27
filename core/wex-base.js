@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.44.0';
+window.WEX_BASE_VERSION = '1.45.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1239,6 +1239,18 @@ window.wexChangelogHTML = function (list, cur) {
     return r;
   };
   let want = null, depth = 0;
+  /* wexPos: aus einem Eintrag zurück an dieselbe Stelle der Liste. Vor dem Öffnen keep(k, selektor), nach dem Zeichnen der Liste back(k).
+     back setzt den Eintrag wieder auf dieselbe Höhe (auch wenn darüber etwas dazukam), ohne Eintrag gilt die alte Scrollposition. false = nichts gemerkt. */
+  const posM = {}, posY = el => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };   // offsetTop: Einblend-Animationen zählen nicht mit
+  window.wexPos = {
+    keep(k, sel) { const el = sel && document.querySelector(sel); posM[k] = { y: window.scrollY, sel, d: el ? posY(el) - window.scrollY : null }; },
+    back(k) {
+      const m = posM[k]; if (!m) return false; delete posM[k]; want = null; const el = m.sel && document.querySelector(m.sel);
+      if (el) for (let d = el.closest('details:not([open])'); d; d = d.parentElement && d.parentElement.closest('details:not([open])')) d.open = true;
+      go(Math.max(0, el && m.d != null ? posY(el) - m.d : m.y)); this.at = (this.at || 0) + 1; return true;
+    },
+    drop(k) { delete posM[k]; }
+  };
   const go = y => { try { window.scrollTo({ top: y, behavior: 'instant' }); } catch (e) { window.scrollTo(0, y); } };
   // Nutzer scrollt selbst: kein Zurückholen mehr
   ['touchstart', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => { want = null; }, { passive: true, capture: true }));

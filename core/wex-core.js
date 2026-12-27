@@ -4,7 +4,7 @@
    Jede App setzt vorher window.WEX_CORE = { motion, af, menu, intro, gest } (siehe README.md hier im Ordner).
    Änderungen wirken sofort in allen Apps – vorher in allen vier testen.
    Jeder Baustein läuft für sich: Fehler in einem legt die anderen nicht lahm. */
-window.WEX_CORE_VERSION = '1.2.1';
+window.WEX_CORE_VERSION = '1.2.2';
 try { (function (C) {
 /* ---------- Bewegung 2: Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach oben ----------
    Einzeln ausschalten: Wert in WFX auf 0 setzen. Richtet sich nach der Effekt-Einstellung der App
@@ -395,8 +395,8 @@ try { (function (C) {
     b.parentElement && b.parentElement.querySelectorAll(':scope > button.on').forEach(x => x.classList.remove('on')); b.classList.add('on');
     R.classList.add('vt-out'); bar.classList.remove('done'); void bar.offsetWidth; bar.classList.add('go');
     timer = setTimeout(() => {
-      pass = true; try { /* Menü kann inzwischen neu gezeichnet sein: gleichen Knopf neu suchen */ (b.isConnected ? b : [...document.querySelectorAll(BTN)].find(x => b.dataset.v && x.dataset.v === b.dataset.v) || b).click(); } finally { pass = false; }
-      window.scrollTo(0, 0);
+      const at = window.wexPos && wexPos.at; pass = true; try { /* Menü kann inzwischen neu gezeichnet sein: gleichen Knopf neu suchen */ (b.isConnected ? b : [...document.querySelectorAll(BTN)].find(x => b.dataset.v && x.dataset.v === b.dataset.v) || b).click(); } finally { pass = false; }
+      if (!window.wexPos || wexPos.at === at) window.scrollTo(0, 0);   // außer die App hat gerade an die gemerkte Stelle zurückgesetzt
       requestAnimationFrame(() => requestAnimationFrame(enter));
     }, HOLD);
   }, true);
