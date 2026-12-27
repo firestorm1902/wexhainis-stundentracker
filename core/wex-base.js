@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.47.0';
+window.WEX_BASE_VERSION = '1.48.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1708,6 +1708,7 @@ window.wexPriv = (() => {
         '<b>Kontakt &amp; Feedback:</b> deine Nachricht mit Name und E-Mail, bei Fehlern auf Wunsch Geräte-Infos und ein Screenshot. Zur Behebung kann der Super-Admin den Text und die Geräte-Infos einer Fehlermeldung an GitHub (dort öffentlich lesbar) und an den KI-Dienst Claude von Anthropic geben, ohne Name, E-Mail und Screenshot.',
         '<b>Protokoll und Backups:</b> Änderungen (wer, was, wann) zur Nachvollziehbarkeit und regelmäßige Sicherungen. Gelöschtes kann in älteren Backups noch eine Zeit lang enthalten sein. Beides sieht nur der Super-Admin.',
         '<b>Wetter:</b> Wählst du auf der Startseite von WexApps einen Ort, holt dein Gerät das Wetter direkt bei Open-Meteo; dorthin gehen der Ort auf etwa 1 km gerundet und deine IP-Adresse. Nimmst du deinen Standort, fragt es auch OpenStreetMap nach dem Ortsnamen. Der Ort bleibt nur auf deinem Gerät. In WexUmzug holt es genauso das Wetter für die Orte der Umzüge.',
+        '<b>Musik:</b> Deine Musikwünsche in WexApps und deine Stimmen sehen alle Mitglieder mit WexApps, bis du oder die Musik-Verantwortlichen sie löschen. Nur wer als Musik-Verantwortlicher freigegeben ist und sich mit Spotify verbindet, tauscht Daten mit Spotify aus (IP-Adresse, Konto-Zugang, Wiedergabe, Suchbegriffe). Der Zugang bleibt nur auf dem eigenen Gerät und wird mit „Trennen“ gelöscht.',
         '<b>Auf deinem Handy:</b> Anmeldung, Einstellungen und Zwischenspeicher, damit die Apps offline funktionieren. Keine Werbe- oder Analyse-Cookies.']) +
       L.map(k => { const a = APPS[k], isO = op.includes(k); return '<details data-pvk="' + k + '"' + (isO || (o.show || []).includes(k) ? ' open' : '') + '><summary>' + a.n + (isO ? '<em>neu</em>' : '') + '</summary><h5>Was wird gespeichert?</h5>' + li(a.what) + '<h5>Wer sieht was?</h5>' + li(a.who) + (a.keep ? '<h5>Wie lange?</h5><p>' + a.keep + '</p>' : '') + (c.tx[k] ? '<p>' + nl(c.tx[k]) + '</p>' : '') + '</details>'; }).join('') +
       '<h4>Wofür?</h4><p>Für die Organisation des Vereins: Abrechnung, Arbeitsstunden, Ausfahrten und den Austausch untereinander. Rechtsgrundlage ist deine Mitgliedschaft im Verein; für freiwillige Angaben deine Einwilligung, die du jederzeit zurücknehmen kannst.</p>' +
@@ -1791,7 +1792,7 @@ window.wexPrivacy = function (o) {
     const conv = v => v && typeof v === 'object' ? (typeof v.toMillis === 'function' ? new Date(v.toMillis()).toISOString() : Array.isArray(v) ? v.map(conv) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, conv(x)]))) : v;
     const one = async (g, n, c) => { try { const d = await F.getDoc(D(c, id)); if (d.exists()) (out[g] = out[g] || {})[n] = conv(d.data()); } catch (e) { miss.push(n); console.warn('Auskunft', c, e.code || e); } };
     const many = async (g, n, c, f = 'uid', op = '==') => { try { const s = await F.getDocs(F.query(F.collection(o.db, c), F.where(f, op, id))); if (s.docs.length) (out[g] = out[g] || {})[n] = s.docs.map(d => conv(d.data())); } catch (e) { miss.push(n); console.warn('Auskunft', c, e.code || e); } };
-    const J = [one('konto', 'profil', 'users'), many('konto', 'nachrichtenAnDenVerein', 'msgs')];
+    const J = [one('konto', 'profil', 'users'), many('konto', 'nachrichtenAnDenVerein', 'msgs'), many('konto', 'musikwuensche', 'musicWish')];
     if (L.includes('sl') || L.includes('st')) J.push(one('konto', 'profilbild', 'avatars'));
     if (L.includes('sl')) J.push(many('strichliste', 'buchungen', 'scans'), many('strichliste', 'zahlungen', 'pays'), many('strichliste', 'antraegeAufBegleichung', 'payreq'), many('strichliste', 'buskosten', 'buscosts'), one('strichliste', 'zaehler', 'ustats'), one('strichliste', 'familie', 'fam'), many('strichliste', 'familieFuerDieIchZahle', 'fam', 'payer'), one('strichliste', 'kinderOhneHandy', 'famkids'));
     if (L.includes('st')) J.push(many('stundentracker', 'stunden', 'stunden'), many('stundentracker', 'einsatzMeldungen', 'einsatzMeld'), many('stundentracker', 'soll', 'stdsoll'), many('stundentracker', 'erinnerungen', 'stdrem'), many('stundentracker', 'rechnungen', 'stdinv'), many('stundentracker', 'nachrichtenAnStundenAdmins', 'stdmsgs'));
