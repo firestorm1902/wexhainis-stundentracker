@@ -5,6 +5,8 @@
    peek(ort), peekGuess(text)                   dasselbe sofort aus dem Speicher (undefined = noch nie geladen)
    day(w, '2027-01-16', '14:00') → { t, ic, max, min, rain, gust, at, far } | null   ein Tag, at = Werte zur Uhrzeit
    stand(w) = „Stand 14:05 Uhr“ · icon(code, nacht, größe), text(code) · cardH(ort, w) = Karte · pick({ title, text, cur, geo, off, done }) = Ort wählen
+   renew(ort, knopf) → Promise<Text>            Knopf „Aktualisieren“: lädt sofort neu (höchstens einmal pro Minute), Text = Meldung für den Toast
+   newB(attr) = runder Knopf dafür
    CREDIT = Pflichtangabe zur Quelle (Open-Meteo, CC BY 4.0), muss überall stehen, wo Wetter gezeigt wird.
    Daten gehen direkt vom Gerät an Open-Meteo (kostenlos, nicht kommerziell). Koordinaten auf etwa 1 km gerundet. In der Übung nur Beispielwerte. */
 window.wexWeather = (function () {
@@ -83,6 +85,16 @@ window.wexWeather = (function () {
       } catch (e) { console.warn('Wetter', e); fail[id(p)] = Date.now(); return old || null; }
     });
   }
+  // Knopf „Aktualisieren“: dreht sich, solange geladen wird
+  async function renew(p, b) {
+    if (navigator.onLine === false) return 'Du bist offline. Es bleibt beim letzten Stand.';
+    const old = peek(p); if (!demo() && old && Date.now() - old.t < 6e4) return 'Das Wetter ist schon aktuell.';
+    if (b) { b.classList.add('wxld'); b.disabled = true; }
+    try { const [w] = await Promise.all([load(p, true), new Promise(r => setTimeout(r, 600))]); return w && (demo() || !old || w.t !== old.t) ? 'Wetter aktualisiert.' : 'Fehler: Das Wetter lädt gerade nicht. Versuch es später nochmal.'; }
+    finally { if (b) { b.classList.remove('wxld'); b.disabled = false; } }
+  }
+  const NEW = '<svg class="wxi" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M20.300 10A8.500 8.500 0 006 6.300L3 9M3.700 14A8.500 8.500 0 0018 17.700l3-2.700"/></svg>';
+  const newB = attr => '<button type="button" class="wxnb" ' + attr + ' data-nobusy aria-label="Wetter aktualisieren" title="Wetter aktualisieren">' + NEW + '</button>';
   const fail = {}, failed = p => Date.now() - (fail[id(p)] || 0) < 5 * 6e4;   // nach einem Fehler 5 Minuten Ruhe
   function day(w, date, time) {
     const i = w ? w.d.indexOf(date) : -1; if (i < 0 || w.hi[i] == null || w.dc[i] == null) return null;
@@ -101,7 +113,7 @@ window.wexWeather = (function () {
     return '<details class="card wxc" data-k="wx"><summary aria-label="Wetter in ' + esc(p.n) + ': ' + text(c.c) + ', ' + c.x + ' Grad. Tippen für die Vorhersage."><span class="wxh">' + icon(c.c, !c.d, 44) + '<b class="wxt">' + c.x + '°</b><span class="wxm"><b>' + esc(p.n) + '</b><small>' + text(c.c) + (c.f != null && Math.abs(c.f - c.x) > 2 ? ', gefühlt ' + c.f + '°' : '') + '</small><small>' + w.hi[i] + '° / ' + w.lo[i] + '°' + (w.rn[i] != null ? ' · ' + (KIND(w.dc[i]) === 'snow' ? 'Schnee' : 'Regen') + '\u00a0' + w.rn[i] + '\u00a0%' : '') + '</small><small>' + stand(w) + '</small></span></span></summary>' +
       '<div class="wxhs" tabindex="0" role="group" aria-label="Nächste Stunden">' + hrs.map((k, n) => '<span><small>' + (n ? k % 24 + ' Uhr' : 'Jetzt') + '</small>' + icon(w.hc[k], k % 24 < 7 || k % 24 > 20, 24) + '<b>' + w.hx[k] + '°</b>' + wet(w.hr[k]) + '</span>').join('') + '</div>' +
       '<div class="wxds">' + days.map((k, n) => '<div><b>' + (n ? WD[new Date(w.d[k] + 'T12:00').getDay()] : 'Heute') + '</b>' + icon(w.dc[k], false, 24) + '<span>' + text(w.dc[k]) + '</span>' + wet(w.rn[k]) + '<span class="wxhl"><b>' + w.hi[k] + '°</b> ' + w.lo[k] + '°</span></div>').join('') + '</div>' +
-      '<div class="wxf"><button type="button" class="btn sec sm" data-wxpick>Ort ändern</button><small>' + 'Aktualisiert sich stündlich.<br>' + CREDIT + '</small></div></details>';
+      '<div class="wxf"><span class="wxfb"><button type="button" class="btn sec sm" data-wxnew data-nobusy>' + NEW + ' Aktualisieren</button><button type="button" class="btn sec sm" data-wxpick>Ort ändern</button></span><small>' + 'Aktualisiert sich stündlich.<br>' + CREDIT + '</small></div></details>';
   }
 
   /* ---- Ort wählen ---- */
@@ -140,8 +152,8 @@ window.wexWeather = (function () {
     '.wxh{display:flex;align-items:center;gap:12px;padding-right:26px}div.wxh{padding:12px 14px}.wxt{font-size:2rem;line-height:1}.wxm{flex:1;min-width:0}.wxm b,.wxm small{display:block;overflow-wrap:anywhere}.wxm small{color:var(--mu);font-size:.86rem}' +
     '.wxhs{display:flex;gap:4px;overflow-x:auto;padding:10px 10px;border-top:1px solid var(--line);scrollbar-width:none}.wxhs::-webkit-scrollbar{display:none}.wxhs>span{flex:0 0 58px;display:flex;flex-direction:column;align-items:center;gap:4px}.wxhs small{color:var(--mu);font-size:.78rem;white-space:nowrap}.wxr{color:var(--mu);font-size:.78rem}' +
     '.wxds{border-top:1px solid var(--line);padding:6px 14px}.wxds>div{display:flex;align-items:center;gap:10px;min-height:38px;font-size:.92rem}.wxds>div>b{width:3.2em}.wxds>div>span:nth-of-type(1){flex:1;min-width:0}.wxhl{white-space:nowrap;color:var(--mu);min-width:4.6em;text-align:right}.wxhl b{color:var(--ink)}' +
-    '.wxf{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 14px;color:var(--mu)}.wxf .btn{flex:none}' +
+    '.wxf{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 14px;color:var(--mu)}.wxf .btn{flex:none}.wxfb{display:flex;gap:8px;flex-wrap:wrap}.wxnb{flex:none;width:44px;height:44px;margin:-4px -6px -4px auto;border:0;border-radius:50%;background:none;color:var(--mu);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}.wxnb:focus-visible{outline:3px solid var(--wy)}.wxld .wxi{animation:wxsp .8s linear infinite}@keyframes wxsp{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.wxld .wxi{animation:none;opacity:.4}}' +
     '.wxp{position:fixed;inset:0;z-index:300;background:rgb(0 0 0/.5);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 8vh) 14px 14px;overflow:auto}.wxb{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:100%;max-width:420px}.wxb h3{margin:0 0 6px}.wxb p{margin:0 0 10px;color:var(--mu);font-size:.92rem}.wxb input{width:100%;font-size:16px}.wxb>small{display:block;color:var(--mu);margin-top:10px;font-size:.8rem}.wxl{margin:8px 0}.wxl button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;min-height:48px;color:inherit;font:inherit;cursor:pointer}.wxl small{display:block;color:var(--mu)}.wxl p.wxn{margin:10px 4px}.wxa{display:flex;flex-wrap:wrap;gap:8px}.wxa .btn{flex:1 1 auto}';
   (document.head || document.documentElement).append(st);
-  return { search, guess, load, peek, peekGuess, fresh, failed, day, stand, icon, text, cardH, pick, cands, CREDIT };
+  return { search, guess, load, peek, peekGuess, fresh, failed, day, stand, icon, text, cardH, pick, renew, newB, cands, CREDIT };
 })();

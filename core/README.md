@@ -71,7 +71,7 @@ Mitglieder probieren die echte App mit Beispieldaten aus (WexUmzug, We(x) Chat, 
 Erst bei Bedarf laden. `wexPay`: `ibanOk`, `ibanFmt`, `epc` (Text des GiroCodes), `qr` (Bild dazu, nutzt ZXing aus dem Strichliste-Repo), `pdf` (Rechnung ohne Bibliothek). Genutzt von WexShop; die Getränke-App hat noch ihre eigene ältere Fassung.
 
 ## Wetter (wex-weather.js)
-`wexWeather`: Vorhersage von Open-Meteo direkt vom Gerät (kostenlos für nicht kommerzielle Nutzung, 10.000 Abrufe am Tag). Genutzt von WexApps (Startseite, Ort nur im `localStorage`) und WexUmzug (Ort aus `umzuege/{id}.wx`, sonst aus Titel und Ort geraten). `CREDIT` muss überall stehen, wo Wetter gezeigt wird. In der Übung nur Beispielwerte, keine Abrufe nach außen.
+`wexWeather`: Vorhersage von Open-Meteo direkt vom Gerät (kostenlos für nicht kommerzielle Nutzung, 10.000 Abrufe am Tag). Genutzt von WexApps (Startseite, Ort nur im `localStorage`) und WexUmzug (Ort aus `umzuege/{id}.wx`, sonst aus Titel und Ort geraten). `CREDIT` muss überall stehen, wo Wetter gezeigt wird. `renew(ort, knopf)` lädt auf Wunsch sofort neu (höchstens einmal pro Minute). In der Übung nur Beispielwerte, keine Abrufe nach außen.
 
 ## Lade-Wespe (wexWait, wexWaitBox)
 `wexWait(art, text, klein)` liefert HTML (Arten: kasse, film, type, box, album, cup, tally, clock, umleitung), `wexWaitBox(art, text)` eine Karte über der Seite mit `.text()` und `.done()`. Nur einsetzen, wo man wirklich wartet; kurze Listen behalten `.skel`. Text über `[data-kwt]` ändern, nicht neu zeichnen. Neue Arten nur hier im Kern ergänzen. Damit die Wespe immer zu sehen ist: beim ersten Laden vor dem Anzeigen `await wexHold(t0)` (mindestens 1,6 s seit `t0 = Date.now()`); `wexWaitBox` hält die Zeit selbst ein.
