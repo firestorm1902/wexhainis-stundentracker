@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.48.3';
+window.WEX_BASE_VERSION = '1.49.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1708,7 +1708,7 @@ window.wexPriv = (() => {
         '<b>Kontakt &amp; Feedback:</b> deine Nachricht mit Name und E-Mail, bei Fehlern auf Wunsch Geräte-Infos und ein Screenshot. Zur Behebung kann der Super-Admin den Text und die Geräte-Infos einer Fehlermeldung an GitHub (dort öffentlich lesbar) und an den KI-Dienst Claude von Anthropic geben, ohne Name, E-Mail und Screenshot.',
         '<b>Protokoll und Backups:</b> Änderungen (wer, was, wann) zur Nachvollziehbarkeit und regelmäßige Sicherungen. Gelöschtes kann in älteren Backups noch eine Zeit lang enthalten sein. Beides sieht nur der Super-Admin.',
         '<b>Wetter:</b> Wählst du auf der Startseite von WexApps einen Ort, holt dein Gerät das Wetter direkt bei Open-Meteo; dorthin gehen der Ort auf etwa 1 km gerundet und deine IP-Adresse. Nimmst du deinen Standort, fragt es auch OpenStreetMap nach dem Ortsnamen. Der Ort bleibt nur auf deinem Gerät. In WexUmzug holt es genauso das Wetter für die Orte der Umzüge.',
-        '<b>Musik:</b> Deine Musikwünsche in WexApps und deine Stimmen sehen alle Mitglieder mit WexApps, bis du oder die Musik-Verantwortlichen sie löschen. Nur wer als Musik-Verantwortlicher freigegeben ist und sich mit Spotify verbindet, tauscht Daten mit Spotify aus (IP-Adresse, Konto-Zugang, Wiedergabe, Suchbegriffe, beim Stöbern die eigenen Playlists, Lieblingssongs und zuletzt gehörten Lieder; angezeigt nur dieser Person, nicht gespeichert). Der Zugang bleibt nur auf dem eigenen Gerät und wird mit „Trennen“ gelöscht. Deine Spotify-E-Mail und ob die Verbindung klappt, sieht nur der Super-Admin. Er trägt Name und E-Mail zum Freischalten bei Spotify ein. Beides wird gelöscht, wenn er dich dort herausnimmt.',
+        '<b>Musik:</b> Deine Musikwünsche (in WexApps oder in der Getränke-App) und deine Stimmen sehen alle Mitglieder, die eine der beiden Apps nutzen, bis du oder die Musik-Verantwortlichen sie löschen. Nur wer als Musik-Verantwortlicher freigegeben ist und sich mit Spotify verbindet, tauscht Daten mit Spotify aus (IP-Adresse, Konto-Zugang, Wiedergabe, Suchbegriffe, beim Stöbern die eigenen Playlists, Lieblingssongs und zuletzt gehörten Lieder; angezeigt nur dieser Person, nicht gespeichert). Der Zugang bleibt nur auf dem eigenen Gerät und wird mit „Trennen“ gelöscht. Deine Spotify-E-Mail und ob die Verbindung klappt, sieht nur der Super-Admin. Er trägt Name und E-Mail zum Freischalten bei Spotify ein. Beides wird gelöscht, wenn er dich dort herausnimmt.',
         '<b>Auf deinem Handy:</b> Anmeldung, Einstellungen und Zwischenspeicher, damit die Apps offline funktionieren. Keine Werbe- oder Analyse-Cookies.']) +
       L.map(k => { const a = APPS[k], isO = op.includes(k); return '<details data-pvk="' + k + '"' + (isO || (o.show || []).includes(k) ? ' open' : '') + '><summary>' + a.n + (isO ? '<em>neu</em>' : '') + '</summary><h5>Was wird gespeichert?</h5>' + li(a.what) + '<h5>Wer sieht was?</h5>' + li(a.who) + (a.keep ? '<h5>Wie lange?</h5><p>' + a.keep + '</p>' : '') + (c.tx[k] ? '<p>' + nl(c.tx[k]) + '</p>' : '') + '</details>'; }).join('') +
       '<h4>Wofür?</h4><p>Für die Organisation des Vereins: Abrechnung, Arbeitsstunden, Ausfahrten und den Austausch untereinander. Rechtsgrundlage ist deine Mitgliedschaft im Verein; für freiwillige Angaben deine Einwilligung, die du jederzeit zurücknehmen kannst.</p>' +
@@ -1872,4 +1872,39 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
     if (old) return await o.ask('Ist das dasselbe Kind?', 'In deiner Familie steht schon „' + old + '“. ' + tx + 'Bestätige nur, wenn ' + r.g.name + ' dieses Kind ist.', 'Ja, zuordnen') ? { n: old, add: false, g: r.g.id } : null;
     return await o.ask('Ist das dein Kind?', r.g.name + ' kommt als „' + first + '“ in deine Familie. ' + tx + (o.um === false ? 'Sobald du WexUmzug nutzt, änderst du sie dort selbst.' : 'Du änderst sie danach selbst.'), 'Ja, eintragen') ? { n: first, add: true, g: r.g.id } : null;
   };
+})();
+
+/* Musikwünsche: gemeinsamer Teil für WexApps (Startseite) und Getränke-App (nur wer WexApps nicht hat).
+   musicWish/{uid}_{0..2} = { uid, n, s: Lied, a: Interpret, t, v: [uids], st: 'open'|'done' }; an, solange config/appsmusik.wish === true.
+   Kontext x = { F, db, uid, name, W: [Wünsche], on, ask(Titel, Text, Knopf, rot), toast, err(e), nm(uid, Name), show(Titel, html), hide(), b: { ok, sec, sm, dng } = Knopf-Klassen }.
+   wexWish.open(W) = offene, meiste Stimmen zuerst · row(w, x, Zusatzknöpfe) · act('wish'|'vote'|'wdel', id, x). Knöpfe: data-mu + data-id, die App ruft act auf. */
+(() => {
+  const $ = i => document.getElementById(i), E = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), N = 3, cl = t => t.replace(/\s+/g, ' ').trim(), key = (s, a) => (s + '|' + (a || '')).toLowerCase();
+  const open = W => W.filter(w => w.st === 'open').sort((a, b) => (b.v || []).length - (a.v || []).length || a.t - b.t);
+  const row = (w, x, extra) => {
+    const n = (w.v || []).length, mine = w.uid === x.uid, v = (w.v || []).includes(x.uid), id = ' data-id="' + E(w.id) + '"';
+    const vo = w.st !== 'open' ? '' : '<button type="button" class="muVo' + (v ? ' on' : '') + '" data-mu="vote"' + id + ' aria-pressed="' + v + '" aria-label="' + E(w.s) + ': ' + n + (n === 1 ? ' Stimme' : ' Stimmen') + '"' + (mine || !x.on ? ' disabled data-why="' + (mine ? 'Deine Stimme zählt schon mit.' : 'Gerade keine Abstimmung.') + '"' : '') +
+      '><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 012 2v4h5.500a2 2 0 012 2.300l-1.200 7A2 2 0 0117.300 20H7"/></svg><span>' + n + '</span></button>';
+    const bt = (extra || '') + (mine ? '<button type="button" class="' + x.b.dng + '" data-mu="wdel"' + id + ' aria-label="' + E(w.s) + ' löschen">Löschen</button>' : '');
+    return '<div class="muW" data-w="' + E(w.id) + '"><div class="muWt"><span><b>' + E(w.s) + '</b><small>' + (w.a ? E(w.a) + ' · ' : '') + (mine ? 'von dir' : 'von ' + E(x.nm(w.uid, w.n))) + '</small></span>' + vo + '</div>' + (bt ? '<div class="btns">' + bt + '</div>' : '') + '</div>';
+  };
+  const send = async (x, fn) => { const bad = e => { console.error('Musik', e); x.toast('Fehler: ' + (e.code === 'permission-denied' ? 'Nicht möglich. Vielleicht sind die Wünsche gerade aus.' : x.err(e))); }; try { await window.wexSend(fn, bad); return true; } catch (e) { bad(e); return false; } };
+  const wish = x => {
+    const { F, db, uid } = x, mine = x.W.filter(w => w.uid === uid), free = [0, 1, 2].map(i => uid + '_' + i).find(id => !mine.some(w => w.id === id)) || (mine.filter(w => w.st === 'done').sort((a, b) => a.t - b.t)[0] || {}).id;
+    if (!free) return x.toast('Du hast schon ' + N + ' Wünsche offen. Lösche zuerst einen.');
+    x.show('Lied wünschen', '<form id="inF" class="muD"><label for="inV">Lied</label><input id="inV" maxlength="80" autocomplete="off" required><label for="inA">Interpret (optional)</label><input id="inA" maxlength="60" autocomplete="off"><div class="btns"><button type="button" class="' + x.b.sec + '" id="inX">Abbrechen</button><button type="submit" class="' + x.b.ok + '">Wünschen</button></div></form>');
+    $('inX').onclick = x.hide; setTimeout(() => $('inV') && $('inV').focus(), 30);
+    $('inF').onsubmit = async ev => {
+      ev.preventDefault(); const s = cl($('inV').value), a = cl($('inA').value); if (!s) return x.toast('Bitte ein Lied eingeben.');
+      const old = open(x.W).find(w => key(w.s, w.a) === key(s, a)); x.hide();
+      if (old) { if (old.v.includes(uid)) return x.toast('Das Lied steht schon auf der Liste.'); if (await send(x, () => F.updateDoc(F.doc(db, 'musicWish', old.id), { v: F.arrayUnion(uid) }))) x.toast('Gibt es schon. Deine Stimme zählt jetzt dafür.'); return; }
+      if (await send(x, () => F.setDoc(F.doc(db, 'musicWish', free), { uid, n: x.name, s, a, t: Date.now(), v: [uid], st: 'open' }))) x.toast('Gewünscht');
+    };
+  };
+  const act = async (a, id, x) => {
+    if (a === 'wish') return wish(x); const w = x.W.find(y => y.id === id); if (!w) return; const { F, uid } = x, D = F.doc(x.db, 'musicWish', id);
+    if (a === 'vote') return void await send(x, () => F.updateDoc(D, { v: w.v.includes(uid) ? F.arrayRemove(uid) : F.arrayUnion(uid) }));
+    if (a === 'wdel') { if (!await x.ask('Wunsch löschen?', w.s, 'Löschen', true)) return; const r = document.querySelector('.muW[data-w="' + CSS.escape(id) + '"]'); if (r && window.binFly) binFly(r.querySelector('.muWt')); if (await send(x, () => F.deleteDoc(D))) x.toast('Gelöscht'); }
+  };
+  window.wexWish = { N, open, row, act };
 })();
