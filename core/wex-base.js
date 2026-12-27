@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.50.3';
+window.WEX_BASE_VERSION = '1.51.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -321,7 +321,8 @@ fxApply();
 function hap(p) { try { if (fxMode() !== 'aus' && navigator.vibrate && !(typeof dndOn === 'function' && dndOn())) navigator.vibrate(p); } catch (e) {} }
 /* ---------- Lade-Wespe (wexWait, wexWaitBox) ----------
    wexWait(art, text, klein) → HTML: Wespe bei der Arbeit, nur dort, wo man wirklich wartet (kurze Listen behalten graue Platzhalter).
-   Arten: kasse (zählt Münzen), film (Kamera), type (Schreibmaschine), box (Kisten ins Regal), album, cup (Pokal), tally (Striche), clock (Stechuhr).
+   wexXls(fn, text) → Lade-Wespe für jeden Excel-/CSV-Export: await wexXls(async bereit => { …Datei bauen…; await bereit(); …speichern… }). Neue Exporte immer so.
+   Arten: excel (füllt eine Tabelle), kasse (zählt Münzen), film (Kamera), type (Schreibmaschine), box (Kisten ins Regal), album, cup (Pokal), tally (Striche), clock (Stechuhr).
    Text später ändern: Element [data-kwt] beschreiben, nicht neu zeichnen, sonst beginnt die Bewegung von vorn.
    wexWaitBox(art, text) → { text(t), done() }: Karte über der Seite für längere Vorgänge ohne eigenen Platz. Kommt sofort, bleibt mindestens HOLD, sperrt nichts.
    await wexHold(t0): wartet, bis seit t0 (Date.now() beim Start) mindestens HOLD vergangen ist, damit die Wespe immer zu sehen ist. Nur beim ersten Laden,
@@ -362,6 +363,9 @@ function hap(p) { try { if (fxMode() !== 'aus' && navigator.vibrate && !(typeof 
       wasp('none', `<g class="kw"><path d="M109 70Q120 72 133 62" stroke-width="3" ${L}/><path d="M129 56Q137 53 142 59Q143 66 137 69Q129 69 129 56Z" fill="#fffdf3" stroke="#a9a493" stroke-width="1.200"/></g>`) + [[172, 38, 0], [130, 36, .8], [160, 32, 1.6]].map(([x, y, d]) => `<path class="kx" style="animation-delay:${d}s;transform-origin:${x}px ${y}px" d="M${x} ${y - 6}L${x + 1.600} ${y - 1.600}L${x + 6} ${y}L${x + 1.600} ${y + 1.600}L${x} ${y + 6}L${x - 1.600} ${y + 1.600}L${x - 6} ${y}L${x - 1.600} ${y - 1.600}Z" fill="${G}" stroke="#b98d00" stroke-width=".6"/>`).join(''),
     tally: () => `<path d="M153 88L146 101M153 88L160 101" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/><circle cx="153" cy="64" r="26" fill="#f3e7cb" stroke="#b99c62" stroke-width="2"/><circle cx="153" cy="64" r="21.500" fill="none" stroke="#c23b2c" stroke-width="1.200"/>${R.map(i => i < 4 ? `<path class="kl" style="animation-name:kwL${i}" d="M${143 + i * 6.500} 54v20" stroke="#2b2a26" stroke-width="2.800" stroke-linecap="round"/>` : `<path class="kl" style="animation-name:kwL4" d="M139 70L167 58" stroke="#c23b2c" stroke-width="2.800" stroke-linecap="round"/>`).join('')}` +
       wasp('none', `<g class="ka"><path d="M109 70Q119 73 127 65" stroke-width="3" ${L}/><path d="M122 72L135 58" stroke="#e08a2c" stroke-width="3.600"/><path d="M135 58l3.200-3.500" stroke="#2b2a26" stroke-width="2.600" stroke-linecap="round"/></g>`),
+    // Excel: füllt eine Tabelle, Zelle für Zelle
+    excel: () => `<path d="M154 92V100M140 101H168" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/><rect x="128" y="32" width="52" height="60" rx="4" fill="#fffdf3" stroke="#8d8877" stroke-width="1.600"/><path d="M128 44V36Q128 32 132 32H176Q180 32 180 36V44Z" fill="#1f8a4c"/><path d="M151 35.500l6 6M157 35.500l-6 6" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/><path d="M128 54H180M128 64H180M128 74H180M145 44V92M163 44V92M128 84H180" stroke="#c9c4b4" stroke-width="1"/>${R.map(i => { const y = 49 + i * 10 - (i === 4 ? 1 : 0); return `<g class="kl" style="animation-name:kwL${i}"><path d="M131.500 ${y}h${[10, 8, 10, 7, 10][i]}" stroke="#55524a" stroke-width="2.200" stroke-linecap="round"/><path d="M148.500 ${y}h${[9, 11, 7, 10, 11][i]}" stroke="#1f8a4c" stroke-width="3.600" stroke-linecap="round"/><path d="M166.500 ${y}h${[8, 6, 9, 9, 7][i]}" stroke="${G}" stroke-width="3.600" stroke-linecap="round"/></g>`; }).join('')}` +
+      wasp('visor', '', true),
     // Umleitung: Bauhelm und Kelle, daneben das gelbe Schild mit laufendem Pfeil
     umleitung: () => `<path d="M154 100V56M142 101H166" stroke="#8d8877" stroke-width="3" stroke-linecap="round"/><rect x="128" y="24" width="52" height="34" rx="3" fill="${G}" stroke="${K}" stroke-width="1.800"/><text x="154" y="36" text-anchor="middle" font-size="9.500" font-weight="700" fill="${K}">Umleitung</text><g class="kv"><path d="M139 47.500h22" stroke="${K}" stroke-width="4"/><path d="M160 41l10 6.500-10 6.500z" fill="${K}"/></g>` +
       `<rect x="130" y="72" width="48" height="10" rx="2" fill="#fff" stroke="#8d8877" stroke-width="1"/><path d="M134 82l6-10h7l-6 10zM148 82l6-10h7l-6 10zM162 82l6-10h7l-6 10z" fill="#d93a2b"/><circle class="kd" cx="133" cy="68" r="3" fill="#ff9a1f"/><circle class="kd" cx="175" cy="68" r="3" fill="#ff9a1f" style="animation-delay:.5s"/>` +
@@ -379,6 +383,9 @@ function hap(p) { try { if (fxMode() !== 'aus' && navigator.vibrate && !(typeof 
     return { text: x => { t = x; const s = el && el.querySelector('[data-kwt]'); if (s) s.textContent = x; },
       done: () => { if (end) return; end = true; setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, Math.max(RM() ? 700 - (Date.now() - t0) : 0, left(t0))); } };
   };
+  let xOn = false;
+  window.wexXls = async (fn, text) => { if (xOn) return; xOn = true; const t0 = Date.now(), w = window.wexWaitBox('excel', text || 'Excel wird erstellt …');
+    try { await new Promise(ok => setTimeout(ok, 60)); return await fn(() => window.wexHold(t0)); } finally { xOn = false; w.done(); } };   // erst zeichnen, dann rechnen
 })();
 // Schlafende Wespe bei leeren Listen
 /* Mütze der schlafenden Wespe (WEX_HAT): 'x' = Weihnachtsmütze 1.–26. Dezember, 'f' = Fasnetsmütze (orange, gelbe Streifen und Bommel)

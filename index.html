@@ -743,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.87.0';
+const APP_VERSION = '1.88.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1881,8 +1881,10 @@ function download(name, data, mime) {
   try { const u = URL.createObjectURL(new Blob([data], { type: mime })), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return true; }
   catch (e) { toast('Speichern nicht möglich.'); return false; }
 }
-$('bx').onclick = () => busyBtn($('bx'), 'Excel wird erstellt …', exportXlsx, 'clock');
+$('bx').onclick = () => busyBtn($('bx'), 'Excel wird erstellt …', exportXlsx, 'excel');
+const xlsHold = t0 => window.wexHold ? wexHold(t0) : null;   // Lade-Wespe zu Ende zeigen, dann speichern
 async function exportXlsx() {
+  const t0 = Date.now();
   if (!(await needAllRows())) return;
   const y = $('xjahr').value, xw = canAll() ? $('xwho').value : '', wu = xw === 'me' ? S.user.uid : xw;
   const rows = S.rows.filter(e => (!y || e.datum.indexOf(y) === 0) && (!wu || e.uid === wu)).sort((a, b) => a.datum.localeCompare(b.datum) || (a.name || '').localeCompare(b.name || '', 'de'));
@@ -1905,7 +1907,7 @@ async function exportXlsx() {
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Arbeitsstunden'); XLSX.utils.book_append_sheet(wb, ws2, 'Summe je Person');
   const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   const wn = wu ? '-' + String((rows[0] && rows[0].name) || myName() || 'auswahl').replace(/[^A-Za-z0-9äöüÄÖÜß-]+/g, '_').slice(0, 30) : '';
-  if (download('stundentracker' + (y ? '-' + y : '') + wn + '.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('Excel-Datei exportiert.');
+  await xlsHold(t0); if (download('stundentracker' + (y ? '-' + y : '') + wn + '.xlsx', buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('Excel-Datei exportiert.');
 }
 $('bj').onclick = () => {
   const mine = S.rows.filter(e => e.uid === S.user.uid).map(e => ({ datum: e.datum, name: e.name, taetigkeit: e.taetigkeit, stunden: e.stunden, notiz: e.notiz }));
@@ -3055,7 +3057,7 @@ function einsMatrix(e) {
       f.append(b);
     }
   }
-  const x = el('button', 'btn sec', '📊 Meldungen und Plan als Excel'); x.onclick = () => busyBtn(x, 'Excel wird erstellt …', () => einsExcel(e), 'clock'); f.append(x);
+  const x = el('button', 'btn sec', '📊 Meldungen und Plan als Excel'); x.onclick = () => busyBtn(x, 'Excel wird erstellt …', () => einsExcel(e), 'excel'); f.append(x);
   return f;
 }
 
@@ -3616,6 +3618,7 @@ async function einsShare(e) {
   return einsShareText(txt);
 }
 async function einsExcel(e) {
+  const t0 = Date.now();
   if (!window.XLSX) { try { await loadXLSX(); } catch (err) { toast('Excel-Bibliothek konnte nicht geladen werden – Internetverbindung prüfen.'); return; } }
   const sh = e.shifts || [], y = e.date.slice(0, 4), plan = PD[e.id] || e.plan || {};
   const a1 = [[e.title + ' – ' + wdate(e.date) + (e.place ? ' – ' + e.place : '')], [], ['Schicht', 'Stunden', 'Benötigt', 'Eingeteilt', 'Personen', 'Hinweis']];
@@ -3628,7 +3631,7 @@ async function einsExcel(e) {
   w2['!cols'] = [{ wch: 22 }].concat(sh.map(() => ({ wch: 12 }))).concat([{ wch: 12 }, { wch: 14 }, { wch: 30 }, { wch: 18 }]);
   XLSX.utils.book_append_sheet(wb, w1, 'Schichtplan'); XLSX.utils.book_append_sheet(wb, w2, 'Meldungen');
   const fn = 'Schichtplan-' + e.date + '-' + e.title.replace(/[^A-Za-z0-9äöüÄÖÜß-]+/g, '_').slice(0, 40) + '.xlsx';
-  if (download(fn, XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('Excel-Datei erstellt.');
+  await xlsHold(t0); if (download(fn, XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('Excel-Datei erstellt.');
 }
 
 /* --- Anlegen / Bearbeiten --- */
@@ -4412,6 +4415,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.88.0', ['Beim Excel-Export füllt jetzt eine Wespe die Tabelle, bis die Datei fertig ist.']],
   ['1.87.0', ['Neuer Einsatz: Titel, Datum und Ort lassen sich aus einem Termin in WexUmzug übernehmen.']],
   ['1.86.3', ['Aus einem Einsatz zurück landest du wieder an derselben Stelle der Liste, auch nach dem Bearbeiten.']],
   ['1.86.2', ['Die Strichliste heißt jetzt überall „Getränke“ bzw. „Getränke-App“, wie in WexApps.']],
