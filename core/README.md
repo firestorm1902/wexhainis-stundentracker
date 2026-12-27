@@ -67,5 +67,8 @@ Mitglieder probieren die echte App mit Beispieldaten aus (WexUmzug, We(x) Chat, 
 - Test: `tools/uebungen-test/walk.js` folgt nur dem gelben Rahmen (Handy, `hub` = in WexApps eingebettet, `pc`).
 
 
+## Bezahlen (wex-pay.js)
+Erst bei Bedarf laden. `wexPay`: `ibanOk`, `ibanFmt`, `epc` (Text des GiroCodes), `qr` (Bild dazu, nutzt ZXing aus dem Strichliste-Repo), `pdf` (Rechnung ohne Bibliothek). Genutzt von WexShop; die Getränke-App hat noch ihre eigene ältere Fassung.
+
 ## Lade-Wespe (wexWait, wexWaitBox)
 `wexWait(art, text, klein)` liefert HTML (Arten: kasse, film, type, box, album, cup, tally, clock, umleitung), `wexWaitBox(art, text)` eine Karte über der Seite mit `.text()` und `.done()`. Nur einsetzen, wo man wirklich wartet; kurze Listen behalten `.skel`. Text über `[data-kwt]` ändern, nicht neu zeichnen. Neue Arten nur hier im Kern ergänzen. Damit die Wespe immer zu sehen ist: beim ersten Laden vor dem Anzeigen `await wexHold(t0)` (mindestens 1,6 s seit `t0 = Date.now()`); `wexWaitBox` hält die Zeit selbst ein.

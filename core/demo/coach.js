@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s);
 const shown = e => !!e && (e.checkVisibility ? e.checkVisibility({ visibilityProperty: true }) : e.offsetHeight > 0) && !e.closest('#coach');
 const first = s => [...document.querySelectorAll(s)].find(shown) || null;
 const vis = s => !!first(s);
-const OV = '#modal,#ovl,#fbOv,#dlg,.fbov';
+const OV = '#modal,#ps,#ovl,#fbOv,#dlg,.fbov';
 const overlay = () => vis(OV);
 export async function start() {
   const g = await store.guide; await store.ready;
@@ -21,7 +21,7 @@ export async function start() {
     '#coach button{font:700 .92rem/1.2 inherit;font-family:inherit;min-height:44px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line,#ccc);background:transparent;color:inherit;cursor:pointer;margin:0;width:auto}#coach button.sm{min-height:36px;padding:6px 11px;font-size:.82rem}#coach button:disabled{opacity:.45;cursor:default}#coach button.pri{background:var(--wy,#f5c000);border-color:var(--wy,#f5c000);color:#141414}' +
     '.co-hl{outline:3px solid #f5c000 !important;outline-offset:2px;animation:coPulse 1.4s ease-in-out infinite}@keyframes coPulse{50%{outline-color:#e07a00}}@media (prefers-reduced-motion:reduce){.co-hl{animation:none}}' +
     '#coachSpot{position:fixed;z-index:1190;pointer-events:none;border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.62);outline:4px solid #f5c000}#coachSpot b{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#f5c000;color:#141414;border-radius:999px;padding:5px 12px;font-size:.85rem}' +
-    'html.co-ov .modal{padding-top:calc(var(--coh,0px) + 6px)!important;padding-bottom:10px!important}html.co-ov .modal .card{max-height:calc(100dvh - var(--coh,0px) - 20px)!important;overflow:auto}html.wexpc:has(#cFoot) #coach{bottom:96px}#ohFab,.wfx-top{display:none!important}html:not(.wexpc):not(.inchat):not(.co-ov) #toast{bottom:calc(var(--conb,0px) + var(--coh,0px) + 14px + env(safe-area-inset-bottom,0px))!important}#toast{z-index:1250!important}html.inchat #coach{left:8px;right:8px}html.inchat .chat{box-sizing:border-box;padding-top:var(--coh,0px)}';
+    'html.co-ov .modal{padding-top:calc(var(--coh,0px) + 6px)!important;padding-bottom:10px!important}html.co-ov .ps{padding-top:calc(var(--coh,0px) + 6px)!important}html.co-ov .ps>div{max-height:100%!important}html.co-ov .modal .card{max-height:calc(100dvh - var(--coh,0px) - 20px)!important;overflow:auto}html.wexpc:has(#cFoot) #coach{bottom:96px}#ohFab,.wfx-top{display:none!important}html:not(.wexpc):not(.inchat):not(.co-ov) #toast{bottom:calc(var(--conb,0px) + var(--coh,0px) + 14px + env(safe-area-inset-bottom,0px))!important}#toast{z-index:1250!important}html.inchat #coach{left:8px;right:8px}html.inchat .chat{box-sizing:border-box;padding-top:var(--coh,0px)}';
   document.head.append(css);
   const box = document.createElement('section'); box.id = 'coach'; box.setAttribute('aria-label', 'Übung'); box.dataset.noswipe = '1'; document.body.append(box);
   const R = document.documentElement;

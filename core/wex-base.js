@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.42.4';
+window.WEX_BASE_VERSION = '1.43.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1440,7 +1440,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
 (function () {
   window.wexOneAcct = () => { try { return !!(window.WEX_EMBED && !window.__DEMO && typeof window.parent.wexAcctOpen === 'function'); } catch (e) { return false; } };
   window.wexAcctGo = sub => { if (!window.wexOneAcct()) return false; window.parent.wexAcctOpen(sub || ''); return true; };
-  window.wexAcctCard = () => { const k = ({ 'wexhainis-strichliste': 'sl', 'wexhainis-stundentracker': 'st', 'wexhainis-umzug': 'um', 'wexhainis-chat': 'ch' })[location.pathname.split('/')[1]] || '';
+  window.wexAcctCard = () => { const k = ({ 'wexhainis-strichliste': 'sl', 'wexhainis-stundentracker': 'st', 'wexhainis-umzug': 'um', 'wexhainis-chat': 'ch', 'wexhainis-shop': 'sh' })[location.pathname.split('/')[1]] || '';
     return '<button type="button" class="wexacct" data-wexacct><span><b>Mein Konto</b><small>Profilbild, Passwort, Benachrichtigungen, Darstellung und Abmelden: gilt für alle Apps, auf der Startseite von WexApps.</small></span></button>' +
       '<div class="wexacct2"><button type="button" data-wexacct="ds">Datenschutz</button>' + (k === 'st' ? '' : '<button type="button" data-wexacct="fb:' + k + '">Kontakt &amp; Feedback</button>') + '</div>'; };
   window.wexHubRoute = u => !!(u && u.apps === true && u.appsGo === true);
@@ -1613,7 +1613,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
    wexHubFlag(…) auf. Der Merker wex_hubgo spart beim nächsten Start das Warten auf das Profil (WexApps hält ihn aktuell).
    Nicht weitergeleitet wird: eingebettet in WexApps, offline, Admin-App, bei besonderen Links (QR-Codes, Gast, ?direkt=1). */
 (function () {
-  const K = 'wex_hubgo', APP = { 'wexhainis-strichliste': 'sl', 'wexhainis-stundentracker': 'st', 'wexhainis-umzug': 'um', 'wexhainis-chat': 'ch' };
+  const K = 'wex_hubgo', APP = { 'wexhainis-strichliste': 'sl', 'wexhainis-stundentracker': 'st', 'wexhainis-umzug': 'um', 'wexhainis-chat': 'ch', 'wexhainis-shop': 'sh' };
   const k = APP[location.pathname.split('/')[1]], q = new URLSearchParams(location.search);
   const free = !!k && !window.WEX_EMBED && window.top === window && !location.hash && [...q.keys()].every(x => ['go', 'e', 'scan'].includes(x));
   const on = u => !!(u && u.apps === true && u.appsGo === true && !u.blocked && !u.deleted && !u.pending);
@@ -1637,7 +1637,7 @@ window.wexPushTok = async (reg, cfg, vapid, last) => {
 /* ---------- Datenschutz für alle Wex-Apps ----------
    Ein Text für alle Apps: allgemeiner Teil + je App ein Abschnitt. Gezeigt werden nur die Apps, für die die Person freigeschaltet ist.
    Verwaltet wird alles in WexSuperAdmin → „Datenschutz“ (config/privacy, vor der Anmeldung lesbar):
-     { org, keep, extra, tx: { sl, st, um, ch }, ver, av: { sl, … }, t }   ver = neue Fassung für alle, av.{app} = neue Fassung nur dieser App (ms)
+     { org, keep, extra, tx: { sl, st, um, ch, sh }, ver, av: { sl, … }, t }   ver = neue Fassung für alle, av.{app} = neue Fassung nur dieser App (ms)
    Bestätigung: users/{uid}.dsapps.{app} (ms), dazu dsgvo = letzte Bestätigung. Bei der Registrierung gilt dsgvo für die Getränke-App;
    jede weitere App wird nach der Freigabe einmal bestätigt. dsremind = Erinnerung aus WexSuperAdmin (Fenster kommt sofort wieder).
    Neue App: Abschnitt in wexPriv.APPS ergänzen (on = Freigabe wie in WexApps) und wexPrivacy({ … }) in der App aufrufen.
@@ -1662,6 +1662,10 @@ window.wexPriv = (() => {
     um: { n: 'WexUmzug', on: u => u.umz === true,
       what: ['<b>Anmeldungen:</b> zu welchem Umzug du mitkommst, ob mit dem Bus oder selbst, und ob dein Platz in der Tauschbörse steht.', '<b>Warteliste:</b> dass und seit wann du bei einem vollen Bus auf einen Platz wartest, bis du nachrückst oder dich austrägst.', '<b>Absagen:</b> dass du bei einem Umzug nicht kannst.', '<b>Teilnehmerlisten:</b> Umzug-Admins können Anmeldungen aus einer Liste des Vereins übernehmen, auch für Personen ohne App-Konto (nur Name, Umzug und Anreise). Screenshots werden nur auf dem Gerät gelesen und nicht gespeichert.', '<b>Familie:</b> Vornamen von Kindern ohne Konto, die du einträgst, und ihre Anmeldungen. Bei „Wer ist dabei?“ steht der Vorname des Kindes mit deinem Namen. Wer für dich mitbezahlt, kann dich auch anmelden.', '<b>Kalender-Abo (freiwillig):</b> ein geheimer Schlüssel für deine persönliche Kalender-Adresse. Wer die Adresse kennt, sieht die Termine und deinen Anmeldestand.'],
       who: ['<b>Für WexUmzug Freigeschaltete:</b> wer angemeldet ist, wie er fährt und wer auf der Warteliste steht.', '<b>Absagen:</b> nur Umzug-Admins, der Super-Admin und du selbst.'] },
+    sh: { n: 'WexShop', on: u => u.shop === true,
+      what: ['<b>Bestellungen:</b> was du bestellst, Größe, Menge, Preis, Abholort, Zahlungsart, deine Anmerkung und der Verlauf (bestellt, bestätigt, abholbereit, abgeholt, storniert).', '<b>Shop-Kasse:</b> deine Zahlungen und Rückzahlungen mit Datum und Kommentar, ob du eine Überweisung gemeldet hast, und Rechnungen mit deinem Namen. Dazu interne Kommentare der Shop-Admins zu Bestellungen; Auskunft darüber gibt es auf Anfrage.', '<b>Warenkorb:</b> liegt nur auf deinem Gerät, bis du bestellst. Eine Adresse fragt der Shop nicht ab, Bestelltes wird abgeholt.'],
+      who: ['<b>Shop-Admins und Super-Admin:</b> alle Bestellungen, Zahlungen und Rechnungen.', '<b>Andere Mitglieder, Getränke-Admins und der Kassenwart der Getränke:</b> nichts davon.'],
+      keep: 'Bestellungen, Zahlungen und Rechnungen bleiben gespeichert, solange der Verein sie für seine Kasse und wegen gesetzlicher Aufbewahrungsfristen braucht.' },
     ch: { n: 'We(x) Chat', on: u => u.chat === true,
       what: ['<b>Nachrichten:</b> Texte, Fotos, GIFs, Sticker, kurze Videos, Sprachnachrichten, Umfragen, Veranstaltungen, Standorte (nur wenn du sie sendest), Reaktionen, dazu wer wann geschrieben und gelesen hat.', '<b>Online-Status:</b> ob du gerade online bist, wann du zuletzt im Chat warst und dass du gerade schreibst. Sichtbar im Einzelchat und in den Infos gemeinsamer Gruppen, abschaltbar in den Einstellungen des Chats.', '<b>Snaps und Storys (wenn eingeschaltet):</b> das Foto oder Video, wann ein Snap geöffnet wurde und wer deine Story angesehen hat.', '<b>Flammen (wenn eingeschaltet):</b> an wie vielen Tagen in Folge ihr euch im Einzelchat geschrieben habt.', '<b>Gesichtsfilter (wenn eingeschaltet):</b> Dein Gesicht wird nur auf deinem Gerät erkannt. Gesichtsdaten werden weder gespeichert noch verschickt, nur das fertige Bild, wenn du es sendest.', '<b>Ort, Temperatur und Höhe als Foto-Sticker (nur wenn du sie einfügst):</b> Dein Standort geht auf etwa 100 m gerundet an OpenStreetMap (Ortsname) und Open-Meteo (Wetter). Die App speichert ihn nicht. Blendest du Koordinaten ein, stehen sie auf etwa 10 m genau auf dem Bild und jeder, der es sieht, kann sie lesen.', '<b>Sprachnachricht als Text:</b> Die Umwandlung läuft nur auf deinem Gerät, weder Aufnahme noch Text werden dafür verschickt oder gespeichert.', '<b>Galerie:</b> Deine gespeicherten Snaps und Storys liegen nur auf deinem Gerät, sonst sieht sie niemand.', '<b>Zu- und Absagen:</b> deine Antwort auf eine Veranstaltung sehen alle im Chat.', '<b>Deine Einstellungen:</b> stummgeschaltete, angeheftete und als ungelesen markierte Chats, gemerkte Nachrichten (nur welche, nicht der Inhalt), Sperren, geplante Nachrichten.', '<b>Nur auf deinem Gerät:</b> Entwürfe, eigene Sticker und eigene GIFs, bis du sie sendest.', '<b>Online-Status:</b> wann du zuletzt im Chat warst (abschaltbar).',
         '<b>Link-Vorschau:</b> Enthält eine Nachricht einen Link, ruft unser Server die Seite ab, nicht dein Handy.', '<b>Meldungen:</b> Wird eine Nachricht gemeldet, bekommen die Moderatoren diese eine Nachricht.', '<b>Verschlüsselung:</b> bei der Übertragung und bei Google auf dem Server, aber nicht Ende-zu-Ende.'],
@@ -1776,6 +1780,7 @@ window.wexPrivacy = function (o) {
     if (L.includes('sl')) J.push(many('strichliste', 'buchungen', 'scans'), many('strichliste', 'zahlungen', 'pays'), many('strichliste', 'antraegeAufBegleichung', 'payreq'), many('strichliste', 'buskosten', 'buscosts'), one('strichliste', 'zaehler', 'ustats'), one('strichliste', 'familie', 'fam'), many('strichliste', 'familieFuerDieIchZahle', 'fam', 'payer'), one('strichliste', 'kinderOhneHandy', 'famkids'));
     if (L.includes('st')) J.push(many('stundentracker', 'stunden', 'stunden'), many('stundentracker', 'einsatzMeldungen', 'einsatzMeld'), many('stundentracker', 'soll', 'stdsoll'), many('stundentracker', 'erinnerungen', 'stdrem'), many('stundentracker', 'rechnungen', 'stdinv'), many('stundentracker', 'nachrichtenAnStundenAdmins', 'stdmsgs'));
     if (L.includes('um')) J.push(many('umzug', 'busplaetze', 'umzSeat'), many('umzug', 'selbstfahrer', 'umzSelf'), many('umzug', 'absagen', 'umzNo'), many('umzug', 'busplaetzeKinder', 'umzSeat', 'par'), many('umzug', 'selbstfahrerKinder', 'umzSelf', 'par'), many('umzug', 'warteliste', 'umzWait', 'u', 'array-contains').then(() => { const w = (out.umzug || {}).warteliste; if (w) out.umzug.warteliste = w.map(x => ({ eid: x.eid, eintraege: (x.l || []).map((y, i) => Object.assign({ nr: i + 1 }, y)).filter(y => y.uid === id || y.par === id || y.by === id) })); }));
+    if (L.includes('sh')) J.push(many('shop', 'bestellungen', 'shopOrders'), many('shop', 'zahlungen', 'shopPays'), many('shop', 'rechnungen', 'shopInv'));
     if (L.includes('ch')) J.push(one('chat', 'einstellungen', 'chatState'), many('chat', 'geplanteNachrichten', 'chatSched', 'by'), many('chat', 'storys', 'chatStory', 'by'), many('chat', 'angeseheneStorys', 'chatStoryViews', 'uid'), (async () => {
       try {
         const G = [F.query(F.collection(o.db, 'chats'), F.where('members', 'array-contains', id))], cs = (await F.getDocs(G[0])).docs.map(d => [d.id, d.data().name || (d.data().type === 'dm' ? 'Einzelchat' : 'Gruppe')]);

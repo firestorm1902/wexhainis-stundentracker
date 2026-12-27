@@ -1,8 +1,8 @@
-// Spielt eine Übung durch, indem es immer nur dem gelben Rahmen folgt (so wie ein Mitglied). Aufruf: node walk.js umzug|chat|apps|stundentracker [track] [hub|pc]
+// Spielt eine Übung durch, indem es immer nur dem gelben Rahmen folgt (so wie ein Mitglied). Aufruf: node walk.js umzug|shop|chat|apps|stundentracker [track] [hub|pc]
 // Vorher im Ordner mit allen Repos: python3 -m http.server 8793. Ergebnis muss „ENDE“ und „Seitenfehler: []“ sein.
 const { chromium } = require('playwright');
 const [app, track = 'member', mode = ''] = process.argv.slice(2), ORG = process.env.ORG || 'http://127.0.0.1:8793', SHOT = process.env.SHOT;
-const K = { umzug: 'um', chat: 'ch', apps: 'wa', stundentracker: 'st' }[app];
+const K = { umzug: 'um', shop: 'sh', chat: 'ch', apps: 'wa', stundentracker: 'st' }[app];
 (async () => {
   const b = await chromium.launch(), pc = mode === 'pc';
   const c = await b.newContext(pc ? { viewport: { width: 1360, height: 850 }, serviceWorkers: 'block' } : { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
@@ -29,7 +29,7 @@ const K = { umzug: 'um', chat: 'ch', apps: 'wa', stundentracker: 'st' }[app];
     try {
       if (/INPUT|TEXTAREA/.test(d.tag)) { await h.fill(d.id === 'std' ? (/Vertippt|Abgelehnt/.test(s.t) ? '3' : '2,5') : d.id === 'tat' ? 'Platzpflege' : 'Ja, bin dabei!'); await h.evaluate(e => e.blur()); }
       else if (d.msg) await h.click({ button: 'right', timeout: 3000 });
-      else await h.click({ timeout: 3000 });
+      else await h.click({ timeout: 3000, delay: /gedrückt halten/.test(d.txt) ? 1200 : 0 });   // Löschen/Stornieren: halten
     } catch (e) { path.push('FEHLER ' + e.message.split('\n')[0]); }
     await p.waitForTimeout(700);
   }
