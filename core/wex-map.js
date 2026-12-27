@@ -44,6 +44,12 @@ window.wexMap = window.wexMap || (function () {
       const [r] = await Promise.all([fetch(VEC + 'planet', { signal: c.signal, credentials: 'omit' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), window.maplibregl || js(GLB + 'maplibre-gl.js')]); return { tiles: r.tiles, maxzoom: r.maxzoom || 14 };
     } catch (e) { vecP = null; return null; } finally { clearTimeout(t); }
   })());
+  // Dienst antwortet, liefert aber keine Kartendaten: nach 3 Fehlern oder 9 Sekunden ohne ein einziges Stück auf OpenStreetMap wechseln (gilt dann 5 Minuten für alle Karten)
+  function watch(map, fail) {
+    let ok = false, n = 0, end = false; const go = () => { if (ok || end || navigator.onLine === false) return; end = true; clearTimeout(t); console.warn('Karte: OpenFreeMap liefert nichts, nehme OpenStreetMap'); vecP = Promise.resolve(null); setTimeout(() => { vecP = null; }, 3e5); fail(); }, t = setTimeout(go, 9000);
+    map.on('sourcedata', e => { if (!ok && e.sourceId === 'v' && e.tile && e.tile.state === 'loaded') { ok = true; clearTimeout(t); } }); map.on('error', e => { if (e.sourceId === 'v' && ++n >= 3) setTimeout(go, 0); }); map.on('remove', () => { end = true; clearTimeout(t); });
+  }
+  const osm = () => L.tileLayer(TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende', referrerPolicy: 'strict-origin-when-cross-origin' });
   const night = () => { const m = /(\d+)\D+(\d+)\D+(\d+)/.exec((() => { const d = document.createElement('i'); d.style.cssText = 'display:none;color:var(--card)'; document.body.append(d); const c = getComputedStyle(d).color, x = document.createElement('canvas').getContext('2d'); d.remove(); x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data].slice(0, 3).join(' '); })()); return !m || (+m[1] + +m[2] + +m[3]) < 380; };
   function glStyle(v, dk) {
     const c = dk ? { bg: '#15140e', res: '#1f1d14', wood: '#1a2115', park: '#1d2617', water: '#0d2430', bld: '#4a4226', minor: '#38342a', sec: '#5c4f20', pri: '#94770f', mot: '#f5c000', rail: '#4a4638', bor: '#8a7634', txt: '#f3ead0', mut: '#a99f82', halo: '#12110c', wt: '#5f93a8' }
@@ -77,8 +83,8 @@ window.wexMap = window.wexMap || (function () {
   // Leaflet-Karte (Auswahl durch den Admin, Ersatz ohne WebGL): gleiche Kartendaten, wenn es geht
   async function skin(map) {
     map.attributionControl.setPrefix(false); if (window.__DEMO) return; const v = await vec(); let ok = false;
-    if (v) try { await (plug || (plug = js(GLB + 'leaflet-maplibre-gl.js'))); if (!map._container || !map._container.isConnected) return; L.maplibreGL({ style: glStyle(v, night()), interactive: false }).addTo(map); map.attributionControl.addAttribution(CRED); ok = true; } catch (e) { console.warn('Karte', e); }
-    if (!ok && map._container && map._container.isConnected) L.tileLayer(TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende', referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(map);
+    if (v) try { await (plug || (plug = js(GLB + 'leaflet-maplibre-gl.js'))); if (!map._container || !map._container.isConnected) return; const G = L.maplibreGL({ style: glStyle(v, night()), interactive: false }).addTo(map); map.attributionControl.addAttribution(CRED); ok = true; watch(G.getMaplibreMap(), () => { if (!map._container || !map._container.isConnected) return; map.attributionControl.removeAttribution(CRED); map.removeLayer(G); osm().addTo(map); }); } catch (e) { console.warn('Karte', e); }
+    if (!ok && map._container && map._container.isConnected) osm().addTo(map);
   }
   /* ---- Punkte: Wabe mit Datum, darunter eine Spitze. n > 1 = mehrere Termine ---- */
   const COL = { ok: '#3fae5a', open: '#f5c000', no: '#b5b5b5' }, LEG = { ok: 'angemeldet', open: 'offen', no: 'nicht dabei' }, MO = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
@@ -126,21 +132,22 @@ window.wexMap = window.wexMap || (function () {
   function engLF(el, I, click) {
     let P = [], sel = null; const map = L.map(el, { zoomControl: true }), fit = A => map.invalidateSize({ pan: false }).fitBounds(L.latLngBounds(A.map(x => [x.la, x.lo])), { paddingTopLeft: [34, 66], paddingBottomRight: [34, 24], maxZoom: 13 });
     const draw = s => { if (s !== undefined) sel = s; P.forEach(x => x.remove()); P = groups(I, x => map.latLngToLayerPoint([x.la, x.lo])).map(A => { const k = L.marker([A[0].la, A[0].lo], { title: A.length > 1 ? A.length + ' Termine' : A[0].t, zIndexOffset: pcls(A, sel).includes('sel') ? 1000 : 0, icon: L.divIcon({ className: 'wmk' + pcls(A, sel), html: '<span>' + pinH(A) + '</span>', iconSize: [44, 53], iconAnchor: [22, 52] }) }).addTo(map).on('click', () => click(A)), e = k.getElement(); if (e) e.setAttribute('aria-label', A.map(x => x.t).join(', ')); return k; }); };
-    fit(I); if (!window.__DEMO) L.tileLayer(TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende', referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(map); map.attributionControl.setPrefix(false); draw(null); map.on('zoomend', () => draw());
+    fit(I); if (!window.__DEMO) osm().addTo(map); map.attributionControl.setPrefix(false); draw(null); map.on('zoomend', () => draw());
     return { map, draw, fit, begin() {}, stop() {}, clear() {}, remove() { map.remove(); }, fly(a, b, done) { fit([b]); draw([b]); done(); } };
   }
-  async function engine(el, I, click) { const v = await vec(); if (v) try { return engGL(el, v, I, click); } catch (e) { console.warn('Karte', e); el.innerHTML = ''; } await load(); return engLF(el, I, click); }
+  async function engine(el, I, click, swap) { const v = await vec(); if (v) try { const E = engGL(el, v, I, click); watch(E.map, async () => { try { await load(); if (el.isConnected) { E.remove(); el.className = 'wmc'; el.innerHTML = ''; swap(engLF(el, I, click)); } } catch (e) { console.warn('Karte', e); } }); return E; } catch (e) { console.warn('Karte', e); el.innerHTML = ''; } await load(); return engLF(el, I, click); }
   async function mini(el, o) {
     el.classList.add('wmi'); const err = () => { el.innerHTML = '<p class="wmn">' + (navigator.onLine === false ? 'Du bist offline. Die Karte braucht Internet.' : 'Die Karte lädt gerade nicht.') + '</p>'; };
     if (navigator.onLine === false) { err(); return null; } el.innerHTML = '<p class="wmn">Karte lädt …</p>'; const v = await vec(); if (!el.isConnected) return null; const pin = () => '<span>' + pinH([o]) + '</span>';
+    const flat = () => { const map = L.map(el, { zoomControl: true, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false }).setView([o.la, o.lo], o.ap ? 12 : 15); map.attributionControl.setPrefix(false); osm().addTo(map);
+      L.marker([o.la, o.lo], { keyboard: false, interactive: false, icon: L.divIcon({ className: 'wmk' + (o.ap ? ' ap' : ''), html: pin(), iconSize: [44, 53], iconAnchor: [22, 52] }) }).addTo(map); return map; };
     if (o.tap && !el._tap) { el._tap = 1; el.addEventListener('click', e => { if (!e.target.closest('button,a,.leaflet-control')) o.tap(); }); }
     if (v) try {
       el.innerHTML = ''; const g = window.maplibregl, map = new g.Map({ container: el, style: glStyle(v, night()), center: [o.lo, o.la], zoom: o.ap ? 11 : 15.200, pitch: o.ap ? 20 : 52, bearing: o.ap ? 0 : -18, interactive: false, attributionControl: false, locale: { 'NavigationControl.ZoomIn': 'Näher', 'NavigationControl.ZoomOut': 'Weiter weg' } });
-      map.addControl(new g.NavigationControl({ showCompass: false }), 'top-left'); map.addControl(new g.AttributionControl({ compact: false }), 'bottom-right'); const k = document.createElement('div'); k.className = 'wmk' + (o.ap ? ' ap' : ''); k.innerHTML = pin(); new g.Marker({ element: k, anchor: 'bottom' }).setLngLat([o.lo, o.la]).addTo(map); return map;
+      map.addControl(new g.NavigationControl({ showCompass: false }), 'top-left'); map.addControl(new g.AttributionControl({ compact: false }), 'bottom-right'); const k = document.createElement('div'); k.className = 'wmk' + (o.ap ? ' ap' : ''); k.innerHTML = pin(); new g.Marker({ element: k, anchor: 'bottom' }).setLngLat([o.lo, o.la]).addTo(map);
+      const H = { remove() { map.remove(); } }; watch(map, async () => { try { await load(); } catch (e) { return; } if (!el.isConnected) return; map.remove(); el.className = 'wmi'; el.innerHTML = ''; const F = flat(); H.remove = () => F.remove(); }); return H;
     } catch (e) { console.warn('Karte', e); }
-    try { await load(); } catch (e) { err(); return null; } if (!el.isConnected) return null; el.innerHTML = '';
-    const map = L.map(el, { zoomControl: true, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false }).setView([o.la, o.lo], o.ap ? 12 : 15); map.attributionControl.setPrefix(false); L.tileLayer(TILES, { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende', referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(map);
-    L.marker([o.la, o.lo], { keyboard: false, interactive: false, icon: L.divIcon({ className: 'wmk' + (o.ap ? ' ap' : ''), html: pin(), iconSize: [44, 53], iconAnchor: [22, 52] }) }).addTo(map); return map;
+    try { await load(); } catch (e) { err(); return null; } if (!el.isConnected) return null; el.innerHTML = ''; return flat();
   }
   const km = (a, b) => { const r = Math.PI / 180, h = Math.sin((b.la - a.la) * r / 2) ** 2 + Math.cos(a.la * r) * Math.cos(b.la * r) * Math.sin((b.lo - a.lo) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
   async function show(o) {
@@ -169,7 +176,7 @@ window.wexMap = window.wexMap || (function () {
       if (b.dataset.g) { go([I[+b.dataset.g]]); tb(); }
     });
     const el = q('.wmm'), pre = document.createElement('div'); pre.className = 'wmc';
-    try { await Promise.resolve(); el.append(pre); const e = await engine(pre, I, A => { go(A); tb(); }); if (!on) return e.remove(); E = e; el.querySelector('.wmn').remove(); } catch (e) { if (on) { el.innerHTML = '<p class="wmn">Die Karte lädt gerade nicht. Die Liste geht trotzdem.</p>'; } return; }
+    try { await Promise.resolve(); el.append(pre); const e = await engine(pre, I, A => { go(A); tb(); }, N => { E = N; if (T) { clearTimeout(T.tm); T = null; list(); tb(); } if (sel) { E.fit(sel); E.draw(sel); } }); if (!on) return e.remove(); E = e; el.querySelector('.wmn').remove(); } catch (e) { if (on) { el.innerHTML = '<p class="wmn">Die Karte lädt gerade nicht. Die Liste geht trotzdem.</p>'; } return; }
     if (I.length > 1) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm wmtb'; b.dataset.x = 'tour'; b.textContent = '▶ Tour abfliegen'; el.append(b); } if (sel || I.length === 1) { E.fit(sel || I); E.draw(sel); }
   }
   async function pick(o) {
