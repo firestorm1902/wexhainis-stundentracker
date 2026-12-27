@@ -743,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.86.3';
+const APP_VERSION = '1.87.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -3680,6 +3680,11 @@ function einsForm() {
   const d = eEdit, card = el('div', 'card');
   card.append(el('h2', null, d.id ? 'Einsatz bearbeiten' : 'Neuer Einsatz'));
   const inp = (label, key, attrs) => { const l = el('label', null, label), i = el((attrs && attrs.tag) || 'input'); Object.assign(i, attrs || {}); i.value = d[key] || ''; i.oninput = () => { d[key] = i.value; }; card.append(l, i); return i; };
+  if (!d.id && window.wexTermin) {   // Titel, Datum und Ort aus WexUmzug; Anmeldeschluss wie sonst 4 Tage vorher, 20 Uhr
+    const tb = el('button', 'btn sec', 'Termin aus WexUmzug übernehmen'); tb.type = 'button';
+    tb.onclick = async () => { const x = await wexTermin({ F, db, used: dt => S.eins.some(e => e.date === dt) ? 'An dem Tag gibt es schon einen Einsatz' : '' }); if (!x || eEdit !== d) return; const t = new Date(x.date + 'T20:00'); t.setDate(t.getDate() - 4); Object.assign(d, { title: x.title.slice(0, 80), date: x.date, place: x.place.slice(0, 80), dl: Math.max(t.getTime(), Date.now() + 36e5) }); renderEins(); toast('Termin übernommen'); };
+    card.append(tb);
+  }
   inp('Titel', 'title', { maxLength: 80, placeholder: 'z. B. Weihnachtsmarkt Rehnenhof' });
   const r1 = el('div', 'row'), c1 = el('div'), c2 = el('div');
   c1.append(el('label', null, 'Datum')); const di = el('input'); di.type = 'date'; di.value = d.date; di.oninput = () => { d.date = di.value; }; c1.append(di);
@@ -4407,6 +4412,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.87.0', ['Neuer Einsatz: Titel, Datum und Ort lassen sich aus einem Termin in WexUmzug übernehmen.']],
   ['1.86.3', ['Aus einem Einsatz zurück landest du wieder an derselben Stelle der Liste, auch nach dem Bearbeiten.']],
   ['1.86.2', ['Die Strichliste heißt jetzt überall „Getränke“ bzw. „Getränke-App“, wie in WexApps.']],
   ['1.86.1', ['Link verschickt: In WhatsApp und Co. erscheint jetzt ein Vorschaubild mit kurzer Beschreibung.', 'Falsche Links führen auf eine eigene Seite mit Knopf zurück in die App.', 'Suchmaschinen wie Google werden gebeten, die App nicht anzuzeigen.']],

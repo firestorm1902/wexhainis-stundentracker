@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.49.1';
+window.WEX_BASE_VERSION = '1.50.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1904,7 +1904,28 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   const act = async (a, id, x) => {
     if (a === 'wish') return wish(x); const w = x.W.find(y => y.id === id); if (!w) return; const { F, uid } = x, D = F.doc(x.db, 'musicWish', id);
     if (a === 'vote') return void await send(x, () => F.updateDoc(D, { v: w.v.includes(uid) ? F.arrayRemove(uid) : F.arrayUnion(uid) }));
-    if (a === 'wdel') { if (!await x.ask('Wunsch löschen?', w.s, 'Löschen', true)) return; const r = document.querySelector('.muW[data-w="' + CSS.escape(id) + '"]'); if (r && window.binFly) binFly(r.querySelector('.muWt')); if (await send(x, () => F.deleteDoc(D))) x.toast('Gelöscht'); }
+    if (a === 'wdel') { if (!await x.ask('Wunsch löschen?', w.s, 'Löschen', true)) return; const r = [...document.querySelectorAll('.muW[data-w="' + CSS.escape(id) + '"]')].find(y => y.getClientRects().length); if (r && window.binFly) binFly(r.querySelector('.muWt')); if (await send(x, () => F.deleteDoc(D))) x.toast('Gelöscht'); }
   };
   window.wexWish = { N, open, row, act };
+})();
+
+/* Termin aus WexUmzug übernehmen (Getränke: Neuer Tag, Stundentracker: Neuer Einsatz). Eigenes Fenster, braucht nichts von der App.
+   wexTermin({ F, db, used: Date → Text oder '' }) → null oder { id, title, place, date, time, dep, kind }. Zeigt kommende Termine und die der letzten 7 Tage, mit Suche. */
+(() => {
+  const E = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), nf = t => String(t || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const iso = n => { const d = new Date(Date.now() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, fd = d => new Date(d + 'T12:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' });
+  window.wexTermin = o => new Promise(res => {
+    const w = document.createElement('div'), was = document.activeElement; let L = null, err = ''; w.className = 'wextm'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Termin aus WexUmzug');
+    w.innerHTML = '<div><header><b>Termin aus WexUmzug</b><button type="button" data-x aria-label="Schließen">✕</button></header><input type="search" placeholder="Titel oder Ort suchen" aria-label="Titel oder Ort suchen" autocomplete="off"><div class="wextmL" aria-live="polite"></div></div>';
+    const q = w.querySelector('input'), box = w.querySelector('.wextmL'), end = v => { document.removeEventListener('keydown', key, true); w.remove(); if (was && was.isConnected) was.focus({ preventScroll: true }); res(v); };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(null); } };
+    const draw = () => {
+      const t = nf(q.value).split(/\s+/).filter(Boolean), M = (L || []).filter(x => t.every(y => nf(x.title + ' ' + x.place).includes(y))); q.hidden = !L || L.length < 6;
+      box.innerHTML = err ? '<p>' + E(err) + '</p>' : !L ? '<p>Lädt …</p>' : M.length ? M.map(x => { const u = o.used ? o.used(x.date) : ''; return '<button type="button" data-id="' + E(x.id) + '"><b>' + E(x.title) + '</b><small>' + E([fd(x.date), x.time, x.place].filter(Boolean).join(' · ')) + '</small>' + (u ? '<em>' + E(u) + '</em>' : '') + '</button>'; }).join('') : '<p>' + (L.length ? 'Nichts gefunden.' : 'In WexUmzug stehen gerade keine kommenden Termine.') + '</p>';
+    };
+    w.onclick = e => { const b = e.target.closest('[data-id]'); if (b) return end(L.find(x => x.id === b.dataset.id) || null); if (e.target === w || e.target.closest('[data-x]')) end(null); };
+    q.oninput = draw; document.addEventListener('keydown', key, true); document.body.append(w); draw(); w.querySelector('[data-x]').focus({ preventScroll: true });
+    o.F.getDocs(o.F.query(o.F.collection(o.db, 'umzuege'), o.F.where('date', '>=', iso(-7)))).then(s => { L = s.docs.map(d => { const x = d.data(); return { id: d.id, title: x.title || 'Termin', place: x.place || '', date: x.date, time: x.time || '', dep: x.dep || '', kind: x.kind || '' }; }).filter(x => /^\d{4}-\d\d-\d\d$/.test(x.date || '')).sort((a, b) => { const t = iso(0), p = a.date < t, r = b.date < t; return p !== r ? (p ? 1 : -1) : p ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date); }); if (!L.length && s.metadata && s.metadata.fromCache && navigator.onLine === false) err = 'Ohne Internet sind die Termine gerade nicht abrufbar.'; })
+      .catch(e => { console.warn('Termine', e.code || e); err = e.code === 'permission-denied' ? 'Du hast keinen Zugriff auf die Termine.' : 'Die Termine sind gerade nicht abrufbar.'; }).finally(() => { if (w.isConnected) draw(); });
+  });
 })();
