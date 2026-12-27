@@ -4,7 +4,7 @@
    load(ort)    → Promise<Wetter|null>          Vorhersage für 16 Tage; 1 Stunde gültig, ohne Netz der letzte Stand
    peek(ort), peekGuess(text)                   dasselbe sofort aus dem Speicher (undefined = noch nie geladen)
    day(w, '2027-01-16', '14:00') → { t, ic, max, min, rain, gust, at, far } | null   ein Tag, at = Werte zur Uhrzeit
-   icon(code, nacht, größe), text(code) · cardH(ort, w) = Karte · pick({ title, text, cur, geo, off, done }) = Ort wählen
+   stand(w) = „Stand 14:05 Uhr“ · icon(code, nacht, größe), text(code) · cardH(ort, w) = Karte · pick({ title, text, cur, geo, off, done }) = Ort wählen
    CREDIT = Pflichtangabe zur Quelle (Open-Meteo, CC BY 4.0), muss überall stehen, wo Wetter gezeigt wird.
    Daten gehen direkt vom Gerät an Open-Meteo (kostenlos, nicht kommerziell). Koordinaten auf etwa 1 km gerundet. In der Übung nur Beispielwerte. */
 window.wexWeather = (function () {
@@ -91,15 +91,17 @@ window.wexWeather = (function () {
   }
 
   /* ---- Karte: jetzt, aufgeklappt die nächsten Stunden und 7 Tage ---- */
+  // „Stand 14:05 Uhr“, an anderen Tagen mit Datum: wann die Vorhersage zuletzt geholt wurde
+  const stand = w => { const d = new Date(w.t); return 'Stand ' + (iso(d) === iso(new Date()) ? '' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' }) + ', ') + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'; };
   const wet = n => n == null ? '' : '<span class="wxr">' + n + ' %</span>', WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   function cardH(p, w) {
     const today = iso(new Date()), i = Math.max(0, w.d.indexOf(today)), old = Date.now() - w.t > 2 * H1, h0 = i * 24 + new Date().getHours(), c = old ? { c: w.hc[h0], x: w.hx[h0], f: null, d: 1 } : w.cur;
     if (w.d.indexOf(today) < 0 || c.x == null) return '<div class="card wxc"><div class="wxh"><span class="wxm"><b>' + esc(p.n) + '</b><small>Das Wetter ist gerade nicht verfügbar.</small></span><button type="button" class="btn sec sm" data-wxpick>Ort ändern</button></div></div>';
     const hrs = [...Array(12)].map((x, k) => h0 + k).filter(k => w.hx[k] != null), days = w.d.map((d, k) => k).slice(i, i + 7);
-    return '<details class="card wxc" data-k="wx"><summary aria-label="Wetter in ' + esc(p.n) + ': ' + text(c.c) + ', ' + c.x + ' Grad. Tippen für die Vorhersage."><span class="wxh">' + icon(c.c, !c.d, 44) + '<b class="wxt">' + c.x + '°</b><span class="wxm"><b>' + esc(p.n) + '</b><small>' + text(c.c) + (c.f != null && Math.abs(c.f - c.x) > 2 ? ', gefühlt ' + c.f + '°' : '') + '</small><small>' + w.hi[i] + '° / ' + w.lo[i] + '°' + (w.rn[i] != null ? ' · ' + (KIND(w.dc[i]) === 'snow' ? 'Schnee' : 'Regen') + '\u00a0' + w.rn[i] + '\u00a0%' : '') + '</small></span></span></summary>' +
+    return '<details class="card wxc" data-k="wx"><summary aria-label="Wetter in ' + esc(p.n) + ': ' + text(c.c) + ', ' + c.x + ' Grad. Tippen für die Vorhersage."><span class="wxh">' + icon(c.c, !c.d, 44) + '<b class="wxt">' + c.x + '°</b><span class="wxm"><b>' + esc(p.n) + '</b><small>' + text(c.c) + (c.f != null && Math.abs(c.f - c.x) > 2 ? ', gefühlt ' + c.f + '°' : '') + '</small><small>' + w.hi[i] + '° / ' + w.lo[i] + '°' + (w.rn[i] != null ? ' · ' + (KIND(w.dc[i]) === 'snow' ? 'Schnee' : 'Regen') + '\u00a0' + w.rn[i] + '\u00a0%' : '') + '</small><small>' + stand(w) + '</small></span></span></summary>' +
       '<div class="wxhs" tabindex="0" role="group" aria-label="Nächste Stunden">' + hrs.map((k, n) => '<span><small>' + (n ? k % 24 + ' Uhr' : 'Jetzt') + '</small>' + icon(w.hc[k], k % 24 < 7 || k % 24 > 20, 24) + '<b>' + w.hx[k] + '°</b>' + wet(w.hr[k]) + '</span>').join('') + '</div>' +
       '<div class="wxds">' + days.map((k, n) => '<div><b>' + (n ? WD[new Date(w.d[k] + 'T12:00').getDay()] : 'Heute') + '</b>' + icon(w.dc[k], false, 24) + '<span>' + text(w.dc[k]) + '</span>' + wet(w.rn[k]) + '<span class="wxhl"><b>' + w.hi[k] + '°</b> ' + w.lo[k] + '°</span></div>').join('') + '</div>' +
-      '<div class="wxf"><button type="button" class="btn sec sm" data-wxpick>Ort ändern</button><small>' + (old ? 'Stand ' + new Date(w.t).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' : '') + CREDIT + '</small></div></details>';
+      '<div class="wxf"><button type="button" class="btn sec sm" data-wxpick>Ort ändern</button><small>' + 'Aktualisiert sich stündlich.<br>' + CREDIT + '</small></div></details>';
   }
 
   /* ---- Ort wählen ---- */
@@ -141,5 +143,5 @@ window.wexWeather = (function () {
     '.wxf{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 14px;color:var(--mu)}.wxf .btn{flex:none}' +
     '.wxp{position:fixed;inset:0;z-index:300;background:rgb(0 0 0/.5);display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 8vh) 14px 14px;overflow:auto}.wxb{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:100%;max-width:420px}.wxb h3{margin:0 0 6px}.wxb p{margin:0 0 10px;color:var(--mu);font-size:.92rem}.wxb input{width:100%;font-size:16px}.wxb>small{display:block;color:var(--mu);margin-top:10px;font-size:.8rem}.wxl{margin:8px 0}.wxl button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;min-height:48px;color:inherit;font:inherit;cursor:pointer}.wxl small{display:block;color:var(--mu)}.wxl p.wxn{margin:10px 4px}.wxa{display:flex;flex-wrap:wrap;gap:8px}.wxa .btn{flex:1 1 auto}';
   (document.head || document.documentElement).append(st);
-  return { search, guess, load, peek, peekGuess, fresh, failed, day, icon, text, cardH, pick, cands, CREDIT };
+  return { search, guess, load, peek, peekGuess, fresh, failed, day, stand, icon, text, cardH, pick, cands, CREDIT };
 })();
