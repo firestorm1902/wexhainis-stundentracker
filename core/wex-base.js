@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.48.0';
+window.WEX_BASE_VERSION = '1.48.1';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1667,7 +1667,7 @@ window.wexPriv = (() => {
       what: ['<b>Buchungen:</b> welches Getränk, wann und an welchem Tag; Korrekturen und Rückfragen dazu.', '<b>Abrechnung:</b> Zahlungen und Anträge mit Kommentar, Buskosten, Zahlungsaufforderungen, Rechnungen und Belege. Dazu interne Kommentare der Kasse zu Zahlungen; sie sehen nur Kassenwart, Vorstand und Super-Admin, Auskunft darüber gibt es auf Anfrage.',
         '<b>Familie (freiwillig):</b> wer deine Getränke mitbezahlt oder für wen du bezahlst, seit wann, ein Limit je Monat und ob du deine einzelnen Getränke freigibst. Der Super-Admin sieht die Familien und kann jemanden zuordnen, dann bekommt ihr beide eine Nachricht. Für Kinder ohne Handy der Name, den du einträgst, und was du für sie buchst.',
         '<b>Jugendschutz:</b> ob du unter 18 bist – nur wenn ein Admin das einträgt, damit für dich kein Alkohol gebucht werden kann.',
-        '<b>Bus-Check-in:</b> dass und wann du im Bus eingecheckt hast. Bei „Ich bin im Bus“ wird einmal dein Standort ermittelt und mit dem des Bus-Leiters verglichen (der teilt seinen, solange der Check-in läuft). Standorte sehen nur Admins; sie werden gelöscht, wenn der Check-in beendet wird.',
+        '<b>Bus-Check-in:</b> dass und wann du im Bus eingecheckt hast. Bei „Ich bin im Bus“ wird einmal dein Standort ermittelt und mit dem des Bus-Leiters verglichen (der teilt seinen, solange der Check-in läuft). Standorte sehen nur Admins; sie werden gelöscht, wenn der Check-in beendet wird. Getränke-Admins können dafür auch Kinder ohne Konto und Namen aus Umzugslisten eintragen.',
         '<b>Spiele und Extras:</b> Spielergebnisse, Easter Eggs und „Ich fahre heute“ (freiwillig, nur für den Tag).'],
       who: ['<b>Getränke-Admins, Vorstand, Kassenwart, Super-Admin:</b> deine Buchungen und die Abrechnung.', '<b>Wer in der Familie für dich bezahlt:</b> deine Summen (Anzahl, Kosten, bezahlt, offen, bei einem Limit der laufende Monat) und nach jedem Ausflug den Betrag der ganzen Familie. Einzelne Getränke nur, wenn du sie freigibst.', '<b>Andere Mitglieder:</b> nichts von deinen Buchungen. Je nach Einstellung des Vereins Name, Profilbild und Gruppe bei gemeinsamen Hinweisen, in einer Bestenliste und bei Spielen.'] },
     st: { n: 'Stundentracker', on: u => u.std === true && u.stdBlock !== true,
