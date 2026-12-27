@@ -1,7 +1,7 @@
 /* WexPay – Bausteine rund ums Bezahlen (zuerst für WexShop): IBAN prüfen, GiroCode, PDF ohne Bibliothek.
    Erst bei Bedarf laden: <script src="/wexhainis-stundentracker/core/wex-pay.js"> oder import(…). Alles hängt an window.wexPay:
    ibanOk(s), ibanFmt(s) · epc({ name, iban, bic, amt, ref }) = Text des GiroCodes (EPC 069-12, Fassung 002)
-   qr({ …, title }) → Promise<canvas> · pdf() = einfaches Dokument (Helvetica): .text(x, s, größe, { bold, right, center, gray }), .line(x1, x2, breite), .need(höhe), .y, .build() → Blob
+   qr({ …, title }) → Promise<canvas> · pdf() = einfaches Dokument (Helvetica): .text(x, s, größe, { bold, right, center, gray }), .line(x1, x2, breite), .need(höhe), .qr(x, größe, muster aus mat()), .y, .build() → Blob
    qr nutzt ZXing aus dem Strichliste-Repo (index_min.js), damit es die Datei nur einmal gibt.
    Die Getränke-App hat noch eine eigene, ältere Fassung davon. Änderungen am GiroCode oder PDF an beiden Stellen prüfen. */
 (function () {
@@ -19,10 +19,11 @@
   }
   let zx = null;
   const zxLoad = () => zx = zx || new Promise((res, rej) => { if (window.ZXing) return res(); const s = document.createElement('script'); s.src = '/wexhainis-strichliste/index_min.js'; s.onload = () => window.ZXing ? res() : rej(new Error('zxing')); s.onerror = () => { zx = null; s.remove(); rej(new Error('zxing')); }; document.head.append(s); });
+  async function mat(o) {   // QR-Muster: getWidth(), get(spalte, zeile); auch für pdf().qr
+    await zxLoad(); const Z = window.ZXing, h = new Map([[Z.EncodeHintType.ERROR_CORRECTION, Z.QRCodeDecoderErrorCorrectionLevel.M], [Z.EncodeHintType.MARGIN, 0]]); return new Z.QRCodeWriter().encode(epc(o), Z.BarcodeFormat.QR_CODE, 0, 0, h);
+  }
   async function qr(o) {
-    await zxLoad(); const Z = window.ZXing;
-    const h = new Map([[Z.EncodeHintType.ERROR_CORRECTION, Z.QRCodeDecoderErrorCorrectionLevel.M], [Z.EncodeHintType.MARGIN, 0]]), m = new Z.QRCodeWriter().encode(epc(o), Z.BarcodeFormat.QR_CODE, 0, 0, h);
-    const n = m.getWidth(), W = 720, z = Math.floor((W - 80) / n), q = Math.floor((W - z * n) / 2), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = W; cv.height = W + 96;
+    const m = await mat(o), n = m.getWidth(), W = 720, z = Math.floor((W - 80) / n), q = Math.floor((W - z * n) / 2), cv = document.createElement('canvas'), x = cv.getContext('2d'); cv.width = W; cv.height = W + 96;
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, cv.height); x.fillStyle = '#000';
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (m.get(i, j)) x.fillRect(q + i * z, q + j * z, z, z);
     x.textAlign = 'center'; x.font = '700 38px sans-serif'; x.fillText((+o.amt).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }), W / 2, W + 16, W - 40); x.font = '28px sans-serif'; x.fillText(o.ref || '', W / 2, W + 62, W - 40);
@@ -41,6 +42,7 @@
       need(h) { if (api.y - h < M + 30) api.page(); },
       text(x, s, sz, o) { o = o || {}; const w = tw(s, sz); const xx = o.right ? x - w : o.center ? x - w / 2 : x; cur.push((o.gray != null ? o.gray + ' g ' : '0 g ') + 'BT /F' + (o.bold ? 2 : 1) + ' ' + sz + ' Tf ' + xx.toFixed(1) + ' ' + api.y.toFixed(1) + ' Td (' + enc(s) + ') Tj ET'); },
       line(x1, x2, w) { cur.push((w || 0.6) + ' w 0.6 G ' + x1 + ' ' + api.y.toFixed(1) + ' m ' + x2 + ' ' + api.y.toFixed(1) + ' l S'); },
+      qr(x, size, m) { const n = m.getWidth(), z = size / n; let s = '0 g'; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) if (m.get(i, j)) { let k = i; while (k + 1 < n && m.get(k + 1, j)) k++; s += ' ' + (x + i * z).toFixed(2) + ' ' + (api.y - (j + 1) * z).toFixed(2) + ' ' + ((k - i + 1) * z).toFixed(2) + ' ' + z.toFixed(2) + ' re'; i = k; } cur.push(s + ' f'); },   // Oberkante = .y
       build() {
         const objs = []; const add = s => { objs.push(s); return objs.length; };
         add('<< /Type /Catalog /Pages 2 0 R >>'); add(''); // 2 = Pages (später)
@@ -60,5 +62,5 @@
     };
     api.page(); return api;
   }
-  window.wexPay = { ibanOk, ibanFmt, epc, qr, pdf: pdfDoc };
+  window.wexPay = { ibanOk, ibanFmt, epc, qr, mat, pdf: pdfDoc };
 })();
