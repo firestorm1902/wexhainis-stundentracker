@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.45.0';
+window.WEX_BASE_VERSION = '1.45.1';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -262,11 +262,12 @@ function softReload() {
 })();
 // Ziehbare Elemente (touch-action:none, z. B. App-Knopf, Hand-Knopf, Halte-Knöpfe) bekommen die Geste selbst: kein Herunterziehen, kein Neuladen
 window.wexDrag = n => { try { for (; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) if (getComputedStyle(n).touchAction === 'none') return true; } catch (e) {} return false; };
-// Herunterziehen zum Aktualisieren (nur in der installierten App; im Browser macht das der Browser selbst)
+// Herunterziehen zum Aktualisieren (nur in der installierten App; im Browser macht das der Browser selbst).
+// Nur noch Ersatz: Läuft die Geste aus wex-core.js (window.wexPull), tut dieser Teil nichts.
 (function () {
   let st = false; try { st = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
   if (!st) return;
-  let sy = 0, act = false, pull = 0, ind = null;
+  let sx = 0, sy = 0, act = false, pull = 0, ind = null;
   const mk = () => {
     if (ind) return ind;
     ind = document.createElement('div'); ind.setAttribute('aria-hidden', 'true');
@@ -277,15 +278,16 @@ window.wexDrag = n => { try { for (; n && n.nodeType === 1 && n !== document.bod
   const set = (p, anim) => { const i = mk(); i.style.transition = anim ? 'transform .25s,opacity .25s' : 'none'; i.style.opacity = Math.min(1, p / 40); i.style.transform = 'translateY(' + (p - 70) + 'px) rotate(' + (p * 4) + 'deg)'; i.style.color = p >= 64 ? 'var(--wy,#f5c400)' : 'var(--ink,#fff)'; };
   addEventListener('touchstart', e => {
     act = false; pull = 0;
-    if (e.touches.length !== 1 || window.scrollY > 2) return;
+    if (window.wexPull || e.touches.length !== 1 || window.scrollY > 2) return;
     let n = e.target; if (n.closest && n.closest('input,textarea,select,dialog,.modal,#dlg,#modal,.fbov,[role=dialog],video,canvas,#map,#rlov,#ohFab,#ohTrash,#wfab,.fab')) return;
     if (wexDrag(n)) return;
     while (n && n !== document.body) { if (n.scrollTop > 0) return; n = n.parentElement; }
-    sy = e.touches[0].clientY; act = true;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; act = true;
   }, { passive: true });
   addEventListener('touchmove', e => {
     if (!act) return;
     const d = e.touches[0].clientY - sy;
+    if (Math.abs(e.touches[0].clientX - sx) > Math.max(12, d * .5)) { if (pull) set(0, true); pull = 0; act = false; return; }   // zur Seite gewischt: nicht neu laden
     if (d <= 0 || window.scrollY > 2) { if (pull) set(0, true); pull = 0; if (d <= 0) return; act = window.scrollY <= 2; return; }
     pull = Math.min(90, d * .5); set(pull, false);
   }, { passive: true });

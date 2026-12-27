@@ -4,7 +4,7 @@
    Jede App setzt vorher window.WEX_CORE = { motion, af, menu, intro, gest } (siehe README.md hier im Ordner).
    Änderungen wirken sofort in allen Apps – vorher in allen vier testen.
    Jeder Baustein läuft für sich: Fehler in einem legt die anderen nicht lahm. */
-window.WEX_CORE_VERSION = '1.2.2';
+window.WEX_CORE_VERSION = '1.2.3';
 try { (function (C) {
 /* ---------- Bewegung 2: Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach oben ----------
    Einzeln ausschalten: Wert in WFX auf 0 setzen. Richtet sich nach der Effekt-Einstellung der App
@@ -520,9 +520,10 @@ try { (function (C) {
    Zurück: Auf Unterseiten (sichtbarer Zurück-Knopf .kback) vom linken Rand nach rechts wischen. Die Seite klebt am Finger,
    ab gut einem Drittel oder mit Schwung geht es zurück, sonst federt sie zurück.
    Neu laden: Ganz oben nach unten ziehen, eine Wespe erscheint und dreht sich; loslassen über der Schwelle lädt die App neu
-   (prüft dabei auf eine neue Version). Nicht in Fenstern, Eingabefeldern, Karten oder Spielen. */
+   (prüft dabei auf eine neue Version). Damit das nicht aus Versehen passiert: nur gerade nach unten (wer zur Seite abweicht, bricht ab),
+   nur wenn die Seite schon kurz ruhig oben stand, und unten kurz halten (ein schneller Wisch lädt nicht neu). Nicht in Fenstern, Eingabefeldern, Karten oder Spielen. */
 (function () {
-  const G = C.gest || {}, MAIN = G.main || 'main', BACK = G.back !== undefined ? G.back : '.kback', EDGE = 26, PULL = 72;
+  const G = C.gest || {}, MAIN = G.main || 'main', BACK = G.back !== undefined ? G.back : '.kback', EDGE = 26, PULL = 72, WAY = 140, HOLD = 220, REST = 400;   // WAY: Weg des Fingers, HOLD: so lange über der Schwelle, REST: Ruhe oben (ms)
   const AF = () => window.wexAF, R = document.documentElement;
   const md = () => AF() ? AF().mode() : 'full';
   const vis = el => !!el && !el.hidden && el.offsetParent !== null;
@@ -531,7 +532,9 @@ try { (function (C) {
   const noGest = el => !!(el.closest && el.closest('input, textarea, select, [contenteditable], canvas, video, iframe, .leaflet-container, .maplibregl-map, [data-nogest]'));
   const scrolledUp = el => { for (; el && el !== document.body && el !== R; el = el.parentElement) { if (el.scrollTop > 0 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return true; } return false; };
   try { R.style.overscrollBehaviorY = 'contain'; } catch (e) {}   // eingebautes Runterziehen von Chrome aus, damit nur unseres greift
-  let t = null, ind = null;
+  let t = null, ind = null, moved = 0;
+  window.wexPull = true;   // wex-base.js lässt seine einfache Fassung dann aus
+  addEventListener('scroll', () => { moved = Date.now(); }, { passive: true });
   function indicator() {
     if (ind) return ind;
     ind = document.createElement('div'); ind.setAttribute('aria-hidden', 'true');
@@ -546,7 +549,7 @@ try { (function (C) {
       const b = [...document.querySelectorAll(BACK)].find(vis), m = main();
       if (b && m) { e.stopPropagation(); t = { k: 'back', b, m, x, y, mode: '', dx: 0, tr: AF() ? AF().tracker() : null }; if (t.tr) t.tr.add(x, e.timeStamp); return; }
     }
-    if (window.scrollY <= 0 && !scrolledUp(e.target)) { const m = main(); if (m) t = { k: 'pull', m, x, y, mode: '', dy: 0 }; }
+    if (window.scrollY <= 0 && Date.now() - moved > REST && !scrolledUp(e.target)) { const m = main(); if (m) t = { k: 'pull', m, x, y, mode: '', dy: 0 }; }
   }, { capture: true, passive: true });
   addEventListener('touchmove', e => {
     if (!t || t.mode === 'v') return;
@@ -554,11 +557,12 @@ try { (function (C) {
     if (!t.mode) {
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (t.k === 'back') t.mode = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
-      else t.mode = dy > 0 && Math.abs(dy) > Math.abs(dx) * 1.4 && window.scrollY <= 0 ? 'p' : 'v';
+      else t.mode = dy > 0 && Math.abs(dy) > Math.abs(dx) * 2.2 && window.scrollY <= 0 ? 'p' : 'v';
       if (t.mode === 'v') { t = null; return; }
       t.m.style.willChange = 'transform';
       if (t.k === 'back') { R.style.overflowX = 'clip'; t.m.style.boxShadow = '-10px 0 24px rgba(0,0,0,.16)'; }
     }
+    if (t.k === 'pull' && Math.abs(dx) > Math.max(24, dy * .5)) { const c = t; t = null; drop(c); return; }   // doch zur Seite: abbrechen
     if (e.cancelable) e.preventDefault(); e.stopPropagation();
     if (t.k === 'back') {
       if (t.tr) t.tr.add(x, e.timeStamp);
@@ -567,14 +571,18 @@ try { (function (C) {
     } else {
       t.dy = dy > 0 ? (AF() ? AF().rubber(dy * .8, 40, 110) : Math.min(140, dy * .5)) : 0;   // federt, zieht sich wie Gummi
       t.m.style.transform = 'translateY(' + t.dy + 'px)';
-      const i = indicator(), top = Math.max(0, t.m.getBoundingClientRect().top - t.dy), p = Math.min(1, t.dy / PULL);
+      const i = indicator(), top = Math.max(0, t.m.getBoundingClientRect().top - t.dy), p = Math.min(1, Math.max(0, dy) / WAY);
       i.style.top = (top + t.dy / 2 - 22) + 'px'; i.style.opacity = p; i.style.transform = 'rotate(' + (t.dy * 3) + 'deg) scale(' + (.6 + .4 * p) + ')';
-      if (p >= 1 && !t.armed) { t.armed = true; try { if (navigator.vibrate) navigator.vibrate(10); } catch (er) {} }
-      if (p < 1) t.armed = false;
+      if (p >= 1 && !t.armed) { t.armed = Date.now(); try { if (navigator.vibrate) navigator.vibrate(10); } catch (er) {} }
+      if (p < 1) t.armed = 0;
     }
   }, { capture: true, passive: false });
   const clean = m => { m.style.transform = ''; m.style.boxShadow = ''; m.style.willChange = ''; R.style.overflowX = ''; };
-  function end() {
+  const drop = c => {   // Ziehen ohne Neuladen beenden: Seite federt zurück
+    if (md() !== 'off' && c.dy) AF().spring(c.m, { transform: 'translateY(' + c.dy + 'px)' }, { transform: 'none' }, { response: .32 });
+    clean(c.m); indicator().style.opacity = 0;
+  };
+  function end(e) {
     if (!t || !t.mode || t.mode === 'v') { t = null; return; }
     const c = t; t = null;
     if (c.k === 'back') {
@@ -591,9 +599,8 @@ try { (function (C) {
       return;
     }
     // Runterziehen
-    const i = indicator(), go = c.dy >= PULL;
-    const back = () => { clean(c.m); i.style.opacity = 0; };
-    if (!go) { if (md() !== 'off' && c.dy) { const a = AF().spring(c.m, { transform: 'translateY(' + c.dy + 'px)' }, { transform: 'none' }, { response: .32 }); clean(c.m); if (a) a.onfinish = () => {}; } back(); return; }
+    const i = indicator();
+    if (!c.armed || Date.now() - c.armed < HOLD || (e && e.type === 'touchcancel')) { drop(c); return; }
     c.m.style.transition = 'transform .25s cubic-bezier(.22,1,.36,1)'; c.m.style.transform = 'translateY(' + (PULL * .75) + 'px)';
     try { i.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 700, iterations: Infinity }); } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
