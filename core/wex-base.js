@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.46.0';
+window.WEX_BASE_VERSION = '1.47.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1675,7 +1675,7 @@ window.wexPriv = (() => {
         '<b>Pflichtstunden:</b> Soll, Erinnerungen und ggf. Rechnungen über fehlende Stunden.', '<b>Lesebestätigungen</b> für „Nachricht an alle“.'],
       who: ['<b>Vorstand, Stunden-Admins, Super-Admin:</b> die Stunden aller Mitglieder und die Meldungen zu Einsätzen.', '<b>Andere Mitglieder:</b> keine Stunden. Je nach Einsatz höchstens Name und Profilbild bei der Schichteinteilung.'] },
     um: { n: 'WexUmzug', on: u => u.umz === true,
-      what: ['<b>Anmeldungen:</b> zu welchem Umzug du mitkommst, ob mit dem Bus oder selbst, und ob dein Platz in der Tauschbörse steht.', '<b>Warteliste:</b> dass und seit wann du bei einem vollen Bus auf einen Platz wartest, bis du nachrückst oder dich austrägst.', '<b>Absagen:</b> dass du bei einem Umzug nicht kannst.', '<b>Teilnehmerlisten:</b> Umzug-Admins können Anmeldungen aus einer Liste des Vereins übernehmen, auch für Personen ohne App-Konto (nur Name, Umzug und Anreise). Screenshots werden nur auf dem Gerät gelesen und nicht gespeichert.', '<b>Familie:</b> Vornamen von Kindern ohne Konto, die du einträgst, und ihre Anmeldungen. Bei „Wer ist dabei?“ steht der Vorname des Kindes mit deinem Namen. Wer für dich mitbezahlt, kann dich auch anmelden.', '<b>Kalender-Abo (freiwillig):</b> ein geheimer Schlüssel für deine persönliche Kalender-Adresse. Wer die Adresse kennt, sieht die Termine und deinen Anmeldestand.'],
+      what: ['<b>Anmeldungen:</b> zu welchem Umzug du mitkommst, ob mit dem Bus oder selbst, und ob dein Platz in der Tauschbörse steht.', '<b>Warteliste:</b> dass und seit wann du bei einem vollen Bus auf einen Platz wartest, bis du nachrückst oder dich austrägst.', '<b>Absagen:</b> dass du bei einem Umzug nicht kannst.', '<b>Teilnehmerlisten:</b> Umzug-Admins können Anmeldungen aus einer Liste des Vereins übernehmen, auch für Personen ohne App-Konto (nur Name, Umzug und Anreise). Erwachsene Mitglieder finden diese Namen bei „Kind ohne Konto“ über eine Suche und können sie als ihr Kind übernehmen; der Super-Admin bekommt dann eine Nachricht. Screenshots werden nur auf dem Gerät gelesen und nicht gespeichert.', '<b>Familie:</b> Vornamen von Kindern ohne Konto, die du einträgst, und ihre Anmeldungen. Bei „Wer ist dabei?“ steht der Vorname des Kindes mit deinem Namen. Wer für dich mitbezahlt, kann dich auch anmelden.', '<b>Kalender-Abo (freiwillig):</b> ein geheimer Schlüssel für deine persönliche Kalender-Adresse. Wer die Adresse kennt, sieht die Termine und deinen Anmeldestand.'],
       who: ['<b>Für WexUmzug Freigeschaltete:</b> wer angemeldet ist, wie er fährt und wer auf der Warteliste steht.', '<b>Absagen:</b> nur Umzug-Admins, der Super-Admin und du selbst.'] },
     sh: { n: 'WexShop', on: u => u.shop === true,
       what: ['<b>Bestellungen:</b> was du bestellst, Größe, Menge, Preis, Abholort, Zahlungsart, deine Anmerkung und der Verlauf (bestellt, bestätigt, abholbereit, abgeholt, storniert).', '<b>Shop-Kasse:</b> deine Zahlungen und Rückzahlungen mit Datum und Kommentar, ob du eine Überweisung gemeldet hast, und Rechnungen mit deinem Namen. Dazu interne Kommentare der Shop-Admins zu Bestellungen; Auskunft darüber gibt es auf Anfrage.', '<b>Vormerkungen:</b> bei welchem ausverkauften Artikel wir dir Bescheid geben sollen. Shop-Admins sehen, wie viele warten. Nach der Nachricht wird die Vormerkung gelöscht.', '<b>Warenkorb:</b> liegt nur auf deinem Gerät, bis du bestellst. Eine Adresse fragt der Shop nicht ab, Bestelltes wird abgeholt.'],
@@ -1845,29 +1845,30 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', upd); upd();
 })();
 
-/* Kind ohne Konto eintragen (WexApps, WexUmzug): Fenster mit Vorname und Suche über Namen ohne Konto aus eingelesenen Umzugslisten.
-   wexKidPick({ text, kids, guests: () => Promise<[{ uid, name, eid }]>, ask }) → null oder { n, add, g }: add = Name neu in famkids schreiben,
-   g = Kennung g_…; danach den Server die Anmeldungen übernehmen lassen: umzListe { op: 'assign', g, par: ich, kid: n }. */
+/* Kind ohne Konto eintragen (WexApps, WexUmzug, Getränke): Fenster mit Vorname und Suche über Namen ohne Konto aus eingelesenen Umzugslisten.
+   wexKidPick({ text, kids, guests: () => Promise<[{ uid, name, eid }]>, ask, um, dlg }) → null oder { n, add, g }: add = Name neu in famkids schreiben,
+   g = Kennung g_…; danach den Server die Anmeldungen übernehmen lassen: umzListe { op: 'assign', g, par: ich, kid: n }.
+   um = false: ohne WexUmzug-Zugang (Namen über umzListe op guests); dlg = { show(html), hide(), ok, sec } für Apps ohne #mT/#mX/#mB (ok/sec = Knopf-Klassen). */
 (() => {
   const $ = i => document.getElementById(i), clean = v => String(v || '').replace(/[<>"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim(), low = v => String(v || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   window.wexKidPick = async o => {
     let G = [];
     const r = await new Promise(res => {
-      $('mT').textContent = 'Kind ohne Konto'; $('mX').textContent = o.text;
-      $('mB').innerHTML = '<form id="inF" style="flex:1 1 100%"><label for="inV">Vorname</label><input id="inV" maxlength="60" autocomplete="off"><div id="wexKL" aria-live="polite" style="max-height:232px;overflow:auto"></div><p id="wexKH" hidden style="margin:8px 0 0;font-size:.85rem;color:var(--mu)">Steht das Kind schon auf einer Umzugsliste? Tippe den Namen ein und wähle ihn aus.</p><div class="btns"><button type="button" class="btn sec" id="inX">Abbrechen</button><button type="submit" class="btn">Hinzufügen</button></div></form>';
-      const done = v => { $('modal').hidden = true; res(v); }, box = $('wexKL'), inp = $('inV'), hint = $('wexKH');
+      const D = o.dlg || { show: h => { $('mT').textContent = 'Kind ohne Konto'; $('mX').textContent = o.text; $('mB').innerHTML = h; $('modal').hidden = false; }, hide: () => { $('modal').hidden = true; }, ok: 'btn', sec: 'btn sec' };
+      D.show('<form id="inF" style="flex:1 1 100%"><label for="inV">Vorname</label><input id="inV" maxlength="60" autocomplete="off"><div id="wexKL" aria-live="polite" style="max-height:232px;overflow:auto"></div><p id="wexKH" hidden style="margin:8px 0 0;font-size:.85rem;color:var(--mu)">Steht das Kind schon auf einer Umzugsliste? Tippe den Namen ein und wähle ihn aus.</p><div class="btns" style="display:flex;gap:8px;margin-top:12px"><button type="button" class="' + D.sec + '" style="flex:1" id="inX">Abbrechen</button><button type="submit" class="' + D.ok + '" style="flex:1">Hinzufügen</button></div></form>');
+      const done = v => { D.hide(); res(v); }, box = $('wexKL'), inp = $('inV'), hint = $('wexKH');
       const draw = () => {
         const q = low(inp.value), L = q.length < 2 ? [] : G.filter(g => (' ' + low(g.name)).includes(' ' + q)).slice(0, 8); box.textContent = ''; hint.hidden = !G.length || !!L.length;
         L.forEach(g => { const b = document.createElement('button'), s = document.createElement('span'), n = document.createElement('b'), k = document.createElement('small'); b.type = 'button'; b.className = 'wexpR'; b.dataset.g = g.id; n.textContent = g.name; k.textContent = 'ohne Konto · ' + g.ev.size + (g.ev.size === 1 ? ' Termin' : ' Termine'); s.append(n, k); b.append(s); b.onclick = () => done({ g }); box.append(b); });
       };
       inp.oninput = draw; $('inX').onclick = () => done(null); $('inF').onsubmit = ev => { ev.preventDefault(); done({ v: inp.value }); };
-      $('modal').hidden = false; setTimeout(() => { if (inp.isConnected) inp.focus(); }, 30);
+      setTimeout(() => { if (inp.isConnected) inp.focus(); }, 30);
       Promise.resolve().then(o.guests).then(L => { const M = {}; (L || []).forEach(x => { if (/^g_/.test(x.uid)) (M[x.uid] = M[x.uid] || { id: x.uid, name: String(x.name || ''), ev: new Set() }).ev.add(x.eid); }); G = Object.values(M).sort((a, b) => a.name.localeCompare(b.name, 'de')); if (box.isConnected) draw(); }).catch(e => console.warn('Namen ohne Konto', e));
     });
     if (!r) return null; const same = n => o.kids.find(k => low(k) === low(n));
     if (!r.g) { const n = clean(r.v); return !/\p{L}/u.test(n) ? { err: 'Bitte einen Vornamen eingeben.' } : same(n) ? { err: n + ' gibt es schon.' } : { n, add: true }; }
     const w = r.g.name.split(' '), first = clean(w.length > 1 ? w.slice(0, -1).join(' ') : r.g.name), old = same(first), tx = 'Die Umzug-Anmeldungen aus der Liste gehen auf das Kind über. ';
     if (old) return await o.ask('Ist das dasselbe Kind?', 'In deiner Familie steht schon „' + old + '“. ' + tx + 'Bestätige nur, wenn ' + r.g.name + ' dieses Kind ist.', 'Ja, zuordnen') ? { n: old, add: false, g: r.g.id } : null;
-    return await o.ask('Ist das dein Kind?', r.g.name + ' kommt als „' + first + '“ in deine Familie. ' + tx + 'Du änderst sie danach selbst.', 'Ja, eintragen') ? { n: first, add: true, g: r.g.id } : null;
+    return await o.ask('Ist das dein Kind?', r.g.name + ' kommt als „' + first + '“ in deine Familie. ' + tx + (o.um === false ? 'Sobald du WexUmzug nutzt, änderst du sie dort selbst.' : 'Du änderst sie danach selbst.'), 'Ja, eintragen') ? { n: first, add: true, g: r.g.id } : null;
   };
 })();
