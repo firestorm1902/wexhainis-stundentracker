@@ -285,7 +285,7 @@ window.wexMap = window.wexMap || (function () {
       const kmN = () => Math.round(t.km - t.kd * (1 - E.prog)), dist = () => 'ca. ' + Math.round(t.km).toLocaleString('de-DE') + unit(t.rd);
       const cIn = { k: txt('k', df), t: ti, n: txt('n', df), sub: txt('s', df) };
       const info = () => {
-        const x = R[t.i], g = (x && x.o) || {}, dm = x === home && !ONE.on ? 0 : dmOf(x), ride = dm ? 'ca. ' + hm(dm) + ' ' + ((x === home ? R[t.i - 1] : x).dl || 'Busfahrt') : '', b = { ph: t.ph, t0: t.t0, title: ti, km: kmN().toLocaleString('de-DE'), p: R.length > 1 ? (t.i - 1 + E.prog) / (R.length - 1) : 1, x: x === home ? null : x };
+        const x = R[t.i], g = (x && x.o) || {}, dm = x === home && !ONE.on ? 0 : dmOf(x), ride = dm ? 'ca. ' + hm(dm) + ' ' + ((x === home ? R[t.i - 1] || R[1] : x).dl || 'Busfahrt') : '', b = { ph: t.ph, t0: t.t0, title: ti, km: kmN().toLocaleString('de-DE'), p: R.length > 1 ? (t.i - 1 + E.prog) / (R.length - 1) : 1, x: x === home ? null : x };
         if (t.ph === 'in' || t.ph === 'open') b.card = cIn; else if (t.ph === 'out') b.card = { k: txt('k', df), t: txt('e', df), n: txt('m', df), sub: txt('u', df) };
         return Object.assign(b, t.end && !ONE.on ? { x: null, end: true, town: nT(P.length), sub: dist(), l1: 'Tour geschafft!', l2: F === 'bus' && sumB() ? 'Busfahrten hin und zurück: ca. ' + hm(sumB()) : 'Wexhainer Narrenzunft' } : x === home ? { town: twn(home), sub: t.i ? 'Ziel' : 'Abfahrt', l1: t.i ? 'Wieder zu Hause' : ONE.on ? 'Auf nach ' + twn(last) + '!' : 'Los geht’s!', l2: t.i ? ride : nT(P.length) } : { end: t.end, town: g.n || x.t, sub: g.r || '', l1: x.t, l2: x.s.split(' · ')[0] + (ride && !(ONE.on && !t.i) ? ' · ' + ride : '') });
       };
