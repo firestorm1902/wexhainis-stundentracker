@@ -85,3 +85,7 @@ Ort auf der Karte wählen (`wexMap.pick`) und mehrere Orte zeigen (`wexMap.show`
 `wexTermin`: Auswahl eines Termins aus WexUmzug (`umzuege`), genutzt beim neuen Tag in Getränke und beim neuen Einsatz im Stundentracker. Übernommen wird eine Kopie, spätere Änderungen in WexUmzug wirken nicht zurück.
 
 `wexWish`: Musikwünsche für WexApps und Getränke-App.
+
+## wex-bon.js – Kassenzettel lesen
+
+Erst bei Bedarf laden. `wexBon.shrink(file)` verkleinert das Foto, `read(src, on)` liest den Text auf dem Gerät (Tesseract aus `wexhainis-umzug/ocr/`), `parse(text)` macht daraus Geschäft, Datum, Betrag und Artikel. Einzelheiten stehen oben in der Datei.
