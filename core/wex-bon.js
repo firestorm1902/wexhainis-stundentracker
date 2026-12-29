@@ -1,6 +1,9 @@
 /* WexBon – Kassenzettel auf dem Gerät lesen (zuerst für die Getränke-App). Erst bei Bedarf laden, alles hängt an window.wexBon:
    shrink(file) → Promise<{ img, th, src }>: img = JPEG als Data-URL (höchstens 900.000 Zeichen, passt in ein Firestore-Dokument), th = kleine Vorschau, src = Zeichenfläche für read
-   read(src, on?) → Promise<Text>; on(0…1) = Fortschritt. Die Texterkennung (Tesseract, WexUmzug: ocr/) läuft nur auf dem Gerät, das Bild geht an keinen Dienst.
+   load(file) → src · pack(src) → { img, th } · rot(src) = 90° nach rechts · find(src) → Vorschlag für den Ausschnitt (Ecken q als Anteile) · crop(src, q) → { img, th, src, w }, danach read(src, on, true)
+   read(src, on?, cropped?) → Promise<Text>; on(0…1) = Fortschritt. Die Texterkennung (Tesseract, WexUmzug: ocr/) läuft nur auf dem Gerät, das Bild geht an keinen Dienst.
+   findPart(src) → Ecken q für das Foto eines Teilstücks
+   join([Text, …]) → ein Text aus mehreren Fotos desselben Zettels; beim Lesen der Teile read(src, on, true, true)
    parse(text) → { shop, date: 'JJJJ-MM-TT' | '', amt: Zahl | 0, items: [{ n, p }], sure, known }; Mengen stehen vorn im Namen („2 × Milch“). known = Geschäft steht in SHOPS. sure = die Artikel ergeben genau die Summe
    small = true: Der Zettel war beim letzten read im Foto sehr klein (Schrift kaum lesbar), dann um ein Foto aus der Nähe bitten.
    Die Erkennung kann sich irren: Betrag, Geschäft, Datum und Artikel immer vom Menschen prüfen lassen. */
@@ -10,17 +13,27 @@
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   function draw(im, w, h, W) { const z = Math.min(1, W / Math.max(1, w)), c = canvas(w * z, h * z), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); return c; }
 
-  async function shrink(file) {
+  async function load(file) {
     const url = URL.createObjectURL(file); let im;
     try { im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Bild konnte nicht gelesen werden')); i.src = url; });
       const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h) throw new Error('Bild konnte nicht gelesen werden');
       const src = draw(im, w, h, w * Math.min(1, Math.sqrt(12e6 / (w * h))));   // Grenze der Zeichenfläche auf dem iPhone rund 16 Mio. Bildpunkte
-      let W = Math.min(src.width, 1300, src.width * Math.min(1, 2600 / src.height)), q = .72, img = '';
-      for (let i = 0; i < 9; i++) { img = draw(src, src.width, src.height, W).toDataURL('image/jpeg', q); if (img.length <= 480000 || (i > 4 && img.length <= 900000)) break; if (q > .5) q -= .1; else W *= .82; }
-      if (img.length > 900000) throw new Error('Bild ist zu groß');
-      const t = canvas(84, 112), x = t.getContext('2d'), z = Math.max(84 / src.width, 112 / src.height); x.drawImage(src, (84 - src.width * z) / 2, 0, src.width * z, src.height * z);
-      return { img, th: t.toDataURL('image/jpeg', .6), src };
+      return src;
     } finally { URL.revokeObjectURL(url); }
+  }
+  function pack(src) {
+    let W = Math.min(src.width, 1300, src.width * Math.min(1, 4200 / src.height)), q = .72, img = '';
+    for (let i = 0; i < 9; i++) { img = draw(src, src.width, src.height, W).toDataURL('image/jpeg', q); if (img.length <= 480000 || (i > 4 && img.length <= 900000)) break; if (q > .5) q -= .1; else W *= .82; }
+    if (img.length > 900000) throw new Error('Bild ist zu groß');
+    const t = canvas(84, 112), x = t.getContext('2d'), z = Math.max(84 / src.width, 112 / src.height); x.drawImage(src, (84 - src.width * z) / 2, 0, src.width * z, src.height * z);
+    return { img, th: t.toDataURL('image/jpeg', .6) };
+  }
+  const shrink = async file => { const src = await load(file); return Object.assign(pack(src), { src }); };
+  const rot = src => { const c = canvas(src.height, src.width), x = c.getContext('2d'); x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(src, 0, 0); return c; };
+  // vom Menschen gewähltes Viereck ausschneiden und gerade ziehen; w = Breite des Zettels im Foto in Bildpunkten
+  function crop(src, q) {
+    const P = q.map(a => [a[0] * src.width, a[1] * src.height]), D = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]), w = (D(0, 1) + D(3, 2)) / 2, h = (D(0, 3) + D(1, 2)) / 2, f = flat(src, { q, w, h });
+    return Object.assign(pack(f), { src: f, w });
   }
 
   // Schatten und dunkles Papier ausgleichen: jeden Punkt mit der hellsten Umgebung vergleichen
@@ -64,7 +77,7 @@
       const otsu = lo => { const h = new Array(256).fill(0); let n = 0, sT = 0; v.forEach(a => { a |= 0; if (a >= lo) { h[a]++; n++; sT += a; } }); let wB = 0, sB = 0, best = -1, th = lo; for (let i = lo; i < 256; i++) { wB += h[i]; if (!wB || wB === n) continue; sB += i * h[i]; const k = wB * (n - wB) * (sB / wB - (sT - sB) / (n - wB)) ** 2; if (k > best) { best = k; th = i; } } return th; };
       const t1 = otsu(0), t2 = otsu(t1 + 1), t3 = otsu(t2 + 1); [t1, (t1 + t2) >> 1, t2, (t2 + t3) >> 1, t3].forEach(th => {
         const M = new Uint8Array(N); for (let a = 0; a < N; a++) { if (M[a] || v[a] <= th) continue; const Q = [a], P = []; M[a] = 1; while (Q.length) { const c = Q.pop(), x = c % W; P.push(c); if (x && !M[c - 1] && v[c - 1] > th) { M[c - 1] = 1; Q.push(c - 1); } if (x < W - 1 && !M[c + 1] && v[c + 1] > th) { M[c + 1] = 1; Q.push(c + 1); } if (c >= W && !M[c - W] && v[c - W] > th) { M[c - W] = 1; Q.push(c - W); } if (c < N - W && !M[c + W] && v[c + W] > th) { M[c + W] = 1; Q.push(c + W); } }
-          if (P.length < N * .025 || P.length > N * .9) continue;
+          if (P.length < N * .025 || P.length > N * .985) continue;
           // Neigung: kleinstes umschließendes Rechteck; Ecken = äußerste Punkte in den Diagonalen
           let bA = 1e12, ang = 0; for (let g = -40; g <= 40; g += 2) { const c = Math.cos(g * Math.PI / 180), n = Math.sin(g * Math.PI / 180); let a1 = 1e9, a2 = -1e9, b1 = 1e9, b2 = -1e9; for (let i = 0; i < P.length; i += 3) { const x = P[i] % W, y = P[i] / W | 0, u = x * c + y * n, w = y * c - x * n; if (u < a1) a1 = u; if (u > a2) a2 = u; if (w < b1) b1 = w; if (w > b2) b2 = w; } const A = (a2 - a1) * (b2 - b1) * (1 + Math.abs(g) / 400); if (A < bA) { bA = A; ang = g; } }
           const c = Math.cos(ang * Math.PI / 180), n = Math.sin(ang * Math.PI / 180), E = [[-1, -1], [1, -1], [1, 1], [-1, 1]], B = [-1e9, -1e9, -1e9, -1e9], q = []; P.forEach(i => { const x = i % W, y = i / W | 0, u = x * c + y * n, w = y * c - x * n; E.forEach((e, k) => { const s = u * e[0] + w * e[1]; if (s > B[k]) { B[k] = s; q[k] = [x + (k === 1 || k === 2 ? 1 : 0), y + (k > 1 ? 1 : 0)]; } }); });
@@ -73,9 +86,11 @@
           // Kontrast: innen gegen einen Streifen außen herum; liegt eine Seite am Bildrand, zählt sie als Rand ohne Kontrast
           let si = 0, so = 0, no = 0, nb = 0; P.forEach(i => { si += K[i]; const x = i % W, y = i / W | 0; [[-9, 0], [9, 0], [0, -9], [0, 9]].forEach(([a, b]) => { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= W || Y >= H) nb++; else if (v[Y * W + X] <= th) { so += K[Y * W + X]; no++; } }); });
           const con = no ? Math.max(.1, Math.min(1, (si / P.length - so / no) / 70)) * (no / (no + nb)) : .1;
-          out.push({ q: q.map(a => [a[0] / W, a[1] / H]), w: w / z, h: h / z, s: (fill - .6) * Math.pow(P.length / N, .4) * Math.min(1.6, h / w) * con * (q.filter(a => (a[0] < W * .02 || a[0] > W * .98) && (a[1] < H * .02 || a[1] > H * .98)).length > 1 ? .4 : 1), cx: (q[0][0] + q[2][0]) / 2 / W, cy: (q[0][1] + q[2][1]) / 2 / H });
+          out.push({ q: q.map(a => [a[0] / W, a[1] / H]), w: w / z, h: h / z, s: (fill - .6) * Math.pow(P.length / N, .4) * Math.min(1.6, h / w) * con * (q.filter(a => (a[0] < W * .02 || a[0] > W * .98) && (a[1] < H * .02 || a[1] > H * .98)).length > 1 ? .4 : 1), f: fill, con, cx: (q[0][0] + q[2][0]) / 2 / W, cy: (q[0][1] + q[2][1]) / 2 / H });
         } }); });
     const R = []; out.sort((a, b) => b.s - a.s).forEach(o => { if (!R.some(r => o.cx > Math.min(r.q[0][0], r.q[3][0]) - .02 && o.cx < Math.max(r.q[1][0], r.q[2][0]) + .02 && o.cy > Math.min(r.q[0][1], r.q[1][1]) - .02 && o.cy < Math.max(r.q[2][1], r.q[3][1]) + .02) && (!R.length || o.s > R[0].s * .35)) R.push(o); });
+    // dunkler Werbeblock im Zettel: gibt es dieselbe Fläche in gleicher Breite, aber länger, dann die längere nehmen
+    if (R[0]) { const a = R[0], L = out.filter(o => o.h > a.h && o.f > .87 && o.con > .8 && Math.abs(o.w - a.w) < a.w * .15 && Math.abs(o.cx - a.cx) < a.w / src.width * .4).sort((x, y) => y.h - x.h)[0]; if (L) R[0] = L; }
     return R;
   }
   // Viereck gerade ziehen (Perspektive) und auf eine gut lesbare Breite bringen
@@ -99,7 +114,7 @@
     if (Math.abs(deg) < .25) return c; const o = canvas(c.width, c.height), x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.translate(o.width / 2, o.height / 2); x.rotate(-deg * Math.PI / 180); x.drawImage(c, -c.width / 2, -c.height / 2); return o;
   }
 
-  async function read(src, on) {
+  async function read(src, on, cropped, piece) {   // cropped: src kommt aus crop(); piece: nur ein Teil eines langen Zettels (ohne Summe und Datum), dann genügen zwei Versuche
     let done = -1;   // Fortschritt über mehrere Leseversuche: läuft nie rückwärts
     const say = p => { try { on && on(p); } catch (e) {} };
     if (!window.Tesseract) await js(OCR + 'tesseract.min.js');
@@ -107,14 +122,14 @@
     try {
       const ocr = async (im, m) => { done++; await wk.setParameters({ tessedit_pageseg_mode: m, preserve_interword_spaces: '1' }); return (await wk.recognize(im)).data.text || ''; };
       // Zettel ausschneiden, vergrößern und zuerst nur den oberen Teil lesen (unten stehen bloß Karten- und TSE-Angaben, das spart die Hälfte der Zeit)
-      let cut = null; try { cut = find(src)[0]; wexBon.small = !!cut && cut.w < 380; } catch (e) { console.warn('Kassenzettel suchen', e); }
+      let cut = null; if (cropped) cut = { src }; else try { cut = find(src)[0]; wexBon.small = !!cut && cut.w < 380; } catch (e) { console.warn('Kassenzettel suchen', e); }
       if (cut) {
-        const f = flat(src, cut), H = f.height, h1 = H > f.width * 2.4 ? Math.round(H * .6) : H, part = (y, h) => { const c = canvas(f.width, h); c.getContext('2d').drawImage(f, 0, -y); return c; };
+        const f = cropped ? src : flat(src, cut), H = f.height, h1 = !piece && H > f.width * 2.4 ? Math.round(H * .6) : H, part = (y, h) => { const c = canvas(f.width, h); c.getContext('2d').drawImage(f, 0, -y); return c; };
         // blasser Druck braucht viel Kontrast, durchscheinende Rückseiten wenig: nacheinander versuchen, bis die Artikel die Summe ergeben
-        let t = '', T = null; const top = part(0, h1); for (const [k, m] of [[.65, '6'], [.5, '6'], [.72, '6'], [.65, '4']]) { const u = await ocr(straight(clean(top, k)), m), U = parse(u); if (!T || score(U) > score(T)) { t = u; T = U; } if (T.sure && T.date && T.items.length > 1) break; /* ein einzelner „Artikel“ in Höhe der Summe ist oft die Summenzeile selbst */ }
+        let t = '', T = null; const top = part(0, h1); for (const [k, m] of piece ? [[.65, '6'], [.5, '6']] : [[.65, '6'], [.5, '6'], [.72, '6'], [.65, '4']]) { const u = await ocr(straight(clean(top, k)), m), U = parse(u); if (!T || score(U) > score(T)) { t = u; T = U; } if (T.sure && T.date && T.items.length > 1) break; /* ein einzelner „Artikel“ in Höhe der Summe ist oft die Summenzeile selbst */ }
         // großes Logo oben (REWE, Lidl …): in Schriftgröße verkleinert noch einmal lesen
         if (!T.known) { const h = Math.min(H, Math.round(f.width * .5)), c = canvas(f.width * .35, h * .35); c.getContext('2d').drawImage(clean(part(0, h), .5), 0, 0, c.width, c.height); const N = parse(await ocr(c, '6')); if (N.known) { t = N.shop + '\n' + t; T = parse(t); } }
-        if (h1 < H && !(T.amt && T.date)) { t += '\n' + await ocr(straight(clean(part(h1 - 40, H - h1 + 40), .65)), '6'); T = parse(t); } if (T.amt && (T.sure || T.items.length)) return t;
+        if (h1 < H && !(T.amt && T.date)) { t += '\n' + await ocr(straight(clean(part(h1 - 40, H - h1 + 40), .65)), '6'); T = parse(t); } if (piece || T.amt && (T.sure || T.items.length)) return t;
       }
       const im = straight(clean(src)), go = m => ocr(im, m);
       const a = await go('6'), A = parse(a); if (A.sure && A.shop) return a;
@@ -132,7 +147,7 @@
   const NOT = /zwischen|mwst|m\.w|ust\b|steuer|netto\s*(betrag|summe|umsatz)?\s*\d|brutto|r(ü|u)ckgeld|gegeben|gesparte?|ersparnis|punkte|payback|rabattf|artikel\s*:|anzahl/i;
   const NOT0 = /zwischen|gegeben|r(ü|u)ckgeld|gespart|ersparnis|^\s*(mwst|netto|steuer)/i;
   const PAY = /\b(bar|visa|mastercard|maestro|girocard|ec[- ]?(karte|cash)?|kreditkarte|karte|kartenzahlung|paypal|gegeben|r(ü|u)ckgeld|wechselgeld)\b/i;
-  const SKIP = /mwst|\bust\b|steuer|\btel\b|\bfax\b|\buid\b|\bst\.?-?nr|bon-?nr|\bbeleg|\bkasse\b|bediener|filiale|markt:|datum|uhrzeit|\buhr\b|terminal|trace|\biban\b|\bbetrag\b|\bas-zeit|gesan[mt]t|kartennr|\b\p{L}?um[mn]e\b|zwischensumme|gesamt|\btotal\b|^\s*(eur|euro|preis)\b|payback|punkte|coupon|€\/|eur\s?\/|\/\s?(kg|l|stk|st)\b/iu;
+  const SKIP = /mwst|\bust\b|steuer|\btel\b|\bfax\b|\buid\b|\bst\.?-?nr|bon-?nr|\bbeleg|\bkasse\b|bediener|filiale|markt:|datum|uhrzeit|\buhr\b|terminal|trace|\biban\b|\bde\s?\d{2}[\d /]|\bbetrag\b|\bas-zeit|gesan[mt]t|kartennr|\b\p{L}?um[mn]e\b|zwischensumme|gesamt|\btotal\b|^\s*(eur|euro|preis)\b|payback|punkte|coupon|€\/|eur\s?\/|\/\s?(kg|l|stk|st)\b/iu;
 
   const clear = s => s.replace(/[^\p{L}\d%&.,'’+/ x-]/gu, ' ').replace(/\s+/g, ' ').replace(/^[ .,'’/-]+|[ .,-]+$/g, '').trim();
   function parse(text) {
@@ -173,8 +188,28 @@
     let odd = false; { const add = f => r2(o.items.reduce((a, x) => a + f(x), 0)); if (o.amt && Math.abs(add(x => x.p) - o.amt) >= .005 && Math.abs(add(x => x.c || x.p) - o.amt) < .005) { odd = true; o.items.forEach(x => { if (x.c) x.p = x.c; }); } odd = odd || o.items.some(x => x.c && Math.abs(x.c - x.p) >= .005); o.items.forEach(x => delete x.c); }   // odd: Summe geht vielleicht nur zufällig auf, also nicht sicher
     const sum = r2(o.items.reduce((a, x) => a + x.p, 0));
     if (o.amt && sum > 0 && Math.abs(sum - o.amt) >= .005 && L.some(l => PAY.test(l) && !NOT0.test(l) && money(l).some(x => Math.abs(x.v - sum) < .005))) o.amt = sum;   // Summenzeile verlesen, aber Artikel und Kartenzahlung stimmen überein
-    if (!o.amt) o.amt = Math.max(0, sum);
-    o.items = o.items.slice(0, 60); o.sure = !odd && o.items.length > 0 && Math.abs(sum - o.amt) < .005; return o;
+    o.tot = o.amt > 0; if (!o.amt) o.amt = Math.max(0, sum);   // ohne gelesene Summe ist nichts geprüft, also nie „sicher“
+    o.items = o.items.slice(0, 60); o.sure = o.tot && !odd && o.items.length > 0 && Math.abs(sum - o.amt) < .005; return o;
   }
-  window.wexBon = { shrink, read, parse };
+  /* Mehrere Fotos eines Zettels zusammensetzen: Zeilen, die auf zwei Fotos stehen, nur einmal nehmen. Probiert auch andere Reihenfolgen und ohne Abgleich,
+     und nimmt, womit Artikel und Summe am besten zusammenpassen; sonst die gegebene Reihenfolge mit Abgleich. */
+  function join(T) {
+    T = T.filter(t => t && t.trim()); if (T.length < 2) return T[0] || '';
+    const nz = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').replace(/[il|]/g, '1').replace(/o/g, '0');
+    const sim = (a, b) => { if (a.length < 4 || b.length < 4) return 0; let r = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(r[j] + 1, q[j - 1] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); r = q; } return 1 - r[b.length] / Math.max(a.length, b.length); };
+    const two = (A, B) => {   // Ende von A auf den Anfang von B legen (Zeilen dürfen fehlen)
+      const a = A.split('\n').filter(l => nz(l).length > 2), b = B.split('\n').filter(l => nz(l).length > 2), x = a.map(nz), y = b.map(nz), S = x.map(() => []), get = (i, j) => i < 0 || j < 0 ? { s: j < 0 ? 0 : -.3 * (j + 1), n: 0 } : S[i][j]; let best = { s: 0, n: 0 };
+      for (let i = 0; i < x.length; i++) for (let j = 0; j < y.length; j++) { const v = sim(x[i], y[j]), d = get(i - 1, j - 1), u = get(i - 1, j), l = get(i, j - 1); let m = { s: Math.max(u.s, l.s) - .3, n: u.s > l.s ? u.n : l.n, p: u.s > l.s ? u.p : l.p }; if (v > .62 && d.s + v > m.s) m = { s: d.s + v, n: d.n + 1, hit: true, p: [i, j, d.p] }; S[i][j] = m; const e = m.s - .3 * (x.length - 1 - i); if (m.hit && e > best.s) best = { s: e, n: m.n, i, j, p: m.p }; }
+      for (let p = best.p; p; p = p[2]) if (!money(a[p[0]]).length && money(b[p[1]]).length) a[p[0]] = b[p[1]];   // am Bildrand abgeschnittene Zeile: Fassung vom anderen Foto
+      return best.n > 1 || best.s > .8 ? a.slice(0, best.i + 1).concat(b.slice(best.j + 1)).join('\n') : A + '\n' + B; };
+    const perm = L => L.length < 2 ? [L] : L.flatMap((x, i) => perm(L.filter((_, k) => k !== i)).map(p => [x, ...p])); let top = null, val = -1;
+    perm(T).forEach((p, k) => [p.reduce(two), p.join('\n')].forEach((t, z) => { const o = parse(t), v = (o.sure && o.items.length > 1 ? 10 : 0) + (o.tot ? 2 : 0) + (o.date ? .2 : 0) - z * .2 - (k ? .5 : 0); if (v > val) { val = v; top = t; } }));
+    return top;
+  }
+  // Teilfoto eines langen Zettels: läuft oben und unten aus dem Bild. Vorschlag nur, wenn er fast die ganze Höhe hat und ordentlich rechteckig ist, sonst das ganze Bild
+  function findPart(src) {
+    const f = find(src).find(o => { const q = o.q, a = q[1][0] - q[0][0], b = q[2][0] - q[3][0]; return a > .4 && b > .4 && Math.min(a, b) / Math.max(a, b) > .85 && Math.min(q[3][1] - q[0][1], q[2][1] - q[1][1]) > .75; });
+    return f ? f.q : [[0, 0], [1, 0], [1, 1], [0, 1]];
+  }
+  window.wexBon = { join, findPart, load, pack, shrink, rot, find, crop, read, parse };
 })();
