@@ -21,7 +21,7 @@
 })();
 </script>
 <meta name="format-detection" content="telephone=no" />
-<link rel="manifest" href="./manifest.webmanifest?v=1.88.3" />
+<link rel="manifest" href="./manifest.webmanifest?v=1.89.0" />
 <link rel="icon" href="./icon.svg?v=5" type="image/svg+xml" />
 <link rel="icon" href="./favicon-32.png?v=5" sizes="32x32" type="image/png" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=5" />
@@ -743,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.88.3';
+const APP_VERSION = '1.89.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -2358,13 +2358,20 @@ async function remindOne(d, y) {
   if (!text) return;
   fire(F.addDoc(F.collection(db, 'stdrem'), remDoc(d, y, text)), 'Erinnerung'); toast('Erinnerung an ' + d.u.name + ' gesendet.');
 }
+// Mitglieder mit Fehlstunden auswählen (Kern, wexPickList); liefert die gewählten Einträge oder null
+async function pfPick(all, o) {
+  if (!window.wexPickList) { toast('Bitte die App einmal neu laden'); return null; }
+  const ids = await wexPickList(Object.assign({ items: all.map(d => ({ k: d.u.id, n: d.u.name + nrSfx(d.u), v: nf(d.fehl) + ' h', s: o.sub ? o.sub(d) : '' })) }, o));
+  return ids && all.filter(d => ids.includes(d.u.id));
+}
 $('pfRemAll').onclick = async () => {
-  const y = $('pfYear').value, list = pfData(y).filter(d => d.fehl > 0 && !d.u.blocked);
-  if (!list.length) { toast('Niemand hat in ' + y + ' Fehlstunden.'); return; }
-  const tpl = await askText('Erinnerung an ' + list.length + ' Mitglieder mit Fehlstunden in ' + y + '.\nPlatzhalter: {name} {jahr} {ist} {soll} {fehl} {satz} {betrag}', REM_TPL + (cfg().rate > 0 ? REM_TPL_RATE : ''));
+  const y = $('pfYear').value, all = pfData(y).filter(d => d.fehl > 0 && !d.u.blocked);
+  if (!all.length) { toast('Niemand hat in ' + y + ' Fehlstunden.'); return; }
+  const list = await pfPick(all, { title: 'Erinnern (' + y + ')', text: 'Wer soll an fehlende Pflichtstunden erinnert werden? Den Text siehst du danach.', ok: n => 'Weiter (' + n + ')' }); if (!list) return;
+  const tpl = await askText('Erinnerung an ' + list.length + (list.length === 1 ? ' Mitglied' : ' Mitglieder') + ' mit Fehlstunden in ' + y + '.\nPlatzhalter: {name} {jahr} {ist} {soll} {fehl} {satz} {betrag}', REM_TPL + (cfg().rate > 0 ? REM_TPL_RATE : ''));
   if (!tpl) return;
   const b = F.writeBatch(db); list.forEach(d => b.set(F.doc(F.collection(db, 'stdrem')), remDoc(d, y, fillTpl(tpl, d, y))));
-  fire(b.commit(), 'Erinnerungen'); toast(list.length + ' Erinnerungen gesendet.');
+  fire(b.commit(), 'Erinnerungen'); toast(list.length + (list.length === 1 ? ' Erinnerung' : ' Erinnerungen') + ' gesendet.');
 };
 
 function invCheck() {
@@ -2394,15 +2401,15 @@ async function invOne(d, y) {
   logAct('pflicht', 'erstellt eine Rechnung für ' + d.u.name + ' (' + y + ', ' + eur(d.betrag) + ')');
 }
 $('pfInvAll').onclick = async () => {
-  const y = $('pfYear').value, list = pfData(y).filter(d => d.fehl > 0 && !d.inv);
-  if (!list.length) { toast('Keine offenen Fehlstunden ohne Rechnung in ' + y + '.'); return; }
+  const y = $('pfYear').value, all = pfData(y).filter(d => d.fehl > 0 && !d.inv);
+  if (!all.length) { toast('Keine offenen Fehlstunden ohne Rechnung in ' + y + '.'); return; }
   if (!invCheck()) return;
-  const sum = round2(list.reduce((s, d) => s + d.betrag, 0));
-  if (await ask(list.length + ' Rechnungen für ' + y + ' über zusammen ' + eur(sum) + ' erstellen?\nDie Mitglieder sehen sie beim nächsten Öffnen der App.' + yearOpen(y), ['Erstellen', 'Abbrechen']) !== 0) return;
+  const list = await pfPick(all, { title: 'Rechnungen ' + y, text: 'Die Mitglieder sehen ihre Rechnung beim nächsten Öffnen der App.' + yearOpen(y).replace('\n', ' '), sub: d => eur(d.betrag), info: P => 'zusammen ' + eur(round2(all.filter(d => P.some(x => x.k === d.u.id)).reduce((s, d) => s + d.betrag, 0))), ok: n => 'Erstellen (' + n + ')' });
+  if (!list) return; const sum = round2(list.reduce((s, d) => s + d.betrag, 0));
   const b = F.writeBatch(db), used = [];
   list.forEach(d => { const doc = invDoc(d, y, nextNr(y, used)); used.push(doc); b.set(F.doc(db, 'stdinv', d.u.id + '_' + y), doc); });
-  fire(b.commit(), 'Rechnungen'); toast(list.length + ' Rechnungen erstellt.');
-  logAct('pflicht', 'erstellt ' + list.length + ' Rechnungen für ' + y + ' (zusammen ' + eur(sum) + ')');
+  fire(b.commit(), 'Rechnungen'); toast(list.length + (list.length === 1 ? ' Rechnung' : ' Rechnungen') + ' erstellt.');
+  logAct('pflicht', 'erstellt ' + list.length + (list.length === 1 ? ' Rechnung' : ' Rechnungen') + ' für ' + y + ' (zusammen ' + eur(sum) + ')');
 };
 async function pfMenu(d, y) {
   const o = [];
@@ -3047,13 +3054,14 @@ function einsMatrix(e) {
     if (!miss.length) f.append(el('small', 'mut', 'Niemand.'));
     miss.forEach(x => f.append(el('div', 'eline', x.u.name + nrSfx(x.u) + ' – fehlen ' + nf(x.o) + ' h')));
     if (miss.length) {
-      const b = el('button', 'btn sec', '🔔 Diese ' + miss.length + ' erinnern');
+      const b = el('button', 'btn sec', '🔔 Diese ' + miss.length + ' erinnern …');
       b.onclick = async () => {
-        const txt = await askText('Erinnerung an ' + miss.length + ' Mitglieder (erscheint in der App):', 'Hallo,\nfür „' + e.title + '“ am ' + wdate(e.date) + ' werden noch Helfer gesucht. Dir fehlen noch Pflichtstunden – melde dich gern im Reiter „Einsätze“ an (bis ' + dlText(e.dl) + ').');
+        const sel = await pfPick(miss.map(x => ({ u: x.u, fehl: x.o })), { title: 'Erinnern', text: 'Wer soll an „' + e.title + '“ erinnert werden? Den Text siehst du danach.', ok: n => 'Weiter (' + n + ')' }); if (!sel) return;
+        const txt = await askText('Erinnerung an ' + sel.length + (sel.length === 1 ? ' Mitglied' : ' Mitglieder') + ' (erscheint in der App):', 'Hallo,\nfür „' + e.title + '“ am ' + wdate(e.date) + ' werden noch Helfer gesucht. Dir fehlen noch Pflichtstunden – melde dich gern im Reiter „Einsätze“ an (bis ' + dlText(e.dl) + ').');
         if (!txt) return;
         const bb = F.writeBatch(db), now = Date.now();
-        miss.forEach(x => bb.set(F.doc(F.collection(db, 'stdrem')), { uid: x.u.id, name: (x.u.name || '').slice(0, 40), year: +y, text: txt.slice(0, 1000), t: now, by: S.user.uid, byName: myName().slice(0, 40), seen: false, eid: e.id }));
-        fire(bb.commit(), 'Erinnern'); toast(miss.length + ' Erinnerungen gesendet.');
+        sel.forEach(x => bb.set(F.doc(F.collection(db, 'stdrem')), { uid: x.u.id, name: (x.u.name || '').slice(0, 40), year: +y, text: txt.slice(0, 1000), t: now, by: S.user.uid, byName: myName().slice(0, 40), seen: false, eid: e.id }));
+        fire(bb.commit(), 'Erinnern'); toast(sel.length + (sel.length === 1 ? ' Erinnerung' : ' Erinnerungen') + ' gesendet.');
       };
       f.append(b);
     }
@@ -4416,6 +4424,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.89.0', ['Bei Erinnerungen und Rechnungen an alle mit Fehlstunden kannst du jetzt einzelne Mitglieder abwählen, auch bei Einsätzen.']],
   ['1.88.3', ['Auf dem Startbildschirm heißt die App jetzt „Stundentracker“.']],
   ['1.88.2', ['Die untere Leiste zeigt beim Öffnen gleich alle deine Reiter und nicht erst, wenn alles geladen ist.']],
   ['1.88.1', ['Der Stundentracker heißt jetzt auch in Nachrichten und Hinweisen so, nicht mehr „WexStunden“.']],

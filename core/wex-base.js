@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.52.0';
+window.WEX_BASE_VERSION = '1.53.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1949,5 +1949,38 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
     q.oninput = draw; document.addEventListener('keydown', key, true); document.body.append(w); draw(); w.querySelector('[data-x]').focus({ preventScroll: true });
     o.F.getDocs(o.F.query(o.F.collection(o.db, 'umzuege'), o.F.where('date', '>=', iso(-7)))).then(s => { L = s.docs.map(d => { const x = d.data(); return { id: d.id, title: x.title || 'Termin', place: x.place || '', date: x.date, time: x.time || '', dep: x.dep || '', kind: x.kind || '' }; }).filter(x => /^\d{4}-\d\d-\d\d$/.test(x.date || '')).sort((a, b) => { const t = iso(0), p = a.date < t, r = b.date < t; return p !== r ? (p ? 1 : -1) : p ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date); }); if (!L.length && s.metadata && s.metadata.fromCache && navigator.onLine === false) err = 'Ohne Internet sind die Termine gerade nicht abrufbar.'; })
       .catch(e => { console.warn('Termine', e.code || e); err = e.code === 'permission-denied' ? 'Du hast keinen Zugriff auf die Termine.' : 'Die Termine sind gerade nicht abrufbar.'; }).finally(() => { if (w.isConnected) draw(); });
+  });
+})();
+
+/* ---------- Empfänger auswählen ----------
+   Jede Aktion an mehrere Personen (Aufforderung, Mail, Erinnerung, Rechnung …) fragt hiermit vorher, wer dabei ist; alle sind angehakt und einzeln abwählbar.
+   wexPickList({ title, text, items: [{ k, n, s, v, off }], ok: n => 'Senden (' + n + ')', info: L => '…', sets: [['Alle', x => true], …] }) → [k, …] oder null bei Abbrechen
+   n = Name, s = zweite Zeile, v = Wert rechts, off = nicht vorausgewählt; info = Zeile über den Knöpfen zur aktuellen Auswahl (z. B. Summe) */
+(() => {
+  const E = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), nf = t => String(t || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  window.wexPickList = o => new Promise(res => {
+    const I = o.items, on = new Set(I.filter(x => !x.off).map(x => x.k)), sets = o.sets || [['Alle', () => true], ['Niemand', () => false]], w = document.createElement('div'), was = document.activeElement;
+    w.className = 'wextm wexpl'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', o.title);
+    w.innerHTML = '<div><div class="wexplH"><b>' + E(o.title) + '</b><button type="button" data-x aria-label="Schließen">✕</button></div>' + (o.text ? '<p>' + E(o.text) + '</p>' : '') +
+      '<div class="wexplS">' + sets.map((s, i) => '<button type="button" data-set="' + i + '">' + E(s[0]) + '</button>').join('') + '</div>' +
+      (I.length > 8 ? '<input type="search" placeholder="Name suchen" aria-label="Name suchen" autocomplete="off">' : '') +
+      '<div class="wextmL">' + I.map((x, i) => '<label><input type="checkbox" data-i="' + i + '"><span><b>' + E(x.n) + '</b>' + (x.s ? '<small>' + E(x.s) + '</small>' : '') + '</span>' + (x.v ? '<em>' + E(x.v) + '</em>' : '') + '</label>').join('') + '<p hidden>Niemand gefunden.</p></div>' +
+      '<div class="wexplI" aria-live="polite"></div><div class="wexplB"><button type="button" data-x>Abbrechen</button><button type="button" class="p" data-ok></button></div></div>';
+    const q = w.querySelector('[type=search]'), box = [...w.querySelectorAll('[data-i]')], go = w.querySelector('[data-ok]'), inf = w.querySelector('.wexplI'), none = w.querySelector('.wextmL>p');
+    const end = v => { document.removeEventListener('keydown', key, true); w.remove(); if (was && was.isConnected) was.focus({ preventScroll: true }); res(v); };
+    const key = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(null); } };
+    const draw = () => {
+      box.forEach((b, i) => { b.checked = on.has(I[i].k); }); const L = I.filter(x => on.has(x.k));
+      go.disabled = !L.length; go.textContent = L.length ? o.ok(L.length) : 'Niemand gewählt'; inf.textContent = L.length + ' von ' + I.length + ' ausgewählt' + (L.length && o.info ? ' · ' + o.info(L) : '');
+      w.querySelectorAll('[data-set]').forEach((b, i) => b.setAttribute('aria-pressed', I.every(x => on.has(x.k) === !!sets[i][1](x))));
+    };
+    w.addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; if (e.target.checked) on.add(I[i].k); else on.delete(I[i].k); draw(); });
+    if (q) q.oninput = () => { const t = nf(q.value).split(/\s+/).filter(Boolean); let n = 0; box.forEach((b, i) => { const hit = t.every(y => nf(I[i].n + ' ' + (I[i].s || '')).includes(y)); b.parentElement.hidden = !hit; if (hit) n++; }); none.hidden = !!n; };
+    w.addEventListener('click', e => {
+      if (e.target === w || e.target.closest('[data-x]')) return end(null);
+      const s = e.target.closest('[data-set]'); if (s) { I.forEach(x => { if (sets[s.dataset.set][1](x)) on.add(x.k); else on.delete(x.k); }); return draw(); }
+      if (e.target.closest('[data-ok]')) end(I.filter(x => on.has(x.k)).map(x => x.k));
+    });
+    document.addEventListener('keydown', key, true); document.body.append(w); draw(); go.focus({ preventScroll: true });
   });
 })();

@@ -82,6 +82,8 @@ Ort auf der Karte wählen (`wexMap.pick`) und mehrere Orte zeigen (`wexMap.show`
 ## Zurück an dieselbe Stelle (wexPos)
 `wexPos.keep(k, selektor)` vor dem Öffnen eines Eintrags, `wexPos.back(k)` nach dem Zeichnen der Liste (false = nichts gemerkt), `wexPos.drop(k)` beim Wechsel des Reiters. Neue Listen mit Detailansicht immer damit bauen.
 
+`wexPickList`: Empfänger auswählen. Jede Aktion an mehrere Personen (Aufforderung, Mail, Erinnerung, Rechnung) fragt damit vorher, wer dabei ist. Gibt die Kennungen zurück oder `null`. Genutzt in Getränke (Kasse), Stundentracker und WexSuperAdmin (Datenschutz).
+
 `wexTermin`: Auswahl eines Termins aus WexUmzug (`umzuege`), genutzt beim neuen Tag in Getränke und beim neuen Einsatz im Stundentracker. Übernommen wird eine Kopie, spätere Änderungen in WexUmzug wirken nicht zurück.
 
 `wexWish`: Musikwünsche für WexApps und Getränke-App.
