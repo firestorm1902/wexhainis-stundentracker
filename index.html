@@ -743,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.88.1';
+const APP_VERSION = '1.88.2';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1275,7 +1275,8 @@ function render0() {
   }
   if (!ok) return;
   ndNotice();
-  const ne = $('neins'); ne.hidden = S.einsOk !== true; const nNeed = S.eins.filter(eNeedsMe).length + (canEins() ? S.eins.reduce((a, e) => a + planTodo(e), 0) : 0); ne.replaceChildren('Einsätze'); if (nNeed) ne.append(el('span', 'badge', String(nNeed)));
+  // bis klar ist, ob es Einsätze gibt, gilt der Stand vom letzten Mal (WexBase wexTabMem)
+  const ne = $('neins'); ne.hidden = !(window.wexTabMem || ((a, u, o) => o))('st', S.user && S.user.uid, { eins: S.einsOk === true }, S.einsOk !== null || !!(S.feat && S.feat.eins === false)).eins; const nNeed = S.eins.filter(eNeedsMe).length + (canEins() ? S.eins.reduce((a, e) => a + planTodo(e), 0) : 0); ne.replaceChildren('Einsätze'); if (nNeed) ne.append(el('span', 'badge', String(nNeed)));
   syncMelds();
   renderList(); renderData(); renderEinsHint(); renderMyStd(); if (S.view === 'adm') renderAdm(); if (S.view === 'eins') renderEins();
 }
@@ -4415,6 +4416,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.88.2', ['Die untere Leiste zeigt beim Öffnen gleich alle deine Reiter und nicht erst, wenn alles geladen ist.']],
   ['1.88.1', ['Der Stundentracker heißt jetzt auch in Nachrichten und Hinweisen so, nicht mehr „WexStunden“.']],
   ['1.88.0', ['Beim Excel-Export füllt jetzt eine Wespe die Tabelle, bis die Datei fertig ist.']],
   ['1.87.0', ['Neuer Einsatz: Titel, Datum und Ort lassen sich aus einem Termin in WexUmzug übernehmen.']],

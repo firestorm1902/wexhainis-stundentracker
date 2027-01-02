@@ -6,7 +6,7 @@
    Braucht von der App (falls vorhanden, über window): toast, dndOn, viewSig, themeFlip, titleBreak.
    Nur abwärtskompatibel ändern: alte App-Stände laden immer die neueste Datei. */
 'use strict';
-window.WEX_BASE_VERSION = '1.51.8';
+window.WEX_BASE_VERSION = '1.52.0';
 /* ---------- In WexApps eingebettet (iframe der Start-App) ----------
    WexApps meldet per postMessage { wexVis: true/false }, ob diese App gerade vorne liegt. Liegt sie im Hintergrund,
    gilt die Seite als verborgen (document.hidden / visibilityState): kein „online“, Updates laden nur dann neu, Animationen ruhen. */
@@ -1217,6 +1217,19 @@ window.wexChangelogHTML = function (list, cur) {
   const dt = d => { if (!d) return ''; const [y, m, t] = String(d).split('-'); const x = new Date(+y, m - 1, +t); return isNaN(x) ? '' : x.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }); };
   return '<div class="wcl-n">Nur für dich als Super-Admin sichtbar.</div>' + (list || []).map(x => '<div class="clv"><div class="clh"><b>v' + e(x.v) + '</b><small>' + [dt(x.d), x.v === cur ? 'aktuell' : ''].filter(Boolean).join(' · ') + '</small></div><ul>' +
     (x.i || []).map(t => '<li>' + e(t) + '</li>').join('') + '</ul></div>').join('');
+};
+
+/* ---------- Reiter der unteren Leiste merken (1.52.0) ----------
+   Rollen und Freigaben kommen erst nach dem Start vom Server. Damit die Leiste nicht erst unvollständig erscheint und dann wächst,
+   zeigt sie bis dahin die Reiter vom letzten Mal (je App und Person, nur auf diesem Gerät).
+   wexTabMem(app, uid, { reiter: true|false, … }, fertig) → gleiches Objekt; fertig = Rollen und Einstellungen sind da (dann wird gemerkt).
+   Nur Anzeige: Die App zeigt im Reiter selbst bis dahin den Ladezustand, und Daten schützen die Regeln. */
+window.wexTabMem = function (app, uid, now, done) {
+  if (window.__DEMO || !uid) return now;
+  const K = 'wextabs_' + app; let m = null; try { m = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
+  if (!m || m.u !== uid || !m.t) m = null;
+  if (done) { const t = {}; Object.keys(now).forEach(k => { t[k] = now[k] ? 1 : 0; }); const s = JSON.stringify({ u: uid, t }); if (!m || JSON.stringify(m) !== s) try { localStorage.setItem(K, s); } catch (e) {} return now; }
+  const o = {}; Object.keys(now).forEach(k => { o[k] = !!(now[k] || m && m.t[k]); }); return o;
 };
 
 /* ---------- Stelle behalten beim Neuzeichnen (1.6.0) ----------
