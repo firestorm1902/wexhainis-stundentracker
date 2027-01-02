@@ -1,6 +1,6 @@
 {
-  "name": "WexStunden",
-  "short_name": "WexStunden",
+  "name": "Stundentracker",
+  "short_name": "Stundentracker",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
