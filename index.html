@@ -21,7 +21,7 @@
 })();
 </script>
 <meta name="format-detection" content="telephone=no" />
-<link rel="manifest" href="./manifest.webmanifest?v=1.89.0" />
+<link rel="manifest" href="./manifest.webmanifest?v=1.90.0" />
 <link rel="icon" href="./icon.svg?v=5" type="image/svg+xml" />
 <link rel="icon" href="./favicon-32.png?v=5" sizes="32x32" type="image/png" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png?v=5" />
@@ -743,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.89.0';
+const APP_VERSION = '1.90.0';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -4338,19 +4338,22 @@ $('ovlB').addEventListener('click', async e => {
   if (b.dataset.hp === 'push') { ovlClose(); $('acct').hidden = false; $('bellPanel').hidden = true; renderAcct(); LS.set('wexstunden_pushmin', '0'); renderPushBox(); $('pushChk').scrollIntoView({ block: 'center' }); return; }
 });
 
-/* ---------- Nachricht an alle (Super-Admin und Vorstand): Sammlung stdbc, Lesebestätigungen stdbcread ---------- */
+/* ---------- Nachricht an Mitglieder (Super-Admin und Vorstand): stdbc = an alle, stdbcu = an ausgewählte (uids, lesen nur diese, Absender und Super-Admin), Lesebestätigungen stdbcread ---------- */
 var bcRead = {};   // eigene Lesebestätigungen
 const bcActive = () => (S.bc || []).filter(b => (b.until || 0) > Date.now()).sort((a, b) => b.t - a.t);
 const canBc = () => S.isSuper || isBoard();
 function startXL() {
-  S.bc = []; S.bcReads = []; bcRead = {};
+  S.bc = []; S.bcReads = []; bcRead = {}; bcU = null;
   const quiet = n => err => console.warn(n, err), docs = snap => snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
-  unsub.bc = F.onSnapshot(F.collection(db, 'stdbc'), snap => { S.bc = docs(snap); render(); }, quiet('Nachricht an alle'));
+  const P = {}, put = (k, col) => snap => { P[k] = docs(snap).map(b => Object.assign(b, { _c: col })); const M = {}; Object.values(P).flat().forEach(b => { M[b.id] = b; }); S.bc = Object.values(M); render(); }, U = F.collection(db, 'stdbcu');
+  unsub.bc = F.onSnapshot(F.collection(db, 'stdbc'), put('a', 'stdbc'), quiet('Nachricht an alle'));
+  unsub.bcu = F.onSnapshot(S.isSuper ? U : F.query(U, F.where('uids', 'array-contains', S.user.uid)), put('u', 'stdbcu'), quiet('Nachricht an Auswahl'));
+  if (canBc() && !S.isSuper) unsub.bcm = F.onSnapshot(F.query(U, F.where('by', '==', S.user.uid)), put('m', 'stdbcu'), quiet('Eigene Nachrichten'));
   unsub.bcread = F.onSnapshot(canBc() ? F.collection(db, 'stdbcread') : F.query(F.collection(db, 'stdbcread'), F.where('uid', '==', S.user.uid)), snap => {
     S.bcReads = docs(snap); bcRead = {}; S.bcReads.filter(r => r.uid === S.user.uid).forEach(r => { bcRead[r.bc] = r.t || 1; }); render();
   }, quiet('Lesebestätigungen'));
 }
-DATA_L.push('bc', 'bcread');
+DATA_L.push('bc', 'bcu', 'bcm', 'bcread');
 function bcMarkRead(b) {
   if (bcRead[b.id]) return; bcRead[b.id] = Date.now();
   fire(F.setDoc(F.doc(db, 'stdbcread', b.id + '_' + S.user.uid), { bc: b.id, uid: S.user.uid, name: myName().slice(0, 40), t: Date.now() }), 'Gelesen');
@@ -4365,16 +4368,31 @@ function renderBcBox() {
     const ok = el('button', 'btn sec', '✓ Gelesen'); ok.onclick = () => bcMarkRead(b); c.append(ok); box.append(c);
   });
 }
-var bcShowOld = false;
+var bcShowOld = false, bcD = { title: '', text: '', days: '7', to: null }, bcU = null;   // Entwurf bleibt beim Neuzeichnen; to = null (alle) oder gewählte Kennungen
+// Freigegebene Mitglieder außer mir, einmal geladen
+const bcUsers = () => bcU || (bcU = F.getDocs(F.collection(db, 'users')).then(s => s.docs.map(d => Object.assign({ id: d.id }, d.data())).filter(u => u.std === true && !u.blocked && !u.stdBlock && !u.deleted && !u.pending && u.id !== S.user.uid).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'de'))).catch(e => { bcU = null; throw e; }));
+function bcToUI() {
+  const b = $('bcTo'); if (!b) return; const n = bcD.to ? bcD.to.length : 0;
+  b.innerHTML = '<button type="button" class="' + (n ? '' : 'on kw') + '" aria-pressed="' + !n + '">Alle Mitglieder</button><button type="button" class="' + (n ? 'on kw' : '') + '" aria-pressed="' + !!n + '">' + (n ? 'Ausgewählt (' + n + ')' : 'Auswählen …') + '</button>';
+  b.children[0].onclick = () => { bcD.to = null; bcToUI(); }; b.children[1].onclick = bcPick;
+}
+async function bcPick() {
+  if (!window.wexPickList) { toast('Bitte die App einmal neu laden'); return; }
+  let L; try { L = await bcUsers(); } catch (e) { console.warn('Mitglieder', e); toast('Dafür wird Internet benötigt.'); return; }
+  if (!L.length) { toast('Keine freigegebenen Mitglieder.'); return; }
+  const ids = await wexPickList({ title: 'Empfänger', text: 'Nur die Gewählten, du und der Super-Admin können die Nachricht lesen.', items: L.map(u => ({ k: u.id, n: u.name + nrSfx(u), off: !!(bcD.to && !bcD.to.includes(u.id)) })), ok: n => 'Übernehmen (' + n + ')' });
+  if (ids) { bcD.to = ids.length === L.length ? null : ids; bcToUI(); }
+}
 function renderBcCard() {
   const c = $('bcCard'); c.hidden = !(S.view === 'data' && canBc()); if (c.hidden) return;
   if (c.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) { bcListFill(); return; }
-  c.innerHTML = '<h2>📣 Nachricht an alle</h2><small class="mut">Erscheint bei allen freigegebenen Mitgliedern oben in der App und in der Glocke' + (PUSH_VAPID ? ', mit aktiviertem Push auch als Benachrichtigung' : '') + '. Du siehst, wer sie gelesen hat.</small>' +
-    '<label for="bcTitle">Überschrift (optional)</label><input id="bcTitle" maxlength="60" placeholder="z. B. Arbeitseinsatz am Samstag">' +
+  c.innerHTML = '<h2>📣 Nachricht an Mitglieder</h2><small class="mut">Erscheint bei den Empfängern oben in der App und in der Glocke' + (PUSH_VAPID ? ', mit aktiviertem Push auch als Benachrichtigung' : '') + '. Du siehst, wer sie gelesen hat.</small>' +
+    '<label id="bcToL">An</label><div class="seg" id="bcTo" role="group" aria-labelledby="bcToL" style="margin-top:0"></div><label for="bcTitle">Überschrift (optional)</label><input id="bcTitle" maxlength="60" placeholder="z. B. Arbeitseinsatz am Samstag">' +
     '<label for="bcText">Nachricht</label><textarea id="bcText" maxlength="800" rows="4"></textarea>' +
     '<label for="bcDays">Sichtbar für</label><select id="bcDays"><option value="3">3 Tage</option><option value="7" selected>1 Woche</option><option value="14">2 Wochen</option><option value="30">30 Tage</option></select>' +
     '<button type="button" class="btn" id="bcSend">Senden</button><div id="bcList"></div>';
-  $('bcSend').onclick = bcSend; bcListFill();
+  [['bcTitle', 'title'], ['bcText', 'text'], ['bcDays', 'days']].forEach(([i, k]) => { $(i).value = bcD[k]; $(i).oninput = $(i).onchange = () => { bcD[k] = $(i).value; }; });
+  bcToUI(); $('bcSend').onclick = bcSend; bcListFill();
 }
 function bcListFill() {
   const box = $('bcList'); if (!box) return;
@@ -4383,13 +4401,15 @@ function bcListFill() {
   const mine = b => S.isSuper || b.by === S.user.uid;
   const row = b => {
     const r = reads(b.id), d = el('div', 'msgi');
-    d.append(el('b', null, (b.title || 'Nachricht') + ' '), el('small', 'mut', (b.byName || '?') + ' · ' + new Date(b.t).toLocaleDateString('de-DE') + ' · ' + ((b.until || 0) > Date.now() ? 'sichtbar bis ' + new Date(b.until).toLocaleDateString('de-DE') : 'beendet')));
+    d.append(el('b', null, (b.title || 'Nachricht') + ' '), el('small', 'mut', (b.byName || '?') + ' · ' + new Date(b.t).toLocaleDateString('de-DE') + ' · ' + ((b.until || 0) > Date.now() ? 'sichtbar bis ' + new Date(b.until).toLocaleDateString('de-DE') : 'beendet') + (b.uids ? ' · an ' + b.uids.length + (b.uids.length === 1 ? ' Mitglied' : ' Mitglieder') : ' · an alle')));
     const p = el('p', null, b.text || ''); p.style.whiteSpace = 'pre-line'; d.append(p);
-    const rd = el('details'); rd.append(el('summary', null, '👁 gelesen von ' + r.length)); rd.append(el('small', 'mut', r.length ? r.sort((x, y) => (x.name || '').localeCompare(y.name || '', 'de')).map(x => x.name + ' (' + new Date(x.t).toLocaleDateString('de-DE') + ')').join(', ') : 'noch niemand')); d.append(rd);
+    const rd = el('details'); rd.append(el('summary', null, '👁 gelesen von ' + r.length + (b.uids ? ' von ' + b.uids.length : ''))); rd.append(el('small', 'mut', r.length ? r.sort((x, y) => (x.name || '').localeCompare(y.name || '', 'de')).map(x => x.name + ' (' + new Date(x.t).toLocaleDateString('de-DE') + ')').join(', ') : 'noch niemand'));
+    if (b.uids) { const o = el('small', 'mut', ''); o.style.display = 'block'; rd.append(o); rd.ontoggle = () => { if (!rd.open || o.textContent) return; bcUsers().then(L => { const N = b.uids.filter(u => !r.some(x => x.uid === u)).map(u => (L.find(x => x.id === u) || {}).name || (u === S.user.uid ? myName() : 'Ehemaliges Mitglied')); o.textContent = N.length ? 'Noch nicht gelesen: ' + N.join(', ') : 'Alle haben sie gelesen.'; }).catch(() => {}); }; }
+    d.append(rd);
     if (mine(b)) {
       const bt = el('div', 'bbtns');
-      if ((b.until || 0) > Date.now()) { const e1 = el('button', 'chipb', 'Jetzt beenden'); e1.onclick = async () => { if (await ask('Nachricht jetzt ausblenden?', ['Beenden', 'Abbrechen']) !== 0) return; fire(F.updateDoc(F.doc(db, 'stdbc', b.id), { until: Date.now() }), 'Nachricht beenden'); logAct('nachricht', 'beendet die Nachricht an alle „' + (b.title || String(b.text).slice(0, 40)) + '“'); }; bt.append(e1); }
-      const e2 = el('button', 'chipb', 'Löschen'); e2.onclick = async () => { if (await ask('Nachricht samt Lesebestätigungen löschen?', ['Löschen', 'Abbrechen']) !== 0) return; fire(F.deleteDoc(F.doc(db, 'stdbc', b.id)), 'Nachricht löschen'); if (S.isSuper) reads(b.id).forEach(x => fire(F.deleteDoc(F.doc(db, 'stdbcread', x.id)), 'Lesebestätigung löschen')); logAct('nachricht', 'löscht die Nachricht an alle „' + (b.title || String(b.text).slice(0, 40)) + '“'); };
+      if ((b.until || 0) > Date.now()) { const e1 = el('button', 'chipb', 'Jetzt beenden'); e1.onclick = async () => { if (await ask('Nachricht jetzt ausblenden?', ['Beenden', 'Abbrechen']) !== 0) return; fire(F.updateDoc(F.doc(db, b._c, b.id), { until: Date.now() }), 'Nachricht beenden'); logAct('nachricht', 'beendet die Nachricht „' + (b.title || String(b.text).slice(0, 40)) + '“'); }; bt.append(e1); }
+      const e2 = el('button', 'chipb', 'Löschen'); e2.onclick = async () => { if (await ask('Nachricht samt Lesebestätigungen löschen?', ['Löschen', 'Abbrechen']) !== 0) return; fire(F.deleteDoc(F.doc(db, b._c, b.id)), 'Nachricht löschen'); if (S.isSuper) reads(b.id).forEach(x => fire(F.deleteDoc(F.doc(db, 'stdbcread', x.id)), 'Lesebestätigung löschen')); logAct('nachricht', 'löscht die Nachricht „' + (b.title || String(b.text).slice(0, 40)) + '“'); };
       bt.append(e2); d.append(bt);
     }
     return d;
@@ -4401,11 +4421,12 @@ function bcListFill() {
 async function bcSend() {
   const title = $('bcTitle').value.trim().slice(0, 60), text = $('bcText').value.trim().slice(0, 800), days = +$('bcDays').value || 7;
   if (!text) { toast('Bitte eine Nachricht eingeben.'); return; }
-  if (await ask('An alle freigegebenen Mitglieder senden?\n\n' + (title ? title + '\n' : '') + text, ['Senden', 'Abbrechen']) !== 0) return;
+  const to = bcD.to, who = to ? to.length + (to.length === 1 ? ' ausgewähltes Mitglied' : ' ausgewählte Mitglieder') : 'alle';
+  if (await ask('An ' + (to ? who : 'alle freigegebenen Mitglieder') + ' senden?\n\n' + (title ? title + '\n' : '') + text, ['Senden', 'Abbrechen']) !== 0) return;
   const now = Date.now();
-  fire(F.addDoc(F.collection(db, 'stdbc'), { title, text, until: now + days * 864e5, t: now, by: S.user.uid, byName: myName().slice(0, 40), byRole: S.isSuper ? 'Super-Admin' : 'Vorstand' }), 'Nachricht an alle');
-  logAct('nachricht', 'sendet eine Nachricht an alle: „' + (title || text.slice(0, 60)) + '“');
-  $('bcTitle').value = ''; $('bcText').value = ''; toast('Gesendet.');
+  fire(F.addDoc(F.collection(db, to ? 'stdbcu' : 'stdbc'), Object.assign(to ? { uids: to } : {}, { title, text, until: now + days * 864e5, t: now, by: S.user.uid, byName: myName().slice(0, 40), byRole: S.isSuper ? 'Super-Admin' : 'Vorstand' })), 'Nachricht senden');
+  logAct('nachricht', 'sendet eine Nachricht an ' + who + ': „' + (title || text.slice(0, 60)) + '“');
+  bcD = { title: '', text: '', days: '7', to: null }; $('bcTitle').value = ''; $('bcText').value = ''; $('bcDays').value = '7'; bcToUI(); toast('Gesendet.');
 }
 
 /* ---------- Wochenübersicht per Push an den Super-Admin (config/stdweekly, gesendet vom Server um 18 Uhr) ---------- */
@@ -4424,6 +4445,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.90.0', ['Nachricht an Mitglieder: Super-Admin und Vorstand können jetzt auch nur ausgewählte Mitglieder anschreiben. Nur diese sehen die Nachricht.']],
   ['1.89.0', ['Bei Erinnerungen und Rechnungen an alle mit Fehlstunden kannst du jetzt einzelne Mitglieder abwählen, auch bei Einsätzen.']],
   ['1.88.3', ['Auf dem Startbildschirm heißt die App jetzt „Stundentracker“.']],
   ['1.88.2', ['Die untere Leiste zeigt beim Öffnen gleich alle deine Reiter und nicht erst, wenn alles geladen ist.']],
@@ -4655,7 +4677,7 @@ function openChangelog() { LS.set('wexstunden_clseen', APP_VERSION); ovl('🕘 V
    Einsatz-Abrechnung. Erinnerung, wenn das letzte Backup älter als „every“ Tage ist (config/stdbackup). */
 const BK_COLS = [['stunden', 'Arbeitsstunden'], ['stdcfg', 'Einstellungen und Kontakte'], ['stdsoll', 'Individuelles Soll'], ['stdrem', 'Erinnerungen'], ['stdinv', 'Rechnungen (Pflichtstunden)'],
   ['einsaetze', 'Einsätze'], ['einsatzBoard', 'Einsatz-Übersichten'], ['einsatzMeld', 'Einsatz-Meldungen'], ['stdmsgs', 'Nachrichten an Stunden-Admins'], ['stdbc', 'Nachrichten an alle'],
-  ['stdbcread', 'Lesebestätigungen'], ['stdlog', 'Protokoll'], ['config', 'App-Schalter (Einsätze, Version, Wochenübersicht)'], ['users', 'Personen (gemeinsam mit der Getränke-App)']];
+  ['stdbcu', 'Nachrichten an ausgewählte Mitglieder'], ['stdbcread', 'Lesebestätigungen'], ['stdlog', 'Protokoll'], ['config', 'App-Schalter (Einsätze, Version, Wochenübersicht)'], ['users', 'Personen (gemeinsam mit der Getränke-App)']];
 const BK_OFF = ['users', 'stdlog'];   // beim Einspielen standardmäßig aus
 const BK_HINT = { users: 'gilt auch für die Getränke-App und WexSuperAdmin – überschreibt Rollen und Sperren mit dem alten Stand', stdlog: 'wird nur ergänzt, nie überschrieben' };
 var bkCfgDoc = null;
