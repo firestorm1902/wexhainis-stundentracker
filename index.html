@@ -32,7 +32,7 @@
 <meta name="description" content="Einsätze und Arbeitsstunden der Wexhainer Narrenzunft." />
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="de_DE" />
-<meta property="og:title" content="WexStunden" />
+<meta property="og:title" content="Stundentracker" />
 <meta property="og:description" content="Einsätze und Arbeitsstunden der Wexhainer Narrenzunft." />
 <meta property="og:url" content="https://firestorm1902.github.io/wexhainis-stundentracker/" />
 <meta property="og:image" content="https://firestorm1902.github.io/wexhainis-stundentracker/share.jpg?v=1" />
@@ -680,7 +680,7 @@ html.wex-emb .top{padding-top:0}
         <small class="mut">Die Versionsnummer unten sehen alle. Den Verlauf (Tippen auf die Nummer) siehst nur du als Super-Admin.</small>
         <div id="updCard" hidden>
           <h3 class="sgh">App-Update</h3>
-          <small class="mut">Neue Versionen laden die Apps normalerweise von selbst. Mit diesem Knopf holen sich alle gerade offenen WexStunden-Apps sofort die neueste Version (wer gerade tippt, wird erst danach neu geladen).</small>
+          <small class="mut">Neue Versionen laden die Apps normalerweise von selbst. Mit diesem Knopf holen sich alle gerade offenen Stundentracker sofort die neueste Version (wer gerade tippt, wird erst danach neu geladen).</small>
         <button type="button" class="btn sec" id="updForce">⬆️ Update erzwingen</button>
         </div>
       </div></details>
@@ -743,7 +743,7 @@ window.WEX_DEMO = { k: 'st', tracks: [['member', 'Stunden eintragen', 'Eintragen
 /* ========================================================= */
 
 // Bei jeder Änderung hier und in sw.js (VERSION) hochzählen
-const APP_VERSION = '1.88.0';
+const APP_VERSION = '1.88.1';
 
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -1967,7 +1967,7 @@ function renderMembers() {
   if (S.isSuper) {
     const on = S.users.filter(u => !u.deleted && (isOnline(S.seen[u.id]) || isOnline(S.slseen[u.id])));
     const c = el('div', 'card onl'); c.append(el('b', null, '🟢 Gerade online (' + on.length + ')'));
-    const cw = el('div', 'chips'); on.forEach(u => { const ch = el('span', 'chip in'); ch.append(avatarEl(u.id, u.name, 20), el('span', null, ' ' + (u.name || '?') + (isOnline(S.seen[u.id]) && isOnline(S.slseen[u.id]) ? ' · beide Apps' : isOnline(S.seen[u.id]) ? ' · WexStunden' : ' · Getränke'))); cw.append(ch); });
+    const cw = el('div', 'chips'); on.forEach(u => { const ch = el('span', 'chip in'); ch.append(avatarEl(u.id, u.name, 20), el('span', null, ' ' + (u.name || '?') + (isOnline(S.seen[u.id]) && isOnline(S.slseen[u.id]) ? ' · beide Apps' : isOnline(S.seen[u.id]) ? ' · Stundentracker' : ' · Getränke'))); cw.append(ch); });
     if (!on.length) cw.append(el('small', 'mut', 'Niemand.'));
     c.append(cw, el('small', 'mut', 'Online = App geöffnet und in den letzten 5 Minuten aktiv. Nur für dich als Super-Admin sichtbar.')); box.append(c);
   }
@@ -2017,8 +2017,8 @@ async function memberMenu(u) {
     fire(F.addDoc(F.collection(db, 'stunden'), { uid: u.id, name: String(u.name || '').slice(0, 40), datum: d, taetigkeit: t.slice(0, 200), stunden: Math.round(h * 100) / 100, notiz: note, t: Date.now(), status: 'ok', okBy: S.user.uid, okByName: me, okAt: Date.now() }), 'Stunden nachtragen');
     logAct('stunden', 'trägt ' + nf(h) + ' h für ' + (u.name || '?') + ' nach (' + d + ')'); toast('Nachgetragen.');
   }
-  else if (a === 'Stundentracker freigeben') { fire(F.updateDoc(ref, { std: true }), 'Freigeben'); logAct('rechte', 'gibt ' + u.name + ' für WexStunden frei'); toast('Stundentracker freigegeben.'); }
-  else if (a === 'Stundentracker-Zugang entziehen') { fire(F.updateDoc(ref, { std: false }), 'Zugang entziehen'); logAct('rechte', 'entzieht ' + u.name + ' den Zugang zu WexStunden'); toast('Zugang entzogen.'); }
+  else if (a === 'Stundentracker freigeben') { fire(F.updateDoc(ref, { std: true }), 'Freigeben'); logAct('rechte', 'gibt ' + u.name + ' für den Stundentracker frei'); toast('Stundentracker freigegeben.'); }
+  else if (a === 'Stundentracker-Zugang entziehen') { fire(F.updateDoc(ref, { std: false }), 'Zugang entziehen'); logAct('rechte', 'entzieht ' + u.name + ' den Zugang zum Stundentracker'); toast('Zugang entzogen.'); }
   else if (a === 'Zum Stunden-Admin machen') {
     if (await ask(u.name + ' zum Stunden-Admin machen? Er sieht, ändert und löscht dann alle Stunden und kann Mitglieder freigeben. In der Getränke-App ändert sich nichts.', ['Zum Admin machen', 'Abbrechen']) === 0) { fire(F.updateDoc(ref, { sr: 'admin', std: true }), 'Rolle'); logAct('rechte', 'macht ' + u.name + ' zum Stunden-Admin'); toast('Jetzt Stunden-Admin.'); }
   }
@@ -2125,7 +2125,7 @@ const agoTxt = ms => { const m = Math.round((Date.now() - ms) / 60000); if (m < 
 const isOnline = x => !!x && x.on === true && Date.now() - tsMs(x.open) < 300000;
 function seenText(uid) {
   const a = S.seen[uid], b = S.slseen[uid], part = (lab, x) => !x || !tsMs(x.open) ? null : isOnline(x) ? '🟢 ' + lab + ' online' : lab + ' ' + agoTxt(tsMs(x.open)) + ' (' + new Date(tsMs(x.open)).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')';
-  return [part('WexStunden', a), part('Getränke', b)].filter(Boolean).join(' · ') || 'noch nie aktiv';
+  return [part('Stundentracker', a), part('Getränke', b)].filter(Boolean).join(' · ') || 'noch nie aktiv';
 }
 
 /* ---------- Glocke: alle offenen Meldungen an einem Ort ---------- */
@@ -2948,7 +2948,7 @@ function einsIcs(e, shifts) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const ymd = dt => dt.getFullYear() + String(dt.getMonth() + 1).padStart(2, '0') + String(dt.getDate()).padStart(2, '0');
   const ev = shifts.map(s => {
-    const L = ['BEGIN:VEVENT', 'UID:' + e.id + '-' + s.id + '@wexstunden', 'DTSTAMP:' + stamp, 'SUMMARY:' + esc(e.title + ' – ' + shLabel(s)), 'LOCATION:' + esc(e.place), 'DESCRIPTION:' + esc((s.note ? s.note + '\n' : '') + 'WexStunden: ' + EINS_URL + '?e=' + e.id)];
+    const L = ['BEGIN:VEVENT', 'UID:' + e.id + '-' + s.id + '@wexstunden', 'DTSTAMP:' + stamp, 'SUMMARY:' + esc(e.title + ' – ' + shLabel(s)), 'LOCATION:' + esc(e.place), 'DESCRIPTION:' + esc((s.note ? s.note + '\n' : '') + 'Stundentracker: ' + EINS_URL + '?e=' + e.id)];
     if (isTask(s)) { const n = new Date(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8, 10) + 1); L.push('DTSTART;VALUE=DATE:' + d8, 'DTEND;VALUE=DATE:' + ymd(n)); }
     else { const p = shSpan(s), t = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + String(m % 60).padStart(2, '0') + '00';
       const endDay = p.b >= 1440 ? ymd(new Date(+e.date.slice(0, 4), +e.date.slice(5, 7) - 1, +e.date.slice(8, 10) + 1)) : d8;
@@ -3456,7 +3456,7 @@ function einsOpenSh(e) { return (e.shifts || []).filter(s => shOpen(e, s)); }
 function einsOpenText(e) {
   return 'Hallo zusammen,\nfür „' + e.title + '“ am ' + wdate(e.date).replace(/, /, ' ') + (e.place ? ' (' + e.place + ')' : '') + ' sind noch Schichten offen:\n' +
     einsOpenSh(e).map(s => '• ' + (isTask(s) ? '🎂 ' : '') + shLabel(s) + ' – es fehlen ' + ((+s.need || 0) - ((e.plan || {})[s.id] || []).length) + (isTask(s) ? ' (zählt ' + nf(shHours(s)) + ' h)' : '')).join('\n') +
-    '\n\nWer einspringen kann: in WexStunden beim Einsatz auf „Ich kann einspringen“ tippen – wir tragen euch dann ein.\n' + EINS_URL + '?e=' + e.id;
+    '\n\nWer einspringen kann: im Stundentracker beim Einsatz auf „Ich kann einspringen“ tippen – wir tragen euch dann ein.\n' + EINS_URL + '?e=' + e.id;
 }
 function einsOpenTools(e) {
   const box = el('details', 'card eopen'), key = e.id + '|open';
@@ -3614,7 +3614,7 @@ async function einsShare(e) {
     (e.desc ? '\n' + e.desc : '') + (sh.length ? '\n\nGeplant sind ' + sh.length + (sh.length === 1 ? ' Schicht' : ' Schichten') + ' (' + tot + ' Helfer):\n' +
     sh.map((s, i) => (eCats(e).length && (i === 0 || (sh[i - 1].cat || '') !== (s.cat || '')) ? (i ? '\n' : '') + (s.cat || 'Weitere') + ':\n' : '') + '• ' + s.from + ' - ' + s.to + ' Uhr' + (s.need ? ' (' + s.need + ' Pers.)' : '') + (s.note ? ' – ' + s.note : '')).join('\n') : '') +
     (tk.length ? '\n\nAußerdem gesucht:\n' + tk.map(s => '• 🎂 ' + shLabel(s) + (s.need ? ' (' + s.need + '×)' : '') + ' – zählt ' + nf(shHours(s)) + ' h' + (s.note ? ' – ' + s.note : '')).join('\n') : '') +
-    (e.fcfs ? '\n\n⏱ Wer zuerst kommt, wird zuerst eingeteilt!' : '') + '\n\nDie optimale Möglichkeit, euer Stundenkonto zu verbessern. Meldet euch bis ' + dlText(e.dl) + ' in WexStunden mit Wunsch- und Ausweichschicht:\n' + EINS_URL + '?e=' + e.id;
+    (e.fcfs ? '\n\n⏱ Wer zuerst kommt, wird zuerst eingeteilt!' : '') + '\n\nDie optimale Möglichkeit, euer Stundenkonto zu verbessern. Meldet euch bis ' + dlText(e.dl) + ' im Stundentracker mit Wunsch- und Ausweichschicht:\n' + EINS_URL + '?e=' + e.id;
   return einsShareText(txt);
 }
 async function einsExcel(e) {
@@ -4049,7 +4049,7 @@ function pushHelpHTML() {
   const ios = '<h3>iPhone</h3><ol class="steps"><li>Voraussetzung: iOS 16.4 oder neuer.</li><li>Die Seite in <b>Safari</b> öffnen → <b>Teilen</b> (Quadrat mit Pfeil) → <b>„Zum Home-Bildschirm“</b>. Nur so geht Push auf dem iPhone.</li><li>Die App <b>vom Home-Bildschirm</b> starten, oben auf dein <b>Profilbild</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Erlauben“</b> wählen.</li><li>Falls blockiert: iPhone-<b>Einstellungen</b> → <b>Mitteilungen</b> → die App suchen → <b>Mitteilungen erlauben</b>.</li></ol>';
   const and = '<h3>Android</h3><ol class="steps"><li>Oben auf dein <b>Profilbild</b> tippen, bei „Benachrichtigungen“ auf <b>„Aktivieren“</b> tippen und <b>„Zulassen“</b> wählen.</li><li>Falls blockiert: in <b>Chrome</b> oben rechts <b>⋮</b> → <b>Einstellungen</b> → <b>Website-Einstellungen</b> → <b>Benachrichtigungen</b> → bei <b>' + host + '</b> auf <b>Zulassen</b>.</li><li>Bei installierter App: App-Symbol lange drücken → <b>App-Info</b> → <b>Benachrichtigungen</b> einschalten.</li><li>Kommt trotzdem nichts: prüfen, ob für Chrome bzw. die App Benachrichtigungen an sind und kein Energiesparmodus die App stoppt.</li></ol>';
   return '<p>Mit Push meldet sich dein Handy, auch wenn die App <b>geschlossen</b> ist – z. B. wenn ein Eintrag genehmigt wurde, eine Erinnerung kommt oder ein Schichtplan veröffentlicht ist.</p>' + (isIOS() ? ios + and : and + ios) +
-    '<p class="mut" style="font-size:.8rem">Die Menüpunkte heißen je nach Handy leicht anders. Danach unter deinem Namen auf „Neu prüfen“ tippen – bei „angemeldet“ ✅ ist alles bereit. Die Anmeldung gilt nur für WexStunden; die Getränke-App hat ihre eigene.</p>';
+    '<p class="mut" style="font-size:.8rem">Die Menüpunkte heißen je nach Handy leicht anders. Danach unter deinem Namen auf „Neu prüfen“ tippen – bei „angemeldet“ ✅ ist alles bereit. Die Anmeldung gilt nur für den Stundentracker; die Getränke-App hat ihre eigene.</p>';
 }
 
 /* ---------- Nicht stören (pro Handy) und Später erinnern ---------- */
@@ -4415,6 +4415,7 @@ function renderWeekly() {
 
 /* ---------- Hilfe „?“ und Versionsverlauf ---------- */
 const CHANGELOG = [
+  ['1.88.1', ['Der Stundentracker heißt jetzt auch in Nachrichten und Hinweisen so, nicht mehr „WexStunden“.']],
   ['1.88.0', ['Beim Excel-Export füllt jetzt eine Wespe die Tabelle, bis die Datei fertig ist.']],
   ['1.87.0', ['Neuer Einsatz: Titel, Datum und Ort lassen sich aus einem Termin in WexUmzug übernehmen.']],
   ['1.86.3', ['Aus einem Einsatz zurück landest du wieder an derselben Stelle der Liste, auch nach dem Bearbeiten.']],
@@ -4721,7 +4722,7 @@ function bkPick(d) {
 }
 async function restoreBackup(raw) {
   const d = bkNormalize(raw);
-  if (!d || (d.kind && d.kind !== 'wexstunden')) { toast(raw && raw.v === 4 ? 'Das ist ein Backup der Getränke-App – bitte dort einspielen.' : 'Die Datei ist kein Backup von WexStunden.'); return; }
+  if (!d || (d.kind && d.kind !== 'wexstunden')) { toast(raw && raw.v === 4 ? 'Das ist ein Backup der Getränke-App – bitte dort einspielen.' : 'Die Datei ist kein Backup vom Stundentracker.'); return; }
   const sel = await bkPick(d); if (!sel) return;
   const { cols, mode } = sel, ops = [], have = {};
   try {
@@ -4797,7 +4798,7 @@ function safeToReload() {
 const UPD = window.wexUpdate ? wexUpdate({ busy: () => !safeToReload() }) : { want: () => softReload(), check: () => Promise.resolve() };
 const wantReload = () => UPD.want();
 $('updForce').onclick = async () => {
-  if (!S.isSuper || await ask('Alle gerade offenen WexStunden-Apps jetzt neu laden lassen? Wer gerade etwas eingibt, wird erst danach neu geladen.', ['Update erzwingen', 'Abbrechen']) !== 0) return;
+  if (!S.isSuper || await ask('Alle gerade offenen Stundentracker jetzt neu laden lassen? Wer gerade etwas eingibt, wird erst danach neu geladen.', ['Update erzwingen', 'Abbrechen']) !== 0) return;
   myForce = Date.now();
   checkPop($('updForce'));
   fire(F.setDoc(F.doc(db, 'config', 'stdapp'), { force: myForce, by: myName().slice(0, 40), v: APP_VERSION }, { merge: true }), 'Update erzwingen');
