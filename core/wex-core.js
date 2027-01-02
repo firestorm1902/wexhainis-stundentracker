@@ -4,7 +4,7 @@
    Jede App setzt vorher window.WEX_CORE = { motion, af, menu, intro, gest } (siehe README.md hier im Ordner).
    Änderungen wirken sofort in allen Apps – vorher in allen vier testen.
    Jeder Baustein läuft für sich: Fehler in einem legt die anderen nicht lahm. */
-window.WEX_CORE_VERSION = '1.2.3';
+window.WEX_CORE_VERSION = '1.2.4';
 try { (function (C) {
 /* ---------- Bewegung 2: Hover/Druck, Spotlight, Scroll Reveal, Glas-Kopfleiste, Nach oben ----------
    Einzeln ausschalten: Wert in WFX auf 0 setzen. Richtet sich nach der Effekt-Einstellung der App
@@ -570,17 +570,23 @@ try { (function (C) {
       t.m.style.transform = 'translateX(' + t.dx + 'px)';
     } else {
       t.dy = dy > 0 ? (AF() ? AF().rubber(dy * .8, 40, 110) : Math.min(140, dy * .5)) : 0;   // federt, zieht sich wie Gummi
-      t.m.style.transform = 'translateY(' + t.dy + 'px)';
+      if (!t.B) t.B = below(t.m);
+      [t.m, ...t.B].forEach(n => { n.style.transform = 'translateY(' + t.dy + 'px)'; });
       const i = indicator(), top = Math.max(0, t.m.getBoundingClientRect().top - t.dy), p = Math.min(1, Math.max(0, dy) / WAY);
       i.style.top = (top + t.dy / 2 - 22) + 'px'; i.style.opacity = p; i.style.transform = 'rotate(' + (t.dy * 3) + 'deg) scale(' + (.6 + .4 * p) + ')';
       if (p >= 1 && !t.armed) { t.armed = Date.now(); try { if (navigator.vibrate) navigator.vibrate(10); } catch (er) {} }
       if (p < 1) t.armed = 0;
     }
   }, { capture: true, passive: false });
+  // Was unter dem Inhalt steht (Kontakt & Feedback, Versionszeile), geht beim Runterziehen mit, sonst überlappt es
+  const below = m => {
+    const L = []; for (let p = m; p && p !== document.body; p = p.parentElement) for (let n = p.nextElementSibling; n; n = n.nextElementSibling) {
+      if (!n.offsetHeight) continue; const s = getComputedStyle(n).position; if (s === 'static' || s === 'relative') L.push(n);
+    } return L;
+  };
   const clean = m => { m.style.transform = ''; m.style.boxShadow = ''; m.style.willChange = ''; R.style.overflowX = ''; };
   const drop = c => {   // Ziehen ohne Neuladen beenden: Seite federt zurück
-    if (md() !== 'off' && c.dy) AF().spring(c.m, { transform: 'translateY(' + c.dy + 'px)' }, { transform: 'none' }, { response: .32 });
-    clean(c.m); indicator().style.opacity = 0;
+    [c.m, ...(c.B || [])].forEach(n => { if (md() !== 'off' && c.dy) AF().spring(n, { transform: 'translateY(' + c.dy + 'px)' }, { transform: 'none' }, { response: .32 }); clean(n); }); indicator().style.opacity = 0;
   };
   function end(e) {
     if (!t || !t.mode || t.mode === 'v') { t = null; return; }
@@ -601,7 +607,7 @@ try { (function (C) {
     // Runterziehen
     const i = indicator();
     if (!c.armed || Date.now() - c.armed < HOLD || (e && e.type === 'touchcancel')) { drop(c); return; }
-    c.m.style.transition = 'transform .25s cubic-bezier(.22,1,.36,1)'; c.m.style.transform = 'translateY(' + (PULL * .75) + 'px)';
+    [c.m, ...(c.B || [])].forEach(n => { n.style.transition = 'transform .25s cubic-bezier(.22,1,.36,1)'; n.style.transform = 'translateY(' + (PULL * .75) + 'px)'; });
     try { i.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 700, iterations: Infinity }); } catch (e) {}
     try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
     let done = false; const reload = () => { if (done) return; done = true; location.reload(); };
